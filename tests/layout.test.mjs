@@ -64,9 +64,13 @@ test('"How it works" link and #privacy / #feedback links open their section', as
 test('roadmap lives on its own page, linked from the app and back', async () => {
   const { page, ctx, errors } = await open();
   assert.equal(await page.locator('#roadmap').count(), 0, 'not on the main page');
+  assert.equal(await page.locator('a.roadlink').isVisible(), false, 'tucked in a closed menu, not up front');
+  await page.locator('#roadfold > summary').click();
+  assert.match(await page.locator('#roadfold').innerText(), /alpha: it works, but it's still very much in early testing/);
   await page.locator('a.roadlink').click();
   await page.waitForURL(/roadmap\.html$/);
   assert.match(await page.locator('#roadmap').innerText(), /iPhone app/);
+  assert.match(await page.locator('#roadmap .now').innerText(), /We're in alpha\. Trajet works, but it's still very much in early testing/);
   assert.match(await page.locator('#roadmap').innerText(), /Metropolitan cities across Canada/);
   await page.locator('a.back').click();
   await page.waitForURL(u => !/roadmap/.test(u.href));

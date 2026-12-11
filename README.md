@@ -18,7 +18,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Where to stand on the platform for your exit or transfer: estimated from the map (where the stairs are along the train), corrected by your own tips, which you can share for everyone
 - Reset to start over, and pull down to refresh when Trajet is installed on the home screen
 - "On your way": tap Start this trip to see which part of the trip you should be on now. Missed a bus or a stop? "I missed it" plans a new route from where you are At the end it asks if you made it: reroute if not, confetti if yes
-- Estimated fare on each route (regular single fare by zone, from the ARTM fare schedule STM uses)
+- A link on each route to the official fare page of its agency (STM, exo, or the regional ARTM fare schedule)
 - No look-alike duplicates: the same route at a later time isn't shown as another option; when there is only one real route, the next departure is shown with a note
 - A "rush hour · usually busy" hint at typical weekday peak times (a rule of thumb, not live crowding)
 - Smarter address search: addresses, places and metro / REM stations in one list, no duplicates, only places that STM, exo, REM and the other ARTM networks serve; understands "st-", "boul", postal codes without a space and missing accents
@@ -58,7 +58,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.18") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.19") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```

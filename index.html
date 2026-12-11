@@ -78,7 +78,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .rh{display:flex;align-items:baseline;gap:8px}.rh b{font:800 17px -apple-system,'SF Pro Display',system-ui,sans-serif}.rh small{color:var(--mute);font-size:12px}.rh button{margin-left:auto;min-width:40px;min-height:40px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
 .ride .missed{margin-top:8px;width:100%}
 .altnote{margin:12px 8px 8px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:10px;text-align:center}.altnote::before,.altnote::after{content:'';flex:1;height:1px;background:var(--line)}
-.fare{white-space:nowrap}
+.fare{white-space:nowrap;color:var(--mute);text-decoration:underline;text-underline-offset:2px}
 .rstrip{position:relative;display:flex;gap:3px;height:12px;margin:10px 0 4px}.rstrip b{border-radius:4px;opacity:.28}.rstrip b.done{opacity:.55}.rstrip b.on{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
 .rstrip i{position:absolute;top:-5px;width:4px;height:22px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .6s}
 .rnow{font-size:16px;margin:10px 0 2px}.rnext{font-size:14px;color:var(--mute);margin:2px 0 0}
@@ -263,7 +263,6 @@ h1{font-weight:700;letter-spacing:-.025em}
   <button class="btn" id="fbGo">Send</button>
   <p class="small" id="fbNote" aria-live="polite"></p>
 </details>
-<a class="roadlink" href="roadmap.html"><span><b>Roadmap</b>What's coming next, step by step</span><i aria-hidden="true">›</i></a>
 <details class="privacy fold" id="privacy">
   <summary><h2>Your privacy</h2></summary>
   <p>I don't collect your data: no accounts, no ads, no tracking, no analytics, and nothing passes through a server of mine. Here's exactly what goes where.</p>
@@ -281,6 +280,10 @@ h1{font-weight:700;letter-spacing:-.025em}
   <p class="small">Each service has its own privacy terms.</p>
 </details>
 <footer>
+  <details class="fold" id="roadfold"><summary><h2>Roadmap</h2></summary>
+    <p><b>Now: rock-solid for Montreal and greater Montreal.</b> Trajet is in <b>alpha</b>: it works, but it's still very much in early testing, so expect rough edges and tell me when something's off.</p>
+    <p><a class="roadlink" href="roadmap.html"><span>See what's coming next</span><i aria-hidden="true">›</i></a></p>
+  </details>
   <details class="fold" id="install"><summary><h2>Add Trajet to your home screen</h2></summary>
     <p>It opens full screen like an app. No app store, nothing to install from anyone else.</p>
     <button class="btn" id="installBtn" hidden>Install Trajet</button>
@@ -628,28 +631,18 @@ function dedupe(its){
   if(live.length===1&&next&&next.k===routeKey(live[0])){next.it._alt=true;out.splice(out.indexOf(live[0])+1,0,next.it)}
   return out;
 }
-/* KAN-25: estimated fare, regular single trip.
-   Source: ARTM fare schedule "Fares in effect starting July 1, 2026", the grid STM's fare page uses
-   (stm.info/en/info/fares → artm.quebec/wp-content/uploads/2026/06/22189-ARTM_Grille_tarifaire_TC_EN_VF.pdf).
-   Checked 2026-12-11. Update these numbers when ARTM publishes a new schedule (usually every July 1). */
-const FARES={A:3.75,AB:5.00,ABC:7.00,ABCD:9.50};
-const FARE_DATE='July 1, 2026';
-/* fare zones, roughly: A = island of Montreal, B = Laval and the Longueuil agglomeration, C = the rest of the area */
-const ZONE_A=[[-73.97,45.40],[-73.95,45.45],[-73.92,45.50],[-73.86,45.52],[-73.78,45.525],[-73.75,45.53],[-73.70,45.545],[-73.665,45.567],[-73.635,45.602],[-73.60,45.632],[-73.56,45.66],[-73.475,45.705],[-73.47,45.68],[-73.50,45.62],[-73.52,45.58],[-73.53,45.555],[-73.528,45.528],[-73.527,45.505],[-73.535,45.47],[-73.56,45.445],[-73.61,45.415],[-73.68,45.425],[-73.80,45.425],[-73.86,45.405]];
-const ZONE_B=[
-  [[-73.87,45.535],[-73.80,45.495],[-73.70,45.52],[-73.62,45.57],[-73.56,45.62],[-73.52,45.69],[-73.60,45.68],[-73.73,45.645],[-73.80,45.615],[-73.87,45.56]],   /* Laval */
-  [[-73.535,45.54],[-73.54,45.47],[-73.51,45.43],[-73.48,45.39],[-73.40,45.40],[-73.36,45.47],[-73.27,45.52],[-73.30,45.57],[-73.40,45.64],[-73.46,45.63],[-73.50,45.58]]];   /* Longueuil, Brossard, Saint-Lambert, Boucherville, Saint-Bruno */
-function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];
-  if((yi>p.lat)!==(yj>p.lat)&&p.lon<(xj-xi)*(p.lat-yi)/(yj-yi)+xi)c=!c}return c}
-const zoneOf=p=>p?.lat==null?null:inPoly(p,ZONE_A)?'A':ZONE_B.some(z=>inPoly(p,z))?'B':'C';
+/* KAN-25 (revised): no price calculation, just a link to the official fare page of the route's agency.
+   Since the 2025 fare reform, ARTM sets fares for the whole region (STM, exo, REM, STL, RTL), so its fare
+   schedule is the fallback when a route mixes agencies or uses one without its own page here. Checked 2026-12-11. */
+const FARE_PAGES=[
+  [/\bSTM\b|Société de transport de Montréal/i,'STM','https://www.stm.info/en/fares'],
+  [/\bexo\b/i,'exo','https://exo.quebec/en/fares/metropolitan-fares']];
+const ARTM_FARES=['ARTM','https://www.artm.quebec/en/fare-schedule/'];
 function fare(it){
   const legs=(it.legs||[]).filter(isT);if(!legs.length) return '';
-  if(legs.some(l=>String(l.routeShortName)==='747')) return '<span class="fare" title="The 747 airport bus has its own fare. See stm.info.">🎫 747 airport fare</span>';
-  let pts=legs.flatMap(l=>[l.from,l.to]).filter(p=>p?.lat!=null);
-  if(!pts.length) pts=[from||here,to].filter(Boolean);
-  const z=new Set(pts.map(zoneOf).filter(Boolean));if(!z.size) return '';
-  const k=z.has('C')?'ABC':z.has('B')?'AB':'A';
-  return `<span class="fare" title="Estimate: regular single fare, All modes ${k}, ARTM fare schedule of ${FARE_DATE}. Passes and reduced fares cost less per trip.">🎫 ≈ $${FARES[k].toFixed(2)}</span>`;
+  const pages=new Set(legs.map(l=>{const a=`${l.agencyName||''} ${l.agencyId||''}`;const m=FARE_PAGES.find(([re])=>re.test(a));return m?m.slice(1).join('|'):ARTM_FARES.join('|')}));
+  const [name,url]=(pages.size===1?[...pages][0]:ARTM_FARES.join('|')).split('|');
+  return `<a class="fare" href="${url}" target="_blank" rel="noopener" title="Official fares (${name}). Opens their site.">🎫 Fares · ${name}</a>`;
 }
 function render(d){
   if(!d) return;
@@ -1035,7 +1028,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.18';
+const APP_VERSION='alpha 0.19';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
