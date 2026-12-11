@@ -2,8 +2,8 @@
 # Setup (once), in GitHub: Settings → Secrets and variables → Actions
 #   Secrets:   JIRA_EMAIL      the email you log in to Atlassian with
 #              JIRA_API_TOKEN  from https://id.atlassian.com/manage-profile/security/api-tokens
-#   Variables: JIRA_BASE_URL   e.g. https://yoursite.atlassian.net
-#              JIRA_PROJECT    the project key, e.g. TRJ
+#   Variables: JIRA_BASE_URL   https://trajet-alpha.atlassian.net
+#              JIRA_PROJECT    KAN
 # Until those are set, the workflow skips quietly.
 name: Copy issues to Jira
 on:
@@ -59,6 +59,13 @@ jobs:
             }
             if (!res.ok) { core.setFailed(`Jira said ${res.status}: ${JSON.stringify(body.errors || body.errorMessages || body)}`); return; }
             const key = body.key;
+            // Put it in the right column: a transition whose target status mentions "feature" / "bug" and "to do".
+            const want = isBug ? /bug.*to ?do/i : /feature.*to ?do/i;
+            const api = `${base.replace(/\/+$/, '')}/rest/api/3/issue/${key}/transitions`;
+            const hdr = { Authorization: auth, 'Content-Type': 'application/json', Accept: 'application/json' };
+            const tr = ((await (await fetch(api, { headers: hdr })).json().catch(() => ({}))).transitions || [])
+              .find(t => want.test(t.to?.name || ''));
+            if (tr) await fetch(api, { method: 'POST', headers: hdr, body: JSON.stringify({ transition: { id: tr.id } }) });
             await github.rest.issues.addLabels({ ...context.repo, issue_number: issue.number, labels: ['in-jira'] });
             await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number,
               body: `Thanks! This is now tracked as ${key} on the Trajet board.` });
