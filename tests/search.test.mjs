@@ -142,3 +142,37 @@ test('the Canada Post option is gone and an old saved key is wiped', async () =>
   assert.equal(await page.evaluate(() => localStorage.getItem('cpKey')), null);
   await ctx.close();
 });
+
+test('KAN-27: a landmark beats street names that only share a word', async () => {
+  const { page, ctx } = await open({
+    aq: () => [1, 2, 3, 4, 5, 6].map(i => ({ text: `${i} Rue de l'Oratoire, Montréal`, magicKey: 'k' + i })),
+    osm: () => [{ type: 'ADDRESS', name: 'Rue Saint-Joseph', lat: 45.5, lon: -73.6 }],
+    photon: () => [feat('Oratoire Saint-Joseph du Mont-Royal', 45.4925, -73.6178)],
+  });
+  await type(page, 'oratoire saint-joseph');
+  assert.match((await rows(page))[0], /Oratoire Saint-Joseph du Mont-Royal/);
+  await ctx.close();
+});
+
+test('KAN-27: English names of landmarks find the French place', async () => {
+  const { page, ctx, seen } = await open({
+    photon: q => q === 'Stade olympique' ? [feat('Stade olympique', 45.558, -73.552)] : [],
+  });
+  await type(page, 'olympic stadium');
+  assert.ok(seen.photon.includes('Stade olympique'), seen.photon.join(' | '));
+  assert.match((await rows(page))[0], /Stade olympique/);
+  await ctx.close();
+});
+
+test('KAN-28: places in other countries never show up, even when they match better', async () => {
+  const { page, ctx } = await open({
+    aq: () => [{ text: 'Rue Sherbrooke Ouest, Montréal', magicKey: 'k' }],
+    osm: () => [{ type: 'PLACE', name: 'Sherbrooke Street', lat: 51.5, lon: -0.1 }, { type: 'PLACE', name: 'Sherbrooke', sub: 'no spot' }],
+    photon: () => [feat('Sherbrooke', 45.51, -73.57, { countrycode: 'FR' }), feat('Sherbrooke Café', 45.51, -73.57, { countrycode: 'CA' })],
+  });
+  await type(page, 'sherbrooke');
+  const r = await rows(page);
+  assert.ok(r.some(t => /Rue Sherbrooke Ouest/.test(t)) && r.some(t => /Sherbrooke Café/.test(t)), r.join(' | '));
+  assert.equal(r.filter(t => /^\W*Sherbrooke( Street)?\s*$/m.test(t.split('\n')[0])).length, 0, r.join(' | '));
+  await ctx.close();
+});
