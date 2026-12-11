@@ -100,3 +100,24 @@ test('app icon, home-screen icon, manifest and link preview are all served', asy
   for (const i of man.icons) assert.equal((await fetch(base + i.src)).status, 200, i.src);
   assert.ok(man.icons.some(i => i.purpose === 'maskable'));
 });
+
+test('"Add Trajet to your home screen" gives iPhone and Android steps; Android gets a one-tap install button', async () => {
+  const { page, ctx } = await open();
+  const d = page.locator('#install');
+  assert.equal(await d.evaluate(e => e.open), false, 'folded by default');
+  await d.locator('summary').click();
+  const t = await d.innerText();
+  assert.match(t, /iPhone:[\s\S]*Safari[\s\S]*Share[\s\S]*Add to Home Screen/);
+  assert.match(t, /Android:[\s\S]*Chrome[\s\S]*⋮[\s\S]*(Add to Home screen|Install app)/);
+  assert.equal(await page.locator('#installBtn').isVisible(), false, 'no button until the browser offers install');
+  await page.evaluate(() => {
+    const e = new Event('beforeinstallprompt', { cancelable: true });
+    e.prompt = () => { window.__prompted = true; }; e.userChoice = Promise.resolve({ outcome: 'accepted' });
+    dispatchEvent(e);
+  });
+  assert.equal(await page.locator('#installBtn').isVisible(), true);
+  await page.locator('#installBtn').click();
+  assert.equal(await page.evaluate(() => window.__prompted), true);
+  await page.waitForFunction(() => document.getElementById('installBtn').hidden);
+  await ctx.close();
+});
