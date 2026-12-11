@@ -121,3 +121,15 @@ test('"Add Trajet to your home screen" gives iPhone and Android steps; Android g
   await page.waitForFunction(() => document.getElementById('installBtn').hidden);
   await ctx.close();
 });
+
+test('the logo sits next to the name at the top', async () => {
+  const { page, ctx } = await open();
+  const img = page.locator('h1 img.logo');
+  assert.equal(await img.getAttribute('src'), 'icons/icon.svg');
+  await page.waitForFunction(() => document.querySelector('h1 img.logo').complete);
+  assert.ok(await img.evaluate(i => i.naturalWidth > 0), 'logo loads');
+  const b = await img.boundingBox();
+  assert.equal(Math.round(b.width), 32);
+  assert.equal(await page.locator('h1').innerText().then(t => /^Trajet\s*alpha$/i.test(t.trim())), true);
+  await ctx.close();
+});
