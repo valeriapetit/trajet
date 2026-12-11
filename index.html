@@ -33,6 +33,11 @@ h1{font:800 28px/1 -apple-system,'SF Pro Display',system-ui,sans-serif;margin:8p
 h1 .logo{width:32px;height:32px;border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.14);flex:none}
 .alpha{font:700 11px system-ui,sans-serif;text-transform:lowercase;background:#f58025;color:#111;border-radius:6px;padding:3px 7px;margin-left:2px;letter-spacing:.02em}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px;position:relative}
+/* the search box (and its suggestion list) sits above everything below it: the glass effect gives each panel its own layer */
+#form{z-index:30}
+#resetBtn{margin-left:auto}
+.ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translate(-50%,-60px);z-index:40;padding:8px 14px;border-radius:999px;background:rgba(28,30,36,.9);border:1px solid var(--line);font-size:13px;color:var(--ink);transition:transform .15s ease-out;pointer-events:none}
+.ptr.show{transform:translate(-50%,0)}
 .row{display:flex;align-items:center;gap:8px;padding:4px 6px}
 .dot{flex:none;width:12px;height:12px;border-radius:50%;border:3px solid var(--acc)}.dot.to{background:var(--ink);border-color:var(--ink);border-radius:3px}
 input,select,button{font:inherit;color:inherit}
@@ -199,6 +204,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 <div class="when">
   <select id="mode" aria-label="When"><option value="now">Leave now</option><option value="dep">Leave at</option><option value="arr">Arrive by</option></select>
   <input type="datetime-local" id="time" hidden aria-label="Time">
+  <button class="chip" id="resetBtn" title="Clear the trip and start over">↺ Reset</button>
 </div>
 <div class="walk" role="group" aria-label="Walking speed"><span>Walking</span>
   <button class="chip" data-s="slow">Slow</button><button class="chip" data-s="normal">Normal</button><button class="chip" data-s="fast">Fast</button>
@@ -214,6 +220,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 <div class="msg" id="msg">Tap the target to use your location, then type where you're going.</div>
 <section class="ride" id="ride" hidden aria-live="polite"></section>
 <div id="thanks" role="status" hidden><span class="e" aria-hidden="true">🙏</span><span><b>Thank you!</b><small>Every tip helps keep Trajet free.</small></span><button id="thanksX" aria-label="Close">✕</button></div>
+<div id="ptr" class="ptr" aria-hidden="true"></div>
 <div id="out"></div>
 
 <details class="set"><summary>Canada Post address search (optional)</summary>
@@ -645,6 +652,28 @@ function startRide(it){
   rideAsk=null;store.set('ride',ride);drawRide();$('ride').scrollIntoView({block:'nearest'});
 }
 function endRide(){ride=null;rideAsk=null;store.set('ride',null);drawRide()}
+/* KAN-20: start over: clear the trip, back to "from my location, leave now". Settings and saved places stay. */
+function resetTrip(){
+  to=null;from=null;last=null;shownIts=[];
+  $('to').value='';$('from').value='';hide();
+  $('mode').value='now';$('time').hidden=true;
+  store.set('lastTo',null);endRide();
+  $('out').innerHTML='';msg(here?'Where to? Type a destination.':'Tap the target to use your location, then type where you\'re going.');
+  scrollTo({top:0,behavior:'smooth'});$('to').focus({preventScroll:true});
+}
+$('resetBtn').onclick=resetTrip;
+/* KAN-21: pull to refresh. Installed home-screen apps get no browser pull-to-refresh, so do it here:
+   pull down from the very top, release past the line: re-check routes (or reload the page if there are none). */
+const PTR_PULL=80;
+const ptrOn=()=>window.__trajetPTR||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let ptrY=null,ptrD=0;
+addEventListener('touchstart',e=>{ptrY=(ptrOn()&&scrollY<=0&&e.touches.length===1&&!e.target.closest('input,textarea,select,.sugg'))?e.touches[0].clientY:null;ptrD=0},{passive:true});
+addEventListener('touchmove',e=>{if(ptrY==null)return;ptrD=e.touches[0].clientY-ptrY;const p=$('ptr');
+  if(ptrD>20){p.classList.add('show');p.textContent=ptrD>PTR_PULL?'↻ Release to refresh':'↓ Pull to refresh'}else p.classList.remove('show')},{passive:true});
+addEventListener('touchend',()=>{if(ptrY==null)return;const go=ptrD>PTR_PULL;ptrY=null;ptrD=0;const p=$('ptr');
+  if(!go){p.classList.remove('show');return}
+  p.textContent='Refreshing…';setTimeout(()=>p.classList.remove('show'),900);
+  if(to&&last) run(); else location.reload()});
 const inMin=t=>{const m=Math.round((t-Date.now())/60000);return m<=0?'now':m===1?'in 1 min':`in ${m} min`};
 function drawRide(){
   const box=$('ride');
@@ -699,6 +728,24 @@ const TURN={DEPART:['↑','Head off'],CONTINUE:['↑','Continue'],SLIGHTLY_LEFT:
   SLIGHTLY_RIGHT:['↗','Keep right'],RIGHT:['↱','Turn right'],HARD_RIGHT:['↱','Sharp right'],UTURN_LEFT:['↶','Turn around'],UTURN_RIGHT:['↷','Turn around'],
   CIRCLE_CLOCKWISE:['↻','Roundabout'],CIRCLE_COUNTERCLOCKWISE:['↺','Roundabout'],STAIRS:['⇅','Stairs'],ELEVATOR:['⇅','Elevator']};
 const lvl=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+/* the router's paths come as Google-encoded polylines (precision 6 on /v2+, 7 on /v1) */
+function decodePl(pl){
+  const str=pl?.points;if(!str||typeof str!=='string')return [];
+  const f=10**(Number.isInteger(pl.precision)?pl.precision:6),out=[];let i=0,lat=0,lon=0;
+  const next=()=>{let r=0,sh=0,b;do{if(i>=str.length)return null;b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};
+  while(i<str.length){const a=next(),o=next();if(a==null||o==null)break;lat+=a;lon+=o;out.push({lat:lat/f,lon:lon/f})}
+  return out;
+}
+/* metres east/north of a reference point (fine at station scale) */
+const enu=(p,o)=>({x:(p.lon-o.lon)*111320*Math.cos(o.lat*Math.PI/180),y:(p.lat-o.lat)*110540});
+const metres=(a,b)=>{const v=enu(a,b);return Math.hypot(v.x,v.y)};
+const COMPASS=['north','northeast','east','southeast','south','southwest','west','northwest'];
+function heading(pts){
+  const a=pts[0];const b=pts.find(p=>metres(p,a)>=10);if(!a||!b)return '';
+  const v=enu(b,a),deg=(Math.atan2(v.x,v.y)*180/Math.PI+360)%360;return COMPASS[Math.round(deg/45)%8];
+}
+/* how far to walk, rounded for reading at a glance */
+const walkDist=m=>m<100?`${Math.max(5,Math.round(m/5)*5)} m`:m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(1)} km`;
 /* one line per decision: merges "continue" on the same street, drops tiny wiggles, keeps level changes */
 function dirLines(l){
   const out=[];
@@ -707,8 +754,8 @@ function dirLines(l){
     const a=lvl(s.fromLevel),b=lvl(s.toLevel),m=s.distance||0,street=(s.streetName||'').trim();
     const level=a!=null&&b!=null&&a!==b?{up:b>a,exit:a<0&&b>=0,enter:a>=0&&b<0}:null;
     const p=out[out.length-1];
-    if(p&&!level&&!p.level&&((d==='CONTINUE'&&(street===p.street||!street))||(m<8&&!/HARD|UTURN/.test(d)))){p.m+=m;continue}
-    out.push({d,street,m,level,elev:d==='ELEVATOR'});
+    if(p&&!level&&!p.level&&((d==='CONTINUE'&&(street===p.street||!street))||(m<5&&!/HARD|UTURN/.test(d)))){p.m+=m;continue}
+    out.push({d,street,m,level,elev:d==='ELEVATOR',head:out.length?'':heading(decodePl(s.polyline))});
   }
   return out;
 }
@@ -721,11 +768,11 @@ function walkSteps(l,prev){
       const how=x.elev?'Elevator':x.d==='STAIRS'?'Stairs':'Go';
       if(x.level.exit){const onto=x.street||lines[i+1]?.street;ic='⇡';txt=`${fromMetro?'Exit':'Up'} to the street${onto?` onto <b>${esc(onto)}</b>`:''}`;return `<li><i>${ic}</i><span>${txt}</span></li>`}
       txt=`${how} ${x.level.up?'up':'down'}`;ic=x.level.up?'⇡':'⇣';
-    } else if(x.d==='DEPART'&&i===0) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):(x.street?'Head off':'Start walking');
+    } else if(x.d==='DEPART'&&i===0) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
     const on=x.street&&!x.level?` ${x.d==='CONTINUE'||x.d==='DEPART'?'on':'onto'} <b>${esc(x.street)}</b>`:'';
-    return `<li><i>${ic}</i><span>${txt}${on}</span>${x.m>=15?`<small>${Math.round(x.m/10)*10} m</small>`:''}</li>`;
+    return `<li><i>${ic}</i><span>${txt}${on}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
   });
-  const MAX=8,more=items.length-MAX;
+  const MAX=15,more=items.length-MAX;
   return `<ol class="dir">${items.slice(0,MAX).join('')}${more>0?`<li><i>…</i><span>${more} more small turns</span></li>`:''}</ol>`;
 }
 /* transfer effort from the router's real walking time between the two platforms/stops */
@@ -756,6 +803,25 @@ function standKey(l,legs,j){
 }
 let shared=[];try{shared=JSON.parse(document.getElementById('standData')?.textContent||'[]')}catch{}
 let myStand=store.get('stand',{});
+/* Where to stand, worked out from the map: where the walk after this ride first changes level
+   (stairs, escalator, elevator), measured along the train's direction from where it stops.
+   Needs OpenStreetMap to have the station's stairs; otherwise no estimate (never a guess). */
+function posEstimate(l,legs,j){
+  const w=legs[j+1];if(!w||w.mode!=='WALK'||!l.to||typeof l.to.lat!=='number')return null;
+  const P={lat:l.to.lat,lon:l.to.lon};
+  const g=decodePl(l.legGeometry),B=g.length?g[g.length-1]:P;
+  let A=null;for(let i=g.length-2;i>=0;i--){if(metres(g[i],B)>=40){A=g[i];break}}
+  if(!A){const s=[...(l.intermediateStops||[])].reverse().find(x=>typeof x?.lat==='number')||l.from;if(s&&typeof s.lat==='number'&&metres(s,B)>=40)A=s}
+  if(!A)return null;
+  let E=null;
+  for(const s of w.steps||[]){const a=lvl(s.fromLevel),b=lvl(s.toLevel);
+    if((a!=null&&b!=null&&a!==b)||s.relativeDirection==='STAIRS'||s.relativeDirection==='ELEVATOR'){E=decodePl(s.polyline)[0];break}}
+  if(!E)return null;
+  const d=enu(B,A),n=Math.hypot(d.x,d.y);if(!n)return null;
+  const e=enu(E,P),along=(e.x*d.x+e.y*d.y)/n;
+  if(Math.abs(along)>110)return null;                 // farther than a metro platform: the data is off, say nothing
+  return along>45?'front':along>15?'fmid':along<-45?'back':along<-15?'bmid':'mid';
+}
 function standRow(l,legs,j){
   if(!isRailish(l)||!l.to?.name) return '';
   const {key,goal,nxt}=standKey(l,legs,j);
@@ -766,6 +832,8 @@ function standRow(l,legs,j){
     const send=mine&&!mine.sent?`<div class="stand sendtip"><small>Saved on this phone. Send it to Trajet so everyone gets it?</small><button class="chip" data-share="${esc(key)}">Send tip</button><a href="#" data-nosend="${esc(key)}">not now</a></div>`:'';
     return `<div class="stand">🧍 Stand: <b>${esc(POS[t.pos]||t.pos)}</b>${t.car?` · car ${esc(t.car)}`:''}${t.exit?` · exit <b>${esc(t.exit)}</b>`:''} <small>${why} · ${mine?(mine.sent===true?'your tip, sent':'your tip'):'shared tip'}</small>${mine?` <a href="#" data-unstand="${esc(key)}">change</a>${mine.sent==='skipped'?` <a href="#" data-share="${esc(key)}">send</a>`:''}`:''}</div>${send}`;
   }
+  const est=posEstimate(l,legs,j);
+  if(est) return `<div class="stand est">🧍 Stand: <b>${esc(POS[est])}</b> <small>${why} · estimate from the map</small><select data-stand="${esc(key)}" aria-label="Correct where to stand"><option value="">Wrong? Fix it…</option>${Object.entries(POS).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
   return `<div class="stand"><small>Where to stand ${why}? No tip yet.</small><select data-stand="${esc(key)}" aria-label="Save where to stand"><option value="">Add yours…</option>${Object.entries(POS).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
 }
 $('out').addEventListener('change',e=>{const s=e.target.closest('select[data-stand]');if(!s||!s.value)return;myStand[s.dataset.stand]={pos:s.value,at:Date.now()};store.set('stand',myStand);if(last)reRender()});
@@ -860,7 +928,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.12';
+const APP_VERSION='alpha 0.13';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
