@@ -19,7 +19,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Reset to start over, and pull down to refresh when Trajet is installed on the home screen
 - "On your way": tap Start this trip to see which part of the trip you should be on now. At the end it asks if you made it: reroute if not, confetti if yes
 - A "rush hour · usually busy" hint at typical weekday peak times (a rule of thumb, not live crowding)
-- Smarter address search: addresses, places and metro / REM stations in one list, no duplicates, nothing far from greater Montreal; understands "st-", "boul", postal codes without a space and missing accents
+- Smarter address search: addresses, places and metro / REM stations in one list, no duplicates, only places that STM, exo, REM and the other ARTM networks serve; understands "st-", "boul", postal codes without a space and missing accents
 - Saved places and your last few searched places, kept only on your phone
 
 ## Privacy
@@ -56,7 +56,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.14") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.15") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```

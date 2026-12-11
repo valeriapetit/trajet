@@ -24,17 +24,17 @@ after(async () => { await browser?.close(); server?.close(); });
 const json = (r, body) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 
 /** Page with fake geocoders. Each fake gets the query text and returns its answer; `seen` logs the queries. */
-async function open({ aq = () => [], osm = () => [], photon = () => [] } = {}) {
+async function open({ aq = () => [], osm = () => [], photon = () => [], candidate = { x: -73.57, y: 45.51 } } = {}) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  const errors = [], seen = { aq: [], osm: [], photon: [] };
+  const errors = [], seen = { aq: [], osm: [], photon: [], urls: [] };
   page.on('pageerror', e => errors.push(e.message));
   await page.route(u => !u.href.startsWith(base), r => {
-    const u = new URL(r.request().url());
+    const u = new URL(r.request().url()); seen.urls.push(u.href);
     if (u.pathname.endsWith('/suggest')) { const q = u.searchParams.get('text'); seen.aq.push(q); const a = aq(q); return a ? json(r, { suggestions: a }) : r.abort(); }
     if (u.pathname.endsWith('/geocode')) { const q = u.searchParams.get('text'); seen.osm.push(q); return json(r, osm(q)); }
     if (u.hostname === 'photon.komoot.io') { const q = u.searchParams.get('q'); seen.photon.push(q); return json(r, { features: photon(q) }); }
-    if (u.pathname.endsWith('/findAddressCandidates')) return json(r, { candidates: [{ location: { x: -73.57, y: 45.51 }, attributes: { City: 'Montréal' } }] });
+    if (u.pathname.endsWith('/findAddressCandidates')) return json(r, { candidates: [{ location: candidate, attributes: { City: 'Montréal' } }] });
     return r.abort();
   });
   await page.goto(base);
@@ -108,4 +108,37 @@ test('one source down still gives results', async () => {
   await type(a.page, 'parc la fontaine');
   assert.ok((await rows(a.page)).some(t => /Parc La Fontaine/.test(t)));
   await a.ctx.close();
+});
+
+test('only places STM, exo, REM and ARTM serve: searches are limited to that area', async () => {
+  const { page, ctx, seen } = await open({
+    osm: () => [{ type: 'STOP', name: 'Saint-Jérôme', lat: 45.776, lon: -74.003 }, { type: 'STOP', name: 'Gare de Sherbrooke', lat: 45.40, lon: -71.89 }],
+  });
+  await type(page, 'gare');
+  const r = await rows(page);
+  assert.ok(r.some(t => /Saint-Jérôme/.test(t)), 'exo end of line kept');
+  assert.ok(!r.some(t => /Sherbrooke/.test(t)), `outside dropped: ${r}`);
+  assert.ok(seen.urls.some(u => /suggest\?.*searchExtent=-74.4%2C45.2%2C-73.05%2C45.9/.test(u)), 'Adresses Québec limited to the area');
+  assert.ok(seen.urls.some(u => /photon.*bbox=-74.4%2C45.2%2C-73.05%2C45.9/.test(u)), 'Photon limited to the area');
+  await ctx.close();
+});
+
+test('an address outside the served area is refused with a clear message', async () => {
+  const { page, ctx } = await open({ aq: () => [{ text: '1 Rue King, Sherbrooke', magicKey: 'k' }], candidate: { x: -71.89, y: 45.40 } });
+  await type(page, '1 rue king');
+  await page.locator('#sugg li', { hasText: 'Rue King' }).dispatchEvent('mousedown');
+  await page.waitForFunction(() => /outside the area served/.test(document.body.innerText));
+  await ctx.close();
+});
+
+test('the Canada Post option is gone and an old saved key is wiped', async () => {
+  const ctx = await browser.newContext();
+  await ctx.addInitScript(() => { if (!sessionStorage.x) { localStorage.setItem('cpKey', '"AA11"'); sessionStorage.x = 1; } });
+  const page = await ctx.newPage();
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base);
+  assert.equal(await page.locator('#cpKey').count(), 0);
+  assert.ok(!(await page.content()).includes('AddressComplete'));
+  assert.equal(await page.evaluate(() => localStorage.getItem('cpKey')), null);
+  await ctx.close();
 });
