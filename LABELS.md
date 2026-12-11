@@ -33,4 +33,13 @@ GitHub's own starter labels (`bug`, `enhancement`, …) stay, because the issue 
 - Trajet: `stand-tip`, `roadmap`, `setup`, `from-app` (older labels, kept so nothing breaks)
 - Home Sweet Home: `syndicate`
 
-**New app checklist:** copy `LABELS.md`, `labels.json` and `scripts/sync-labels.sh`, run `scripts/sync-labels.sh valeriapetit/<repo>`, create the Jira project (Kanban, team-managed, short key), add the alpha markers, add the tip jar.
+## 3. Design: Apple's Human Interface Guidelines
+Every app follows the basics of https://developer.apple.com/design/human-interface-guidelines/ :
+- **Easy to tap:** every button, chip, menu and link is at least 44 px tall.
+- **Reacts on press:** controls answer the moment a finger lands (a slight shrink), not only on release.
+- **Things come from where you tapped:** panels grow out of the button that opened them and go back the same way.
+- **Respect phone settings:** reduce motion (no sliding or bouncing), reduce transparency (solid panels), more contrast, larger text.
+- **System font, tighter letter spacing on big text,** plain words, the most important action the most obvious.
+- A test checks the 44 px rule on an iPhone-sized screen (Trajet: `tests/hig.test.mjs`).
+
+**New app checklist:** copy `LABELS.md`, `labels.json` and `scripts/sync-labels.sh`, run `scripts/sync-labels.sh valeriapetit/<repo>`, create the Jira project (Kanban, team-managed, short key), add the alpha markers, add the tip jar, follow the design basics in section 3.
