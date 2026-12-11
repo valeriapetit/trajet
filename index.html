@@ -87,7 +87,7 @@ footer>details>summary{min-height:44px}
 .tiph{display:flex;gap:12px;align-items:flex-start}.tiph svg{flex:none;margin-top:2px}.tip h2{font:800 20px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 2px}.tip p{margin:0 0 6px}
 .amts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.amts .chip{min-width:56px;font-weight:600}
 .cust{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:0 12px 0 12px;font-weight:600;font-size:14px}.cust input{width:70px;min-height:38px;border:0;background:transparent;font-size:16px;outline:none}
-.pay{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pay{display:grid;grid-template-columns:1fr 1fr;gap:8px}.paynote{margin:6px 2px 0!important;font-size:11px;line-height:1.35;color:var(--mute);text-align:center}
 .pbtn{min-height:48px;border-radius:12px;border:0;background:#ffc439;color:#111;font:700 15px Archivo,'Arial Narrow',system-ui,sans-serif;cursor:pointer}.pbtn.alt{background:var(--ink);color:var(--bg)}.pbtn:disabled{opacity:.55;cursor:default}.pbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .etp{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.etp code{user-select:all;-webkit-user-select:all;flex:1;display:flex;align-items:center;padding:0 12px;min-height:44px;background:var(--bg);border-radius:12px;font-size:14px;overflow-wrap:anywhere;padding-block:8px}
 .small{font-size:13px;color:var(--mute)}.proto{margin:10px 0 0!important}
@@ -143,6 +143,7 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
     <button class="pbtn" id="payPP"></button>
     <button class="pbtn alt" id="payET" aria-expanded="false" aria-controls="etp">Interac e-Transfer</button>
   </div>
+  <p class="paynote" id="payNote">PayPal is mostly for other currencies. In Canada? Interac e&#8209;Transfer is recommended.</p>
   <div class="etp" id="etp" hidden>
     <p>Send <b id="etAmt">3$</b> by Interac e-Transfer from any Canadian bank app to:</p>
     <div class="krow"><code id="etMail" aria-live="polite"></code><button class="chip" id="cpMail">Show</button></div>
@@ -586,7 +587,7 @@ $('out').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.target.closest('s
 
 /* ---------- tip jar: fill these in ---------- */
 const TIP={
-  paypal:'',                 /* e.g. 'https://paypal.me/yourname' — leave '' until ready */
+  paypal:'',                 /* PLACEHOLDER: PayPal link or button code still to come, once the account is checked. e.g. 'https://paypal.me/yourname'. Leave '' until then. */
   /* Your Interac Autodeposit email, ENCODED so bots scanning the page can't spot it.
      To make your code: open Chrome's console on any page and run
        btoa('you@example.com'.split('').reverse().join(''))

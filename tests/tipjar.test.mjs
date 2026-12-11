@@ -212,3 +212,15 @@ test('A broken e-Transfer code disables the button instead of showing a blank ad
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('PayPal and Interac sit side by side with the currency note underneath', async () => {
+  const { page, ctx } = await open();
+  const pp = await page.locator('#payPP').boundingBox(), et = await page.locator('#payET').boundingBox();
+  const note = await page.locator('#payNote').boundingBox();
+  assert.ok(Math.abs(pp.y - et.y) < 2 && pp.x < et.x, 'same row, PayPal first');
+  assert.ok(note.y >= Math.max(pp.y + pp.height, et.y + et.height), 'note below both buttons');
+  assert.match(await page.locator('#payNote').innerText(), /PayPal is mostly for other currencies.*Interac e.Transfer is recommended/s);
+  const size = await page.locator('#payNote').evaluate(e => parseFloat(getComputedStyle(e).fontSize));
+  assert.ok(size <= 12, `tiny type (${size}px)`);
+  await ctx.close();
+});
