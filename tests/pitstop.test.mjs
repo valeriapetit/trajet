@@ -181,3 +181,21 @@ test('KAN-30: with an errand stop, "where to stand" is about the exit, not a tra
   assert.doesNotMatch(steps, /transfer to 55/);
   await ctx.close();
 });
+
+test('KAN-30: "I missed it" after reaching the stop plans straight to the destination; before it, keeps the stop', async () => {
+  for (const [min, keeps] of [[15, true], [30, false]]) {
+    const { page, ctx, plans } = await open();
+    await addStop(page);
+    await page.locator('.stay .chip', { hasText: '30 min' }).click();
+    await go(page);
+    await page.locator('.trip').first().click();
+    await page.locator('[data-start="0"]').click();
+    await page.clock.setFixedTime(new Date(at(min)));   // the stop starts at 8:22
+    plans.length = 0;
+    await page.locator('[data-ride="reroute"]').click();
+    await page.waitForFunction(() => document.getElementById('goBtn').disabled === false && !/Finding/.test(document.getElementById('msg').textContent));
+    assert.equal(plans[0].get('toPlace') === `${STOP.lat},${STOP.lon}`, keeps, `at +${min} min`);
+    assert.equal(await page.locator('#stopRow').isHidden(), !keeps);
+    await ctx.close();
+  }
+});
