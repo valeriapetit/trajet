@@ -24,12 +24,12 @@ after(async () => { await browser?.close(); server?.close(); });
 
 import { NOW, PLAN } from './fixture.mjs';
 
-async function openTrip({ tips = null, app = false } = {}) {
+async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW } = {}) {
   const ctx = await browser.newContext({ timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], planUrls = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.clock.setFixedTime(NOW);
+  await page.clock.setFixedTime(now);
   await page.addInitScript(([to, tips]) => {
     localStorage.setItem('lastTo', JSON.stringify(to));
     if (tips) localStorage.setItem('stand', JSON.stringify(tips));
@@ -37,7 +37,7 @@ async function openTrip({ tips = null, app = false } = {}) {
   await page.route('**/*', r => {
     const u = r.request().url();
     if (u.startsWith(base)) return r.continue();
-    if (/\/api\/v\d+\/plan/.test(u)) { planUrls.push(u); return r.fulfill({ json: PLAN }); }
+    if (/\/api\/v\d+\/plan/.test(u)) { planUrls.push(u); return r.fulfill({ json: plan }); }
     return r.abort();
   });
   await page.addInitScript(() => { window.__posts = []; window.__trajetPost = (u, o) => { window.__posts.push([u, o.body.toString()]); return Promise.resolve(); }; });
@@ -168,5 +168,32 @@ test('with the in-app sender, "Send tip" sends the tip without opening anything'
   await page.waitForFunction(() => !document.querySelector('.sendtip'));
   assert.match(await stepsText(page), /your tip, sent/);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+const BEFORE = new Date(new Date(NOW).getTime() - 10 * 60000);   // 7:50, when the transit trips are still catchable
+const walkLeg = (dur) => ({ duration: dur, startTime: '2026-12-15T13:00:00Z', endTime: new Date(Date.parse('2026-12-15T13:00:00Z') + dur * 1000).toISOString(),
+  legs: [{ mode: 'WALK', duration: dur, distance: dur * 1.3, startTime: '2026-12-15T13:00:00Z', endTime: new Date(Date.parse('2026-12-15T13:00:00Z') + dur * 1000).toISOString(), from: { name: 'Start', lat: 45.52, lon: -73.56 }, to: { name: 'Atwater Market', lat: 45.48, lon: -73.58 } }] });
+
+test('"Or just walk it" line: an estimate when the router gives no walking option', async () => {
+  const { page, ctx, errors } = await openTrip();
+  const t = await page.locator('.walkjoke').innerText();
+  assert.match(t, /Or just walk it: about \d+ (min|h)/);
+  assert.equal(await page.locator('.walkjoke').count(), 1);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('"Or just walk it" uses the router\'s walking time and doesn\'t add a second walking card', async () => {
+  const { page, ctx } = await openTrip({ plan: { ...PLAN, direct: [walkLeg(2 * 3600 + 5 * 60)] }, now: BEFORE });
+  assert.match(await page.locator('.walkjoke').innerText(), /Or just walk it: 2 h 5 min\. Bring snacks\./);
+  assert.equal(await page.locator('.trip:has-text("Walk the whole way")').count(), 0);
+  await ctx.close();
+});
+
+test('when walking is actually fastest, its card stays and there is no joke', async () => {
+  const { page, ctx } = await openTrip({ plan: { ...PLAN, direct: [walkLeg(5 * 60)] }, now: BEFORE });
+  assert.equal(await page.locator('.walkjoke').count(), 0);
+  assert.equal(await page.locator('.trip').first().locator('text=Walk the whole way').count(), 1);
   await ctx.close();
 });
