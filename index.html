@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:search" content="Trajet, a free open-source Montreal transit trip planner">
 <meta name="description" content="Trajet (alpha): the quickest way by bus and metro in Montreal, from where you are. Free, ad-free, private.">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#07090c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Trajet</title>
 <style>
 /* VOICE: quick, calm, glanceable — a transit sign, not a dashboard
-   IDEA: the metro platform board — black ground, line-coloured bullets, big departure times
-   PICTURE: each trip drawn as a coloured strip of its legs, proportional to time
-   COLOUR+TYPE: near-black, STM-ish line colours as accents; Archivo for times, Inter for text
+   IDEA: Liquid Glass over a night map of Montreal — frosted panels float above the street grid
+   PICTURE: each trip drawn as a white metro line; stations are white dots rimmed in the official line colour
+   COLOUR+TYPE: near-black ground, white lines, STM green/orange/yellow/blue only as rims; the system font (SF on Apple), tight tracking on big numbers
    LAYOUT: one column, thumb-reachable controls on top, results below */
-:root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#0b0d10);--card:light-dark(#fff,#16191e);--ink:light-dark(#111,#f2f2ee);--mute:light-dark(#5e636b,#9aa0a8);--line:light-dark(#e2e2dc,#262a31);--acc:#009ee0;--walk:light-dark(#c9cbd0,#3a3f47)}
+:root{color-scheme:dark;--bg:#07090c;--card:rgba(26,28,34,.62);--ink:#f5f5f7;--mute:rgba(235,235,245,.64);--line:rgba(255,255,255,.13);--acc:#0a84ff;--walk:rgba(255,255,255,.5);--glass:blur(26px) saturate(185%);--rim:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.04)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .wrap{max-width:560px;margin:0 auto;padding:16px}
-h1{font:800 28px/1 Archivo,'Arial Narrow',system-ui,sans-serif;margin:8px 0 14px;display:flex;align-items:center;gap:10px}
+h1{font:800 28px/1 -apple-system,'SF Pro Display',system-ui,sans-serif;margin:8px 0 14px;display:flex;align-items:center;gap:10px}
 h1 i{display:inline-flex;gap:3px}h1 i b{width:10px;height:10px;border-radius:50%}
 .alpha{font:700 11px system-ui,sans-serif;text-transform:lowercase;background:#f58025;color:#111;border-radius:6px;padding:3px 7px;margin-left:2px;letter-spacing:.02em}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px;position:relative}
@@ -38,19 +38,18 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .when{display:flex;gap:8px;align-items:center;margin-bottom:12px}.when select{flex:0 0 auto;width:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
 .when input{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
-.btn{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:700 17px Archivo,'Arial Narrow',system-ui,sans-serif;cursor:pointer}
+.btn{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:700 17px -apple-system,'SF Pro Display',system-ui,sans-serif;cursor:pointer}
 .btn:disabled{opacity:.5}
 .msg{color:var(--mute);font-size:14px;margin:14px 2px}.msg.err{color:#e5484d}
 .trip{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;cursor:pointer}
 .trip.best{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.dur{font:800 30px/1 Archivo,'Arial Narrow',system-ui,sans-serif;white-space:nowrap}.dur small{font-size:15px;font-weight:600;color:var(--mute)}
-.span{font:600 15px Archivo,'Arial Narrow',system-ui,sans-serif;color:var(--mute);white-space:nowrap}
-.lb{font:600 15px Archivo,'Arial Narrow',system-ui,sans-serif;margin-bottom:6px}.lb b{font-size:18px}.lb .now{color:#30a46c}.warn{color:#e5a000;font-weight:600}.trip.gone{opacity:.45}
+.dur{font:800 30px/1 -apple-system,'SF Pro Display',system-ui,sans-serif;white-space:nowrap}.dur small{font-size:15px;font-weight:600;color:var(--mute)}
+.span{font:600 15px -apple-system,'SF Pro Display',system-ui,sans-serif;color:var(--mute);white-space:nowrap}
+.lb{font:600 15px -apple-system,'SF Pro Display',system-ui,sans-serif;margin-bottom:6px}.lb b{font-size:18px}.lb .now{color:#30a46c}.warn{color:#e5a000;font-weight:600}.trip.gone{opacity:.45}
 .tag{font-size:12px;font-weight:600;background:var(--acc);color:#fff;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle}
-.strip{display:flex;gap:2px;height:10px;margin:12px 0 10px;border-radius:5px;overflow:hidden}.strip b{display:block}
 .legs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
-.bul{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 7px;border-radius:7px;font:700 14px Archivo,'Arial Narrow',system-ui,sans-serif;white-space:nowrap}
+.bul{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 7px;border-radius:7px;font:700 14px -apple-system,'SF Pro Display',system-ui,sans-serif;white-space:nowrap}
 .bul.m{border-radius:50%;min-width:26px;padding:0}
 .w{color:var(--mute);white-space:nowrap}
 .dir{list-style:none;margin:6px 0 2px;padding:0}.steps .dir li{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:14px}.dir i{font-style:normal;font-weight:700;width:18px;flex:none;text-align:center;color:var(--acc)}.dir small{margin-left:auto;padding-left:8px;white-space:nowrap}
@@ -58,12 +57,12 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .busy{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:4px;color:var(--mute)}
 .stand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.stand b{color:var(--ink)}.stand select{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:14px}.stand a{font-size:13px;color:var(--mute)}.sendtip{background:var(--bg);border-radius:10px;padding:6px 8px}.sendtip .chip{min-height:36px}
 .ride{background:var(--card);border:1px solid var(--acc);border-radius:16px;padding:14px;margin-top:12px}
-.rh{display:flex;align-items:baseline;gap:8px}.rh b{font:800 17px Archivo,'Arial Narrow',system-ui,sans-serif}.rh small{color:var(--mute);font-size:12px}.rh button{margin-left:auto;min-width:40px;min-height:40px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
+.rh{display:flex;align-items:baseline;gap:8px}.rh b{font:800 17px -apple-system,'SF Pro Display',system-ui,sans-serif}.rh small{color:var(--mute);font-size:12px}.rh button{margin-left:auto;min-width:40px;min-height:40px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
 .rstrip{position:relative;display:flex;gap:3px;height:12px;margin:10px 0 4px}.rstrip b{border-radius:4px;opacity:.28}.rstrip b.done{opacity:.55}.rstrip b.on{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
 .rstrip i{position:absolute;top:-5px;width:4px;height:22px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .6s}
 .rnow{font-size:16px;margin:10px 0 2px}.rnext{font-size:14px;color:var(--mute);margin:2px 0 0}
 .rask{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.rask p{margin:0 0 8px;font-weight:600}.rask .row2{display:flex;gap:8px;flex-wrap:wrap}.rask .btn{width:auto;flex:1;min-height:46px;font-size:15px}.rask .chip{flex:1;min-height:46px}
-.yay{font:800 20px Archivo,'Arial Narrow',system-ui,sans-serif;text-align:center;margin:6px 0 0}
+.yay{font:800 20px -apple-system,'SF Pro Display',system-ui,sans-serif;text-align:center;margin:6px 0 0}
 .startli{display:block!important;padding-top:10px!important}.startli .btn{min-height:46px;font-size:15px}
 #thanks{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;width:min(92vw,420px);box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px 12px 16px;box-shadow:0 10px 30px #0004}
 #thanks b{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;display:block}#thanks small{color:var(--mute)}#thanks .e{font-size:28px}#thanks button{margin-left:auto;min-width:40px;min-height:40px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
@@ -74,21 +73,21 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 @keyframes p{50%{opacity:.3}}
 .steps{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line);list-style:none}
 .steps li{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:6px 0;font-size:14px}
-.steps .t{font:700 14px Archivo,'Arial Narrow',system-ui,sans-serif;white-space:nowrap}.steps small{color:var(--mute)}
+.steps .t{font:700 14px -apple-system,'SF Pro Display',system-ui,sans-serif;white-space:nowrap}.steps small{color:var(--mute)}
 .saved{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
-.cpb{font:700 10px Archivo,'Arial Narrow',system-ui,sans-serif;background:#da291c;color:#fff;border-radius:4px;padding:2px 4px;margin-right:6px;vertical-align:2px}
+.cpb{font:700 10px -apple-system,'SF Pro Display',system-ui,sans-serif;background:#da291c;color:#fff;border-radius:4px;padding:2px 4px;margin-right:6px;vertical-align:2px}
 .cpb.aq{background:#095797}.cpb.ph{background:#7a7f87}
 .pnote{display:block;text-align:center;margin:10px 0 0;font-size:13px;color:var(--mute);text-decoration:none;min-height:32px}.pnote svg{color:#30a46c;vertical-align:-2px;margin-right:5px}.pnote u{color:var(--ink)}
-.privacy{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.privacy h2{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 6px}.privacy p{margin:0 0 8px}.privacy ul{margin:0;padding-left:18px}.privacy li{margin:6px 0}.privacy h3{font:800 15px Archivo,'Arial Narrow',system-ui,sans-serif;margin:14px 0 4px}.privacy a{color:inherit}
+.privacy{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.privacy h2{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 6px}.privacy p{margin:0 0 8px}.privacy ul{margin:0;padding-left:18px}.privacy li{margin:6px 0}.privacy h3{font:800 15px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:14px 0 4px}.privacy a{color:inherit}
 .walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.walk span{font-size:14px;color:var(--mute);margin-right:2px}.walk .chip{min-height:40px}
 .bufs{margin:0 0 12px;font-size:14px}.bufs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;color:var(--mute)}.bufs summary span{color:var(--ink);font-weight:600}.bufs p{margin:4px 0 8px;color:var(--mute)}
-.brow{display:flex;align-items:center;gap:8px;margin:6px 0}.brow label{flex:1}.brow output{min-width:52px;text-align:center;font:700 16px Archivo,'Arial Narrow',system-ui,sans-serif}
+.brow{display:flex;align-items:center;gap:8px;margin:6px 0}.brow label{flex:1}.brow output{min-width:52px;text-align:center;font:700 16px -apple-system,'SF Pro Display',system-ui,sans-serif}
 .fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.fold>summary::-webkit-details-marker{display:none}
 .fold>summary h2{margin:0!important}.fold>summary::after{content:'';flex:none;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 .fold>summary:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}.fold[open]>summary{margin-bottom:6px}
-.roadlink{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:14px}.roadlink b{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;display:block;color:var(--ink)}.roadlink span{color:var(--mute)}.roadlink i{font-style:normal;font-size:22px;color:var(--mute)}
+.roadlink{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:14px}.roadlink b{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;display:block;color:var(--ink)}.roadlink span{color:var(--mute)}.roadlink i{font-style:normal;font-size:22px;color:var(--mute)}
 footer>details>summary{min-height:44px}
-.fb{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.fb h2{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 6px}.fb p{margin:0 0 8px}
+.fb{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.fb h2{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 6px}.fb p{margin:0 0 8px}
 .fb .chips{margin:10px 0}.fb label.f{display:block;font-weight:600;margin:10px 0 4px}
 .fb input[type=text],.fb textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
 .fb textarea{min-height:110px;resize:vertical;font:inherit;font-size:16px;color:inherit}.fb input:focus-visible,.fb textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
@@ -96,21 +95,83 @@ footer>details>summary{min-height:44px}
 .fb pre{white-space:pre-wrap;font-size:12px;background:var(--bg);border-radius:10px;padding:8px 10px;margin:0 0 10px;color:var(--mute)}
 .fb .btn{margin-top:4px}.fb .alt2{display:block;text-align:center;margin-top:10px;color:var(--mute)}.fb [hidden]{display:none}
 .tip{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
-.tiph{display:flex;gap:12px;align-items:flex-start}.tiph svg{flex:none;margin-top:2px}.tip h2{font:800 20px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 2px}.tip p{margin:0 0 6px}
+.tiph{display:flex;gap:12px;align-items:flex-start}.tiph svg{flex:none;margin-top:2px}.tip h2{font:800 20px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 2px}.tip p{margin:0 0 6px}
 .amts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.amts .chip{min-width:56px;font-weight:600}
 .cust{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:0 12px 0 12px;font-weight:600;font-size:14px}.cust input{width:70px;min-height:38px;border:0;background:transparent;font-size:16px;outline:none}
 .pay{display:grid;grid-template-columns:1fr 1fr;gap:8px}.paynote{margin:6px 2px 0!important;font-size:11px;line-height:1.35;color:var(--mute);text-align:center}
-.pbtn{min-height:48px;border-radius:12px;border:0;background:#ffc439;color:#111;font:700 15px Archivo,'Arial Narrow',system-ui,sans-serif;cursor:pointer}.pbtn.alt{background:var(--ink);color:var(--bg)}.pbtn:disabled{opacity:.55;cursor:default}.pbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pbtn{min-height:48px;border-radius:12px;border:0;background:#ffc439;color:#111;font:700 15px -apple-system,'SF Pro Display',system-ui,sans-serif;cursor:pointer}.pbtn.alt{background:var(--ink);color:var(--bg)}.pbtn:disabled{opacity:.55;cursor:default}.pbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .etp{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.etp code{user-select:all;-webkit-user-select:all;flex:1;display:flex;align-items:center;padding:0 12px;min-height:44px;background:var(--bg);border-radius:12px;font-size:14px;overflow-wrap:anywhere;padding-block:8px}
 .small{font-size:13px;color:var(--mute)}.proto{margin:10px 0 0!important}
 .set{margin-top:28px;font-size:14px;color:var(--mute)}.set summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink)}.krow{display:flex;gap:8px}.krow input{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;font-family:ui-monospace,monospace}
-footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 15px Archivo,'Arial Narrow',system-ui,sans-serif;color:var(--ink);margin:0 0 6px}footer ul{padding-left:18px;margin:0 0 10px}footer li{margin:4px 0}footer a{color:inherit}
+footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 15px -apple-system,'SF Pro Display',system-ui,sans-serif;color:var(--ink);margin:0 0 6px}footer ul{padding-left:18px;margin:0 0 10px}footer li{margin:4px 0}footer a{color:inherit}
+/* ---------- Liquid Glass layer ---------- */
+.ground{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+body{-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1{font-weight:700;letter-spacing:-.025em}
+h1 i b{width:9px;height:9px;background:#f5f5f7!important;box-shadow:0 0 0 2px var(--c)}
+.alpha{background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:999px;font-weight:600}
+.box,.trip,.ride,.privacy,.fb,.tip,.roadlink,.chip,.ib,.when select,.when input,.cust,.krow input,.stand select,.sugg{-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:var(--rim)}
+.box{border-radius:26px;padding:6px 6px 6px 10px;box-shadow:var(--rim),0 18px 40px rgba(0,0,0,.45)}
+.sep{background:var(--line)}
+.dot{border-color:#fff;background:var(--acc);border-width:2.5px;width:13px;height:13px}.dot.to{background:#fff;border-color:#fff;border-radius:3.5px;width:12px;height:12px}
+.ib{border-radius:50%;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16)}
+.chip{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16);font-weight:500}
+.chip.on{background:#f5f5f7;color:#0b0d10;border-color:#f5f5f7;font-weight:600}
+.when select,.when input{border-radius:999px;background:rgba(255,255,255,.1);padding:0 14px}
+.btn{background:#f5f5f7;color:#0b0d10;border-radius:999px;font-weight:600;letter-spacing:-.01em;transition:transform .1s ease-out}.btn:active{transform:scale(.97)}
+.sugg{background:rgba(28,30,36,.88);border-radius:20px;box-shadow:var(--rim),0 20px 40px rgba(0,0,0,.5)}
+.trip{border-radius:24px;padding:14px 16px;transition:transform .12s ease-out}.trip:active{transform:scale(.985)}
+.trip.best{border-color:rgba(255,255,255,.32);box-shadow:var(--rim),0 0 0 .5px rgba(255,255,255,.3);background:rgba(44,46,54,.66)}
+.dur{font-weight:700;letter-spacing:-.03em}.lb .now{color:#30d158}.live{background:#30d158}
+.tag{background:rgba(255,255,255,.14);color:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-weight:600;letter-spacing:0}
+.route{display:flex;align-items:center;gap:7px;height:22px;margin:12px 6px 8px}
+.route>b{position:relative;display:block;min-width:12px}
+.route .rw{height:4px;background:radial-gradient(circle,var(--walk) 1.3px,transparent 1.7px) 0 50%/7px 4px repeat-x}
+.route .rr{height:5px;border-radius:3px;background:#fff;min-width:24px}
+.route .rr i{position:absolute;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#e5e5ea;box-shadow:0 0 0 2.2px var(--c)}
+.route .rr i.e{width:12px;height:12px;margin:-6px;background:#fff;box-shadow:0 0 0 3px var(--c)}
+.route .bus{height:4px;background:rgba(255,255,255,.85)}
+.route .bus i{border-radius:2.5px;background:#d8d8de;box-shadow:none}.route .bus i.e{border-radius:3.5px;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.bul{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid var(--line);border-radius:8px;font-weight:600}
+.bul.m{background:#f5f5f7!important;color:#0b0d10!important;border:0;box-shadow:inset 0 0 0 3px var(--c);font-weight:800}
+.xfer.q{background:rgba(48,209,88,.16);color:#5ee07f}.xfer.l{background:rgba(255,214,10,.14);color:#ffd60a}.warn{color:#ffd60a}
+.busy{background:rgba(255,255,255,.08);border-radius:999px;padding:1px 8px;color:rgba(255,255,255,.78)}
+.privacy,.fb,.tip,.roadlink{border-radius:24px}
+.ride{border-color:rgba(255,255,255,.3);border-radius:24px}
+.pbtn.alt{background:#f5f5f7;color:#0b0d10}
+/* the trip's timeline: one rail, white line for rides, dotted for walks, rimmed dots for stations */
+.steps>li{grid-template-columns:66px 24px 1fr;gap:0 10px;padding:0}
+.steps>li>span:last-child{padding:2px 0 14px}
+.rl{position:relative}
+.rl::before{content:'';position:absolute;left:9px;top:0;bottom:0;width:6px;border-radius:3px}
+.rl::after{content:'';position:absolute;left:4px;top:3px;width:10px;height:10px;border-radius:50%;background:#f5f5f7;border:3px solid var(--c,#fff)}
+.k-walk .rl::before,.k-arr .rl::before{left:10px;width:4px;background:linear-gradient(var(--walk) 40%,transparent 40%) 0 0/4px 8px}
+.k-ride .rl::before,.k-mid .rl::before{background:#fff}
+.k-ride .rl::after{background:#fff;box-shadow:0 0 12px rgba(255,255,255,.45)}
+.k-bus .rl::after{border-radius:4px;border-color:rgba(255,255,255,.5)}
+.k-mid .rl::after{left:6px;top:5px;width:6px;height:6px;border-width:2.5px;background:#e5e5ea}
+.steps>.k-mid>span:last-child{padding:0 0 8px;color:var(--mute)}
+.k-off .rl::before{left:10px;width:4px;background:linear-gradient(#fff,#fff) 0 0/4px 10px no-repeat,linear-gradient(var(--walk) 40%,transparent 40%) 0 12px/4px 8px}
+.k-off.last .rl::before{background:linear-gradient(#fff,#fff) 0 0/4px 10px no-repeat}
+.k-walk .rl::after{display:none}
+.k-start .rl::before{top:10px}.k-start .rl::after{display:block;background:var(--acc);border-color:#fff;border-width:2.5px}
+.k-arr .rl::before{bottom:auto;height:8px}.k-arr .rl::after{border-radius:3.5px;background:#fff;border:0;width:13px;height:13px;left:5px}
+@media (prefers-reduced-transparency:reduce){.box,.trip,.ride,.privacy,.fb,.tip,.roadlink,.sugg{background:#16191e;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){:root{--line:rgba(255,255,255,.4);--mute:rgba(235,235,245,.85)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<!-- the night map behind the glass: a rotated street grid and the four metro lines, white with rimmed stations -->
+<svg class="ground" aria-hidden="true" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+<defs><pattern id="gst" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-34)"><path d="M0 0H34M0 0V34" stroke="rgba(255,255,255,.05)"/></pattern><filter id="gbl"><feGaussianBlur stdDeviation="46"/></filter></defs>
+<rect width="390" height="844" fill="url(#gst)"/>
+<circle cx="10" cy="250" r="90" fill="#f58025" opacity=".16" filter="url(#gbl)"/><circle cx="380" cy="620" r="100" fill="#0083ca" opacity=".18" filter="url(#gbl)"/>
+<g fill="none" stroke="rgba(255,255,255,.16)" stroke-width="5" stroke-linecap="round"><path d="M-10 170C90 150 220 110 400 130"/><path d="M40 900C60 600 120 330 330 40"/><path d="M-10 640C120 670 260 590 400 620"/><path d="M290 800L400 730"/></g>
+<g fill="#e5e5ea" stroke-width="2.5" opacity=".5"><circle cx="80" cy="154" r="5" stroke="#0083ca"/><circle cx="210" cy="127" r="5" stroke="#0083ca"/><circle cx="320" cy="124" r="5" stroke="#0083ca"/><circle cx="66" cy="640" r="5" stroke="#f58025"/><circle cx="118" cy="400" r="5" stroke="#f58025"/><circle cx="196" cy="230" r="5" stroke="#f58025"/><circle cx="60" cy="654" r="5" stroke="#00a650"/><circle cx="190" cy="636" r="5" stroke="#00a650"/><circle cx="310" cy="614" r="5" stroke="#00a650"/><circle cx="325" cy="772" r="5" stroke="#ffd200"/></g>
+</svg>
 <div class="wrap">
-<h1><i><b style="background:#00a650"></b><b style="background:#f58025"></b><b style="background:#ffd200"></b><b style="background:#0083ca"></b></i>Trajet<span class="alpha">alpha</span></h1>
+<h1><i aria-hidden="true"><b style="--c:#00a650"></b><b style="--c:#f58025"></b><b style="--c:#ffd200"></b><b style="--c:#0083ca"></b></i>Trajet<span class="alpha">alpha</span></h1>
 
 <div class="box" id="form">
   <div class="row"><span class="dot"></span><input type="text" id="from" placeholder="From — My location" autocomplete="off"><button class="ib" id="loc" title="Use my location" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
@@ -438,9 +499,23 @@ $('goBtn').onclick=run;
 
 function bullet(l){
   const metro=l.mode==='SUBWAY'||l.mode==='METRO';
-  const bg=l.routeColor?'#'+l.routeColor:(metro?'#555':'#2b6cb0'),fg=l.routeTextColor?'#'+l.routeTextColor:'#fff';
+  const bg=lineColor(l);
   const label=l.routeShortName||l.displayName||l.mode;
-  return `<span class="bul${metro&&String(label).length<=2?' m':''}" style="background:${esc(bg)};color:${esc(fg)}">${esc(metro&&/^\d$/.test(label)?label:label)}</span>`;
+  return `<span class="bul${metro&&String(label).length<=2?' m':''}" style="--c:${esc(bg)}">${esc(label)}</span>`;
+}
+/* a line's official colour (STM green/orange/yellow/blue come from the feed); used only as the rim around white station dots */
+const lineColor=l=>/^[0-9a-f]{6}$/i.test(l.routeColor||'')?'#'+l.routeColor:'rgba(255,255,255,.55)';
+/* the trip as a white line: dotted walks, solid rides, station dots rimmed in the line colour, widths proportional to time */
+function routeLine(legs){
+  return `<div class="route" aria-hidden="true">${legs.map(l=>{
+    const fl=Math.max(l.duration||1,60);
+    if(!isT(l)) return (l.duration||0)<60?'':`<b class="rw" style="flex:${fl}"></b>`;
+    let n=(l.intermediateStops||[]).length;const k=Math.min(n,isBus(l)?3:6);
+    const dots=['<i class="e" style="left:0"></i>'];
+    for(let j=1;j<=k;j++) dots.push(`<i style="left:${(j/(k+1)*100).toFixed(1)}%"></i>`);
+    dots.push('<i class="e" style="left:100%"></i>');
+    return `<b class="rr${isBus(l)?' bus':''}" style="flex:${fl};--c:${esc(lineColor(l))}">${dots.join('')}</b>`;
+  }).join('')}</div>`;
 }
 const isBus=l=>['BUS','COACH','TROLLEYBUS'].includes(l.mode)||l.routeType===3;
 const BUF=l=>isBus(l)?set.bus:set.rail; /* minutes to reach the stop/platform, user-adjustable */
@@ -482,7 +557,6 @@ function render(d){
   $('out').innerHTML=its.map((it,i)=>{
     const legs=it.legs||[];
     const best=i===0&&!it.missed;
-    const strip=legs.map(l=>`<b style="flex:${l.duration||1};background:${l.mode==='WALK'?'var(--walk)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')}"></b>`).join('');
     const chips=legs.map(l=>l.mode==='WALK'?(l.duration>=90?`<span class="w">🚶${Math.round(l.duration/60)}</span>`:''):bullet(l)).filter(Boolean).join('<span class="w">›</span>');
     const inMin=Math.round((it.leaveBy-Date.now())/60000);
     const when=it.missed?'Too late to catch':inMin<=0?'<b class="now">Leave now</b>':`Leave by <b>${hm(it.leaveBy)}</b> · in ${inMin} min`;
@@ -493,26 +567,31 @@ function render(d){
     return `<div class="trip${best?' best':''}${it.missed?' gone':''}" data-i="${i}" tabindex="0">
       <div class="lb">${when}</div>
       <div class="top"><div class="dur">${mins(it.door)}${best?'<span class="tag">'+(arrive?'Latest departure':'Fastest')+'</span>':''}</div><div class="span">arrive ${hm(it.endTime)}</div></div>
-      <div class="strip">${strip}</div>
+      ${routeLine(legs)}
       <div class="legs">${chips}</div>
       ${near}
       <div class="go">${it.transfers?it.transfers+' transfer'+(it.transfers>1?'s':''):'No transfers'} · ${walkMin} min walking${it.tight?` · <span class="warn">${it.tight} tight transfer${it.tight>1?'s':''}</span>`:''}</div>
-      <ol class="steps" hidden>${f?`<li><span class="t">${hm(it.leaveBy)}</span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j)).join('')}<li><span class="t">${hm(it.endTime)}</span><span><b>Arrive</b> ${esc(to.name)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
+      <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(to.name)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
     </div>`;
   }).join('');
 }
 setInterval(()=>{if(last&&!document.hidden&&!document.activeElement?.closest?.('#out select'))reRender()},30000);
-function step(l,legs=[],j=0){
+function step(l,legs=[],j=0,start=false){
   if(l.mode==='WALK'){
     const prev=legs[j-1],next=legs[j+1],xfer=prev&&next&&isT(prev)&&isT(next);
     const dest=l.to?.name==='END'?to.name:l.to?.name;
     const head=xfer?`${xferTag(l)} to ${bullet(next)} <b>${esc(next.from?.name||dest)}</b>`:`Walk ${Math.max(1,Math.round(l.duration/60))} min${l.distance?` <small>(${Math.round(l.distance)} m)</small>`:''} to <b>${esc(dest)}</b>`;
-    return `<li><span class="t">${hm(l.startTime)}</span><span>${head}${walkSteps(l,prev)}</span></li>`;
+    return `<li class="k-walk${start?' k-start':''}"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${head}${walkSteps(l,prev)}</span></li>`;
   }
   const late=l.realTime&&l.scheduledStartTime&&l.scheduledStartTime!==l.startTime?Math.round((new Date(l.startTime)-new Date(l.scheduledStartTime))/60000):0;
   const stops=(l.intermediateStops||[]).length+1;
   const tw=l._tight!=null?`<br><span class="warn">Tight: only ${l._tight} min to make this ${isBus(l)?'bus':'connection'} (want ${BUF(l)})</span>`:'';
-  return `<li><span class="t">${hm(l.startTime)}</span><span>${bullet(l)} ${esc(l.headsign?'→ '+l.headsign:'')}${rush(l)}<br><small>${l.realTime?'<span class="live"></span>Live'+(late?` (${late>0?'+':''}${late} min)`:' · on time')+' · ':''}${esc(l.from?.name)} → ${esc(l.to?.name)} · ${stops} stop${stops>1?'s':''} · ${Math.round(l.duration/60)} min</small>${tw}${standRow(l,legs,j)}</span></li>`;
+  const c=`--c:${esc(lineColor(l))}`,bus=isBus(l)?' k-bus':'';
+  const mids=isBus(l)?[]:(l.intermediateStops||[]).map(x=>x?.name).filter(Boolean);
+  const shown=mids.length>10?[...mids.slice(0,4),`… ${mids.length-6} more stops`,...mids.slice(-2)]:mids;
+  const midRows=shown.map(n=>`<li class="k-mid" style="${c}"><span></span><span class="rl"></span><span>${esc(n)}</span></li>`).join('');
+  const offRow=`<li class="k-off${bus}${j===legs.length-1?' last':''}" style="${c}"><span class="t">${hm(l.endTime)}</span><span class="rl"></span><span><b>Get off</b> at ${esc(l.to?.name)}</span></li>`;
+  return `<li class="k-ride${bus}" style="${c}"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${bullet(l)} ${esc(l.headsign?'→ '+l.headsign:'')}${rush(l)}<br><small>${l.realTime?'<span class="live"></span>Live'+(late?` (${late>0?'+':''}${late} min)`:' · on time')+' · ':''}${esc(l.from?.name)} → ${esc(l.to?.name)} · ${stops} stop${stops>1?'s':''} · ${Math.round(l.duration/60)} min</small>${tw}${standRow(l,legs,j)}</span></li>${midRows}${offRow}`;
 }
 
 /* ---------- on the way: where you are along the trip ---------- */
