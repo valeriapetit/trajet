@@ -1,0 +1,20 @@
+[
+  {"name":"needs-me","color":"d93f0b","description":"Only Valéria can do it (sign-in, key, approval)"},
+  {"name":"launch","color":"0e8a16","description":"Getting a version online"},
+  {"name":"infra","color":"5319e7","description":"Hosting, database, domains, build"},
+  {"name":"testers","color":"c5def5","description":"Inviting and helping testers"},
+  {"name":"feedback","color":"bfdadc","description":"Bug report and idea forms"},
+  {"name":"bug-report","color":"d73a4a","description":"Something isn't working (from a tester or the app)"},
+  {"name":"feature-request","color":"a2eeef","description":"An idea from a tester or the app"},
+  {"name":"feature","color":"1d76db","description":"Something we build on purpose (roadmap)"},
+  {"name":"testing","color":"fbca04","description":"Automatic checks"},
+  {"name":"smoke-test","color":"fef2c0","description":"Quick check that every screen opens"},
+  {"name":"security","color":"b60205","description":"Keeping the app and its users safe"},
+  {"name":"pentest","color":"e99695","description":"Trying to break in, on purpose"},
+  {"name":"privacy","color":"0052cc","description":"Personal data, Law 25, delete my data"},
+  {"name":"anti-copy","color":"6f42c1","description":"Making the code hard to copy"},
+  {"name":"tips","color":"2ea44f","description":"Tip jar: money in"},
+  {"name":"costs","color":"f9d0c4","description":"Anything that could cost money"},
+  {"name":"github","color":"ededed","description":"Came in through GitHub Issues"},
+  {"name":"in-jira","color":"ededed","description":"Already copied to Jira"}
+]
