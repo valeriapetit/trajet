@@ -71,6 +71,11 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.walk span{font-size:14px;color:var(--mute);margin-right:2px}.walk .chip{min-height:40px}
 .bufs{margin:0 0 12px;font-size:14px}.bufs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;color:var(--mute)}.bufs summary span{color:var(--ink);font-weight:600}.bufs p{margin:4px 0 8px;color:var(--mute)}
 .brow{display:flex;align-items:center;gap:8px;margin:6px 0}.brow label{flex:1}.brow output{min-width:52px;text-align:center;font:700 16px Archivo,'Arial Narrow',system-ui,sans-serif}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.fold>summary::-webkit-details-marker{display:none}
+.fold>summary h2{margin:0!important}.fold>summary::after{content:'';flex:none;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.fold>summary:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}.fold[open]>summary{margin-bottom:6px}
+.roadlink{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:14px}.roadlink b{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;display:block;color:var(--ink)}.roadlink span{color:var(--mute)}.roadlink i{font-style:normal;font-size:22px;color:var(--mute)}
+footer>details>summary{min-height:44px}
 .fb{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.fb h2{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 6px}.fb p{margin:0 0 8px}
 .fb .chips{margin:10px 0}.fb label.f{display:block;font-weight:600;margin:10px 0 4px}
 .fb input[type=text],.fb textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
@@ -78,8 +83,6 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .fb .ck{display:flex;gap:8px;align-items:flex-start;margin:10px 0;color:var(--mute)}.fb .ck input{width:20px;height:20px;margin:1px 0 0;flex:none}
 .fb pre{white-space:pre-wrap;font-size:12px;background:var(--bg);border-radius:10px;padding:8px 10px;margin:0 0 10px;color:var(--mute)}
 .fb .btn{margin-top:4px}.fb .alt2{display:block;text-align:center;margin-top:10px;color:var(--mute)}.fb [hidden]{display:none}
-.road{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.road h2{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 6px}.road ol{margin:8px 0 0;padding:0;list-style:none;position:relative}
-.road li{position:relative;padding:0 0 14px 26px}.road li::before{content:'';position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute);background:var(--card)}.road li::after{content:'';position:absolute;left:10px;top:20px;bottom:0;width:2px;background:var(--line)}.road li:last-child::after{display:none}.road li.now::before{border-color:var(--acc);background:var(--acc)}.road li b{display:block}.road li span{color:var(--mute)}
 .tip{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .tiph{display:flex;gap:12px;align-items:flex-start}.tiph svg{flex:none;margin-top:2px}.tip h2{font:800 20px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 2px}.tip p{margin:0 0 6px}
 .amts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.amts .chip{min-width:56px;font-weight:600}
@@ -148,8 +151,8 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
   </div>
   <p class="small proto">Prototype: payment links aren't connected yet.</p>
 </section>
-<section class="fb" id="feedback">
-  <h2>Found a bug? Have an idea?</h2>
+<details class="fb fold" id="feedback">
+  <summary><h2>Found a bug? Have an idea?</h2></summary>
   <p>Trajet is in alpha and every report helps. Tell me what happened or what you'd like it to do.</p>
   <div class="chips" role="group" aria-label="Kind of report">
     <button class="chip on" data-k="bug" aria-pressed="true">Something's broken</button><button class="chip" data-k="feature" aria-pressed="false">Feature idea</button>
@@ -163,30 +166,26 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
   <button class="btn" id="fbGo">Continue on GitHub</button>
   <p class="small" id="fbNote">Opens a pre-filled report on GitHub in a new tab. Nothing is sent until you press Submit there, and reports on GitHub are public, so leave out personal details.</p>
   <a class="alt2" id="fbMail" href="#" hidden>No GitHub account? Email it instead</a>
-</section>
-<section class="road" id="roadmap">
-  <h2>Roadmap</h2>
-  <p>Trajet grows one step at a time, and stays free and open source.</p>
-  <ol>
-    <li class="now"><b>Now: rock-solid for Montreal and greater Montreal</b><span>Walking speed, boarding buffers, turn-by-turn walking, transfer times, where to stand, better address search, in-app bug reports.</span></li>
-    <li><b>iPhone app</b><span>A free or very low-cost iOS app, with a lock-screen countdown that tells you when to leave.</span></li>
-    <li><b>Other cities in Quebec</b><span>Wherever transit agencies publish open data.</span></li>
-    <li><b>Metropolitan cities across Canada</b></li>
-  </ol>
-</section>
-<section class="privacy" id="privacy">
-  <h2>Your privacy</h2>
-  <p>I don't collect your data: no accounts, no ads, no tracking, no analytics. Trajet is made to work for you, not for me.</p>
+</details>
+<a class="roadlink" href="roadmap.html"><span><b>Roadmap</b>What's coming next, step by step</span><i aria-hidden="true">›</i></a>
+<details class="privacy fold" id="privacy">
+  <summary><h2>Your privacy</h2></summary>
+  <p>I don't collect your data: no accounts, no ads, no tracking, no analytics, and nothing passes through a server of mine. Here's exactly what goes where.</p>
   <ul>
-    <li><b>On your phone:</b> saved places, settings and your "where to stand" tips stay in your phone's browser. I never see them, and you can clear them anytime by clearing this site's data.</li>
-    <li><b>Your location</b> is only used on your phone to start the search, and only if you allow it.</li>
-    <li><b>Searches</b> go straight from your phone to the open-source services listed in Credits to find addresses and routes, never through me. Each service has its own privacy terms.</li>
-    <li><b>Bug reports and ideas</b> go to GitHub only if you choose to submit them there. Device info is added only if you tick the box, and you see exactly what's included.</li>
+    <li><b>Stays on your phone:</b> saved places, your last destination, settings (walking speed, boarding buffers), your "where to stand" tips and, if you add one, your Canada Post key. I never see them; clear this site's data to erase them.</li>
+    <li><b>Worked out on your phone:</b> walking directions, transfer times, "where to stand" and the rush-hour hint are built from the route you already got. Nothing extra is sent for them.</li>
+    <li><b>Your location</b> is read only if you allow it. It's sent as your starting point to the trip planner, and as a "near me" hint to the address services below so nearby results come first.</li>
+    <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points, the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
+    <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and, as a backup, <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
+    <li><b>Canada Post</b>, only if you add your own key: what you type, your "near me" hint and your key.</li>
+    <li><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote, plus device info (browser, screen size, Trajet version) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
+    <li><b>Tips:</b> PayPal or your bank handle the payment, only if you choose to tip, under their own terms. The e-Transfer address is only shown when you tap Show.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
   </ul>
-</section>
+  <p class="small">Each service has its own privacy terms.</p>
+</details>
 <footer>
-  <h2>Credits</h2>
+  <details class="fold" id="credits"><summary><h2>Credits and notes</h2></summary>
   <ul>
     <li><b>Trip planning &amp; live vehicles:</b> <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a>, powered by the open-source <a href="https://github.com/motis-project/motis" target="_blank" rel="noopener">MOTIS</a> router. <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transit data sources</a> (open GTFS and GTFS-Realtime feeds published by transit agencies).</li>
     <li><b>Addresses:</b> <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Référentiel québécois des adresses</a> / Adresses Québec — © Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>.</li>
@@ -196,6 +195,7 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
     <li><b>Optional:</b> Canada Post AddressComplete™, when you add your own key.</li>
   </ul>
   <p>Personal, non-commercial project. Times are estimates — always check the platform.</p>
+  </details>
   <p id="madeBy">Trajet: original idea, design and code by Valeria Petit. Open source under the <a href="https://github.com/valeriapetit/trajet/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>. Making your own version? Please keep this credit (see <a href="https://github.com/valeriapetit/trajet/blob/main/NOTICE.md" target="_blank" rel="noopener">fork notice</a>).</p>
 </footer>
 </div>
@@ -665,6 +665,11 @@ $('fbTitle').addEventListener('input',drawFb);$('fbDev').addEventListener('chang
 $('fbGo').onclick=()=>{if(!$('fbTitle').value.trim())return;window.open(fbUrl(),'_blank','noopener')};
 $('fbMail').onclick=e=>{e.preventDefault();const k=FB[fbKind];location.href=`mailto:${fbMail()}?${new URLSearchParams({subject:'Trajet: '+k.pre+$('fbTitle').value.trim(),body:$('fbBody').value.trim()+($('fbDev').checked?'\n\n'+devInfo():'')}).toString().replace(/\+/g,'%20')}`};
 drawFb();
+
+/* a link to a folded section opens it */
+function openHash(){const d=location.hash&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView({block:'start'})}}
+addEventListener('hashchange',openHash);openHash();
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]'),d=a&&document.getElementById(a.getAttribute('href').slice(1));if(d&&d.tagName==='DETAILS')d.open=true});
 
 /* ---------- hosting info: fill in once you pick a host ---------- */
 const HOST={name:'',policy:''}; /* e.g. {name:'Netlify', policy:'https://www.netlify.com/privacy/'} */

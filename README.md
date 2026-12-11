@@ -24,6 +24,7 @@ No accounts, no ads, no tracking, no analytics. Saved places and settings stay i
 Searches go straight from your phone to the open services listed below. See the "Your privacy" section in the app.
 
 ## Roadmap
+(Also in the app, on its own page: `roadmap.html`.)
 1. **Now:** rock-solid for Montreal and greater Montreal
 2. Free or very low-cost iPhone app with a lock-screen "time to leave" countdown
 3. Other cities in Quebec
@@ -36,7 +37,7 @@ Searches go straight from your phone to the open services listed below. See the 
 - Map & place data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL
 
 ## Run it yourself
-It's a single file: `index.html`. Open it from any https web host (location needs https).
+It's two static files: `index.html` (the app) and `roadmap.html`. Open it from any https web host (location needs https).
 
 ## Bug reports and feature ideas
 The app's report form opens a pre-filled GitHub issue (bug report or feature idea form).

@@ -1,0 +1,84 @@
+// Folded sections, the separate roadmap page and the privacy list.  Run:  npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+let server, base, browser;
+before(async () => {
+  server = http.createServer(async (req, res) => {
+    const f = new URL(req.url, 'http://x').pathname.replace(/^\/$/, '/index.html').slice(1);
+    if (!/^[a-z]+\.html$/.test(f)) return res.writeHead(404).end();
+    try { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile(ROOT + f)); }
+    catch { res.writeHead(404).end(); }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+async function open(path = '') {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base + path);
+  return { page, ctx, errors };
+}
+
+test('report form, privacy and credits start folded; the made-by credit stays visible', async () => {
+  const { page, ctx, errors } = await open();
+  for (const id of ['feedback', 'privacy', 'credits']) {
+    assert.equal(await page.locator(`#${id}`).getAttribute('open'), null, `${id} folded`);
+    assert.equal(await page.locator(`#${id} > summary`).isVisible(), true, `${id} heading visible`);
+  }
+  assert.equal(await page.locator('#fbTitle').isVisible(), false);
+  assert.equal(await page.locator('#madeBy').isVisible(), true);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('tapping a folded heading opens it', async () => {
+  const { page, ctx } = await open();
+  await page.locator('#privacy > summary').click();
+  assert.equal(await page.locator('#privacy li').first().isVisible(), true);
+  await ctx.close();
+});
+
+test('"How it works" link and #privacy / #feedback links open their section', async () => {
+  const { page, ctx } = await open();
+  await page.locator('a.pnote').click();
+  assert.notEqual(await page.locator('#privacy').getAttribute('open'), null);
+  await ctx.close();
+  const direct = await open('#feedback');
+  assert.equal(await direct.page.locator('#fbTitle').isVisible(), true);
+  await direct.ctx.close();
+});
+
+test('roadmap lives on its own page, linked from the app and back', async () => {
+  const { page, ctx, errors } = await open();
+  assert.equal(await page.locator('#roadmap').count(), 0, 'not on the main page');
+  await page.locator('a.roadlink').click();
+  await page.waitForURL(/roadmap\.html$/);
+  assert.match(await page.locator('#roadmap').innerText(), /iPhone app/);
+  assert.match(await page.locator('#roadmap').innerText(), /Metropolitan cities across Canada/);
+  await page.locator('a.back').click();
+  await page.waitForURL(u => !/roadmap/.test(u.href));
+  assert.equal(await page.locator('#goBtn').isVisible(), true);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('privacy names every outside service the app can talk to', async () => {
+  const { page, ctx } = await open();
+  await page.locator('#privacy > summary').click();
+  const t = await page.locator('#privacy').innerText();
+  for (const name of ['Transitous', 'Adresses Québec', 'Photon', 'Canada Post', 'GitHub', 'Jira', 'PayPal', 'Hosting', 'where to stand'])
+    assert.ok(t.includes(name), `mentions ${name}`);
+  await ctx.close();
+});

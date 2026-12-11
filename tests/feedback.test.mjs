@@ -25,6 +25,7 @@ async function open() {
   await page.exposeFunction('__open', u => opened.push(u));
   await page.addInitScript(() => { window.open = u => { window.__open(u); return null; }; });
   await page.goto(base);
+  await page.locator('#feedback > summary').click();   // the form is folded by default
   return { page, ctx, errors, opened };
 }
 const settle = p => p.waitForTimeout(50);
