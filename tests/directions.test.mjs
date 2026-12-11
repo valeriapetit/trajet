@@ -304,3 +304,65 @@ test('KAN-26: each walking step has a drawn arrow matching the turn', async () =
   assert.equal(await steps.first().locator('svg path').count(), 1);
   await ctx.close();
 });
+
+/* the fixture trip, moved later by `min` minutes (another departure of the same route) */
+function shifted(min, it = PLAN.itineraries[0]) {
+  const c = structuredClone(it), mv = t => t && new Date(new Date(t).getTime() + min * 60000).toISOString();
+  c.startTime = mv(c.startTime); c.endTime = mv(c.endTime);
+  for (const l of c.legs) { l.startTime = mv(l.startTime); l.endTime = mv(l.endTime); }
+  return c;
+}
+
+test('KAN-29: one real route is shown once, plus its next departure with a note in between', async () => {
+  const plan = { ...structuredClone(PLAN), itineraries: [shifted(0), shifted(6), shifted(12), shifted(18)] };
+  const { page, ctx } = await openTrip({ plan, now: BEFORE });
+  assert.equal(await page.locator('.trip').count(), 2);
+  const html = await page.locator('#out').innerHTML();
+  assert.ok(html.indexOf('class="altnote"') > html.indexOf('data-i="0"') && html.indexOf('class="altnote"') < html.indexOf('data-i="1"'), 'note sits between the two');
+  assert.match(await page.locator('.altnote').innerText(), /No other reasonable route\. Here's another departure time instead\./);
+  await ctx.close();
+});
+
+test('KAN-29: two real routes: each shown once, no note', async () => {
+  const other = shifted(3);
+  other.legs.find(l => l.routeShortName === '2').routeShortName = '5';
+  const plan = { ...structuredClone(PLAN), itineraries: [shifted(0), other, shifted(6), shifted(9, other)] };
+  const { page, ctx } = await openTrip({ plan, now: BEFORE });
+  assert.equal(await page.locator('.trip').count(), 2);
+  assert.equal(await page.locator('.altnote').count(), 0);
+  await ctx.close();
+});
+
+function withStops(stops) {
+  const p = structuredClone(PLAN), legs = p.itineraries[0].legs.filter(l => l.mode !== 'WALK');
+  legs.forEach((l, i) => { l.from = { ...l.from, ...stops[i][0] }; l.to = { ...l.to, ...stops[i][1] }; });
+  return p;
+}
+const Z_PAPINEAU = { lat: 45.5237, lon: -73.5525 }, Z_BERRI = { lat: 45.5152, lon: -73.5611 }, Z_LIONEL = { lat: 45.4827, lon: -73.5795 },
+  Z_MONTMORENCY = { lat: 45.5585, lon: -73.7215 }, Z_LONGUEUIL = { lat: 45.5246, lon: -73.5218 }, Z_JEAN_DRAPEAU = { lat: 45.5122, lon: -73.5332 },
+  Z_DEUX_MONTAGNES = { lat: 45.5345, lon: -73.9035 };
+
+test('KAN-25: each route shows an estimated fare by zone', async () => {
+  const cases = [
+    [[[Z_PAPINEAU, Z_BERRI], [Z_BERRI, Z_LIONEL]], /≈ \$3\.75/],                 // all in Montreal: zone A
+    [[[Z_JEAN_DRAPEAU, Z_BERRI], [Z_BERRI, Z_LIONEL]], /≈ \$3\.75/],             // Parc Jean-Drapeau is Montreal
+    [[[Z_LONGUEUIL, Z_BERRI], [Z_BERRI, Z_LIONEL]], /≈ \$5\.00/],                // Longueuil: AB
+    [[[Z_MONTMORENCY, Z_BERRI], [Z_BERRI, Z_LIONEL]], /≈ \$5\.00/],              // Laval: AB
+    [[[Z_DEUX_MONTAGNES, Z_BERRI], [Z_BERRI, Z_LIONEL]], /≈ \$7\.00/],           // north shore: ABC
+  ];
+  for (const [stops, want] of cases) {
+    const { page, ctx } = await openTrip({ plan: withStops(stops), now: BEFORE });
+    const fare = await page.locator('.trip').first().locator('.fare').innerText();
+    assert.match(fare, want, JSON.stringify(stops[0][0]));
+    assert.match(await page.locator('.trip').first().locator('.fare').getAttribute('title'), /ARTM fare schedule of July 1, 2026/);
+    await ctx.close();
+  }
+});
+
+test('KAN-25: the 747 airport bus says it has its own fare', async () => {
+  const p = structuredClone(PLAN);
+  p.itineraries[0].legs.find(l => l.mode !== 'WALK').routeShortName = '747';
+  const { page, ctx } = await openTrip({ plan: p, now: BEFORE });
+  assert.match(await page.locator('.trip').first().locator('.fare').innerText(), /747 airport fare/);
+  await ctx.close();
+});

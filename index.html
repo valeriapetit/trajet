@@ -77,6 +77,8 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .ride{background:var(--card);border:1px solid var(--acc);border-radius:16px;padding:14px;margin-top:12px}
 .rh{display:flex;align-items:baseline;gap:8px}.rh b{font:800 17px -apple-system,'SF Pro Display',system-ui,sans-serif}.rh small{color:var(--mute);font-size:12px}.rh button{margin-left:auto;min-width:40px;min-height:40px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
 .ride .missed{margin-top:8px;width:100%}
+.altnote{margin:12px 8px 8px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:10px;text-align:center}.altnote::before,.altnote::after{content:'';flex:1;height:1px;background:var(--line)}
+.fare{white-space:nowrap}
 .rstrip{position:relative;display:flex;gap:3px;height:12px;margin:10px 0 4px}.rstrip b{border-radius:4px;opacity:.28}.rstrip b.done{opacity:.55}.rstrip b.on{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
 .rstrip i{position:absolute;top:-5px;width:4px;height:22px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .6s}
 .rnow{font-size:16px;margin:10px 0 2px}.rnext{font-size:14px;color:var(--mute);margin:2px 0 0}
@@ -611,6 +613,44 @@ function prep(it){
   });
   return {...it,first,fi,walkS,walkM,leaveBy,tight,door:(new Date(it.endTime)-leaveBy)/1000};
 }
+/* KAN-29: the same route at another time is not another option. A route = its transit lines, in order,
+   with where you board and get off. */
+const routeKey=it=>(it.legs||[]).filter(isT).map(l=>[l.mode,l.routeShortName||l.displayName||'',l.from?.name||'',l.to?.name||''].join(':')).join('|')||'walk';
+function dedupe(its){
+  const seen=new Map(),out=[];let next=null;
+  for(const it of its){
+    const k=routeKey(it);
+    if(!seen.has(k)){seen.set(k,it);out.push(it);continue}
+    if(!it.missed&&!next&&!seen.get(k).missed) next={it,k};
+  }
+  const live=out.filter(i=>!i.missed);
+  /* only one real route: show it, then its next departure, with a note in between */
+  if(live.length===1&&next&&next.k===routeKey(live[0])){next.it._alt=true;out.splice(out.indexOf(live[0])+1,0,next.it)}
+  return out;
+}
+/* KAN-25: estimated fare, regular single trip.
+   Source: ARTM fare schedule "Fares in effect starting July 1, 2026", the grid STM's fare page uses
+   (stm.info/en/info/fares → artm.quebec/wp-content/uploads/2026/06/22189-ARTM_Grille_tarifaire_TC_EN_VF.pdf).
+   Checked 2026-12-11. Update these numbers when ARTM publishes a new schedule (usually every July 1). */
+const FARES={A:3.75,AB:5.00,ABC:7.00,ABCD:9.50};
+const FARE_DATE='July 1, 2026';
+/* fare zones, roughly: A = island of Montreal, B = Laval and the Longueuil agglomeration, C = the rest of the area */
+const ZONE_A=[[-73.97,45.40],[-73.95,45.45],[-73.92,45.50],[-73.86,45.52],[-73.78,45.525],[-73.75,45.53],[-73.70,45.545],[-73.665,45.567],[-73.635,45.602],[-73.60,45.632],[-73.56,45.66],[-73.475,45.705],[-73.47,45.68],[-73.50,45.62],[-73.52,45.58],[-73.53,45.555],[-73.528,45.528],[-73.527,45.505],[-73.535,45.47],[-73.56,45.445],[-73.61,45.415],[-73.68,45.425],[-73.80,45.425],[-73.86,45.405]];
+const ZONE_B=[
+  [[-73.87,45.535],[-73.80,45.495],[-73.70,45.52],[-73.62,45.57],[-73.56,45.62],[-73.52,45.69],[-73.60,45.68],[-73.73,45.645],[-73.80,45.615],[-73.87,45.56]],   /* Laval */
+  [[-73.535,45.54],[-73.54,45.47],[-73.51,45.43],[-73.48,45.39],[-73.40,45.40],[-73.36,45.47],[-73.27,45.52],[-73.30,45.57],[-73.40,45.64],[-73.46,45.63],[-73.50,45.58]]];   /* Longueuil, Brossard, Saint-Lambert, Boucherville, Saint-Bruno */
+function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];
+  if((yi>p.lat)!==(yj>p.lat)&&p.lon<(xj-xi)*(p.lat-yi)/(yj-yi)+xi)c=!c}return c}
+const zoneOf=p=>p?.lat==null?null:inPoly(p,ZONE_A)?'A':ZONE_B.some(z=>inPoly(p,z))?'B':'C';
+function fare(it){
+  const legs=(it.legs||[]).filter(isT);if(!legs.length) return '';
+  if(legs.some(l=>String(l.routeShortName)==='747')) return '<span class="fare" title="The 747 airport bus has its own fare. See stm.info.">🎫 747 airport fare</span>';
+  let pts=legs.flatMap(l=>[l.from,l.to]).filter(p=>p?.lat!=null);
+  if(!pts.length) pts=[from||here,to].filter(Boolean);
+  const z=new Set(pts.map(zoneOf).filter(Boolean));if(!z.size) return '';
+  const k=z.has('C')?'ABC':z.has('B')?'AB':'A';
+  return `<span class="fare" title="Estimate: regular single fare, All modes ${k}, ARTM fare schedule of ${FARE_DATE}. Passes and reduced fares cost less per trip.">🎫 ≈ $${FARES[k].toFixed(2)}</span>`;
+}
 function render(d){
   if(!d) return;
   let its=(d.itineraries||[]).slice();
@@ -627,6 +667,7 @@ function render(d){
   let joke='';
   if(!firstOk?._walk){its=its.filter(i=>!i._walk);const w=direct?{s:direct.duration,est:false}:walkEstimate();if(w)joke=walkJoke(w.s,w.est)}
   if(!its.length){msg('No route found. Try another time or address.',true);return}
+  its=dedupe(its);
   const ok=its.filter(i=>!i.missed).length;
   msg(`${ok} catchable option${ok===1?'':'s'} · ${set.walk} walking · buffers bus ${set.bus}, metro ${set.rail} min · updated ${hm(lastAt)}`);
   shownIts=its;
@@ -640,13 +681,13 @@ function render(d){
     const near=f?`<div class="go"><b>${Math.max(1,Math.round(it.walkS/60))} min walk</b>${it.walkM?` (${Math.round(it.walkM/10)*10} m)`:''} to ${esc(f.from?.name)} + ${BUF(f)} min buffer</div>
       <div class="go">${f.realTime?'<span class="live"></span>':''}${bullet(f)} departs <b>${hm(f.startTime)}</b>${f.headsign?` → ${esc(f.headsign)}`:''}</div>`:'<div class="go">Walk the whole way</div>';
     const walkMin=Math.round(legs.filter(l=>l.mode==='WALK').reduce((s,l)=>s+l.duration,0)/60);
-    return `<div class="trip${best?' best':''}${it.missed?' gone':''}" data-i="${i}" tabindex="0">
+    return `${it._alt?'<p class="altnote">No other reasonable route. Here\'s another departure time instead.</p>':''}<div class="trip${best?' best':''}${it.missed?' gone':''}" data-i="${i}" tabindex="0">
       <div class="lb">${when}</div>
       <div class="top"><div class="dur">${mins(it.door)}${best?'<span class="tag">'+(arrive?'Latest departure':'Fastest')+'</span>':''}</div><div class="span">arrive ${hm(it.endTime)}</div></div>
       ${routeLine(legs)}
       <div class="legs">${chips}</div>
       ${near}
-      <div class="go">${it.transfers?it.transfers+' transfer'+(it.transfers>1?'s':''):'No transfers'} · ${walkMin} min walking${it.tight?` · <span class="warn">${it.tight} tight transfer${it.tight>1?'s':''}</span>`:''}</div>
+      <div class="go">${it.transfers?it.transfers+' transfer'+(it.transfers>1?'s':''):'No transfers'} · ${walkMin} min walking${it.tight?` · <span class="warn">${it.tight} tight transfer${it.tight>1?'s':''}</span>`:''}${(()=>{const f=fare(it);return f?' · '+f:''})()}</div>
       <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(to.name)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
     </div>`;
   }).join('');
@@ -994,7 +1035,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.17';
+const APP_VERSION='alpha 0.18';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
