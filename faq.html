@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Trajet help and FAQ: what the free, private Montreal trip planner does, how to report a bug, privacy and credits.">
+<meta name="theme-color" content="#07090c">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:image" content="icons/og.png">
+<title>Trajet · Help &amp; FAQ</title>
+<style>
+:root{color-scheme:dark;--bg:#07090c;--card:rgba(26,28,34,.62);--ink:#f5f5f7;--mute:rgba(235,235,245,.64);--line:rgba(255,255,255,.13);--acc:#0a84ff;--walk:rgba(255,255,255,.5);--glass:blur(26px) saturate(185%);--rim:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.04)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{font:800 28px/1 -apple-system,'SF Pro Display',system-ui,sans-serif;margin:8px 0 14px;display:flex;align-items:center;gap:10px}
+h1 i{display:inline-flex;gap:3px}h1 i b{width:10px;height:10px;border-radius:50%}
+.alpha{font:700 11px system-ui,sans-serif;text-transform:lowercase;background:#f58025;color:#111;border-radius:6px;padding:3px 7px;margin-left:2px;letter-spacing:.02em}
+.roadlink{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:14px}.roadlink b{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;display:block}.roadlink span{color:var(--mute)}.roadlink i{font-style:normal;font-size:22px;color:var(--mute)}
+.road{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.road h2{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 6px}.road ol{margin:8px 0 0;padding:0;list-style:none;position:relative}
+.alphanote{display:block;margin:6px 0 8px;padding:8px 10px;border-radius:12px;background:rgba(245,128,37,.14);border:1px solid rgba(245,128,37,.35);color:var(--ink,#fff)}.road li .alphanote b{display:inline;color:#ffb37a}.road li span.alphanote{color:var(--ink)}
+.road li{position:relative;padding:0 0 14px 26px}.road li::before{content:'';position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute);background:var(--card)}.road li::after{content:'';position:absolute;left:10px;top:20px;bottom:0;width:2px;background:var(--line)}.road li:last-child::after{display:none}.road li.now::before{border-color:var(--acc);background:var(--acc)}.road li b{display:block}.road li span{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+a{color:inherit}.back{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--mute);text-decoration:none}.back:hover{color:var(--ink)}
+.road{margin-top:8px}.road h2{font-size:24px}.road p{margin:0 0 6px}
+footer{margin:24px 2px 12px;font-size:13px;color:var(--mute)}
+/* Liquid Glass, same as the app */
+.ground{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+h1{font-weight:700;letter-spacing:-.025em}.road h2{letter-spacing:-.02em}
+h1 i b{width:9px;height:9px;background:#f5f5f7!important;box-shadow:0 0 0 2px var(--c)}
+.alpha{background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:999px;font-weight:600}
+.road{-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:var(--rim)}
+@media (prefers-reduced-transparency:reduce){.road{background:#16191e;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){:root{--line:rgba(255,255,255,.4);--mute:rgba(235,235,245,.85)}}
+/* FAQ */
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}.toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);text-decoration:none;font-size:14px;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
+.road h3{font:700 16px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:16px 0 4px;letter-spacing:-.01em}
+.road dl{margin:0}.road dt{font-weight:700;margin:14px 0 2px}.road dd{margin:0;color:var(--mute)}.road dd b{color:var(--ink)}
+.road ul.plain{margin:6px 0 0;padding-left:18px}.road ul.plain li{padding:0;margin:6px 0}.road ul.plain li::before{display:none}
+.road{scroll-margin-top:12px}
+</style>
+</head>
+<body>
+<svg class="ground" aria-hidden="true" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+<defs><pattern id="gst" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-34)"><path d="M0 0H34M0 0V34" stroke="rgba(255,255,255,.05)"/></pattern><filter id="gbl"><feGaussianBlur stdDeviation="46"/></filter></defs>
+<rect width="390" height="844" fill="url(#gst)"/>
+<circle cx="10" cy="250" r="90" fill="#f58025" opacity=".16" filter="url(#gbl)"/><circle cx="380" cy="620" r="100" fill="#0083ca" opacity=".18" filter="url(#gbl)"/>
+<g fill="none" stroke="rgba(255,255,255,.16)" stroke-width="5" stroke-linecap="round"><path d="M-10 170C90 150 220 110 400 130"/><path d="M40 900C60 600 120 330 330 40"/><path d="M-10 640C120 670 260 590 400 620"/><path d="M290 800L400 730"/></g>
+<g fill="#e5e5ea" stroke-width="2.5" opacity=".5"><circle cx="80" cy="154" r="5" stroke="#0083ca"/><circle cx="210" cy="127" r="5" stroke="#0083ca"/><circle cx="320" cy="124" r="5" stroke="#0083ca"/><circle cx="66" cy="640" r="5" stroke="#f58025"/><circle cx="118" cy="400" r="5" stroke="#f58025"/><circle cx="196" cy="230" r="5" stroke="#f58025"/><circle cx="60" cy="654" r="5" stroke="#00a650"/><circle cx="190" cy="636" r="5" stroke="#00a650"/><circle cx="310" cy="614" r="5" stroke="#00a650"/><circle cx="325" cy="772" r="5" stroke="#ffd200"/></g>
+</svg>
+<div class="wrap">
+<a class="back" href="./">‹ Back to Trajet</a>
+<h1 aria-label="Trajet"><i aria-hidden="true"><b style="--c:#00a650"></b><b style="--c:#f58025"></b><b style="--c:#ffd200"></b><b style="--c:#0083ca"></b></i>Trajet<span class="alpha">alpha</span></h1>
+<nav class="toc" aria-label="On this page"><a href="#features">Features</a><a href="#progress">Progress</a><a href="#report">Report a bug</a><a href="#idea">Ask for a feature</a><a href="#privacy">Privacy</a><a href="#credits">Credits</a></nav>
+
+<section class="road" id="about">
+  <h2>Help &amp; FAQ</h2>
+  <p>Trajet is a free, private trip planner for Montreal and greater Montreal: STM, exo, REM, RTL and STL. It tells you <b>when to leave</b>, not just which bus to take. No account, no ads, no tracking.</p>
+  <p><span class="alphanote"><b>We're in alpha.</b> Trajet works, but it's still very much in early testing: expect rough edges, and please tell me when something's off.</span></p>
+</section>
+
+<section class="road" id="features">
+  <h2>Features</h2>
+  <h3>Planning a trip</h3>
+  <dl>
+    <dt>How do I plan a trip?</dt><dd>Allow your location (or type a start), type where you're going, pick it from the list and tap <b>Find quickest route</b>. Metro and REM stations come first when you type a name; addresses come first when you type a number.</dd>
+    <dt>What does "Leave by" mean?</dt><dd>The time to walk out the door so you catch the first bus or train. It includes your walk and a <b>boarding buffer</b> (2 min for a bus, 5 for metro, REM or train) that you can change under "Boarding buffers".</dd>
+    <dt>Can I leave later, or arrive by a certain time?</dt><dd>Yes: change <b>Leave now</b> to <b>Leave at</b> or <b>Arrive by</b>.</dd>
+    <dt>I walk slowly (or fast).</dt><dd>Pick <b>Slow</b>, <b>Normal</b> or <b>Fast</b> under Walking. Every walk and leave-by time adjusts.</dd>
+    <dt>Can I stop somewhere on the way?</dt><dd>Tap <b>＋ Add a stop</b>. Choose a station to <b>pass through</b>, or an errand of <b>15 min</b>, <b>30 min</b> or <b>1 h</b>. The trip is shown as one card with your stop in the middle.</dd>
+    <dt>Why do I see only one route, and then "another departure time"?</dt><dd>When there's only one sensible route, Trajet shows it once, then its next departure, instead of the same route six times.</dd>
+    <dt>How much will it cost?</dt><dd>Each route has a <b>🎫 Fares</b> link to the official fare page of its agency (STM, exo, or the regional ARTM fare schedule).</dd>
+    <dt>Can I send a route to someone?</dt><dd>Tap <b>↗ Share this route</b> after a search. The link opens the same trip for them. Your own location is never put in the link.</dd>
+    <dt>How do I start over?</dt><dd>Tap <b>↺ Reset</b>. Your settings and saved places stay.</dd>
+  </dl>
+  <h3>During the trip</h3>
+  <dl>
+    <dt>Step by step</dt><dd>Tap a route to see every step: walking turns with arrows and street names, stairs and elevators, each ride with its stops, and live times where the agency shares them.</dd>
+    <dt>Where should I stand on the platform?</dt><dd>On metro rides, Trajet suggests the front, middle or back of the train to be close to your exit or transfer. You can save your own tip, or send it so others benefit.</dd>
+    <dt>"Rush hour · usually busy"</dt><dd>A rule of thumb for weekday peak times, not live crowding.</dd>
+    <dt>Start this trip</dt><dd>Shows which part of the trip you should be on now. Missed a bus or a stop? <b>↺ I missed it</b> plans a new route from where you are.</dd>
+  </dl>
+  <h3>Handy extras</h3>
+  <dl>
+    <dt>Saved places and recent searches</dt><dd><b>＋ Save destination</b> keeps a place one tap away (long-press to remove it). Places you picked recently show up as soon as you tap a search box.</dd>
+    <dt>Add Trajet to your home screen</dt><dd>It opens full screen like an app, nothing to install from a store. Steps for iPhone and Android are at the bottom of <a href="./#install">the app</a>. Pull down from the top to refresh.</dd>
+  </dl>
+</section>
+
+<section class="road" id="progress">
+  <h2>Progress</h2>
+  <p>Now: rock-solid for Montreal and greater Montreal. Next: an iPhone app with a lock-screen "time to leave" countdown, then other cities in Quebec, then cities across Canada.</p>
+  <p><a href="roadmap.html">See the full roadmap ›</a></p>
+</section>
+
+<section class="road" id="report">
+  <h2>Report a bug</h2>
+  <p>Open <a href="./#feedback">"Found a bug? Have an idea?"</a> at the bottom of the app, pick <b>Something's broken</b>, say what happened and tap <b>Send</b>. No account needed. Tick the box to add your browser and screen size if you like (never your location or addresses).</p>
+  <p>Tips that help: what you searched for, what you expected, and what you saw instead.</p>
+</section>
+
+<section class="road" id="idea">
+  <h2>Ask for a feature</h2>
+  <p>Same place: <a href="./#feedback">"Found a bug? Have an idea?"</a>, then pick <b>Idea</b>. Every idea is read and goes on the roadmap board.</p>
+</section>
+
+<section class="road" id="privacy">
+  <h2>Privacy</h2>
+  <ul class="plain">
+    <li>No accounts, no ads, no tracking, no analytics. Nothing passes through a server of mine.</li>
+    <li>Saved places, recent searches, settings and your tips stay on your phone.</li>
+    <li>To plan a trip, your start, destination and stop go to the open trip planner <b>Transitous</b>. What you type in the search boxes goes to <b>Adresses Québec</b> and <b>Photon</b>.</li>
+    <li>Bug reports and ideas are sent only when you tap Send, with only what you wrote.</li>
+    <li>Tips go through Interac or PayPal; Trajet never sees your card or bank details.</li>
+  </ul>
+  <p>The full details, service by service, are in <a href="./#privacy">"Your privacy"</a> in the app.</p>
+</section>
+
+<section class="road" id="credits">
+  <h2>Credits</h2>
+  <ul class="plain">
+    <li><b>Trip planning &amp; live vehicles:</b> <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a>, powered by the open-source <a href="https://github.com/motis-project/motis" target="_blank" rel="noopener">MOTIS</a> router, using open GTFS and GTFS-Realtime feeds published by transit agencies (<a href="https://transitous.org/sources/" target="_blank" rel="noopener">sources</a>).</li>
+    <li><b>Addresses:</b> <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Référentiel québécois des adresses</a> / Adresses Québec — © Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>.</li>
+    <li><b>Place search:</b> <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> by komoot (open source, Apache 2.0).</li>
+    <li><b>Map &amp; place data:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, ODbL.</li>
+    <li><b>Design:</b> follows Apple's <a href="https://developer.apple.com/design/human-interface-guidelines/" target="_blank" rel="noopener">Human Interface Guidelines</a> for touch and motion.</li>
+    <li><b>Tips:</b> PayPal and Interac e-Transfer® are trademarks of their owners; Trajet isn't affiliated with them.</li>
+    <li><b>Trajet:</b> original idea, design and code by Valeria Petit. Open source under the <a href="LICENSE">MIT license</a>; if you make your own version, please keep this credit (<a href="NOTICE.md">fork notice</a>).</li>
+  </ul>
+  <p>Personal, non-commercial project. Times are estimates — always check the platform.</p>
+</section>
+<footer>Something missing here? Ask in <a href="./#feedback">the app</a>.</footer>
+</div>
+</body>
+</html>
