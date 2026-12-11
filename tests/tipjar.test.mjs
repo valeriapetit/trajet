@@ -195,9 +195,8 @@ test('PayPal is live and opens paypal.me/<handle>/<amount>CAD only when tapped',
 test('the PayPal handle and paypal.me link are not in the served HTML', async () => {
   const html = await (await fetch(base)).text();
   assert.equal(/paypal\.me\/[a-z0-9]/i.test(html), false, 'no paypal.me/<handle> link');
-  // The same name is also the GitHub account in the repo links; strip those, then the handle must be gone.
-  const rest = html.replace(/github\.com\/valeriapetit\//gi, '').replace(/'valeriapetit\/trajet'/g, '');
-  assert.equal(/valeriapetit/i.test(rest), false, 'handle only appears encoded');
+  // The same name is the GitHub username: it must not appear in plain text anywhere in the page either.
+  assert.equal(/valeriapetit/i.test(html), false, 'username/handle only appears encoded');
   assert.ok(html.includes("paypalCode:'dGl0ZXBhaXJlbGF2'"), 'stored encoded');
 });
 
@@ -237,5 +236,64 @@ test('PayPal and Interac sit side by side with the currency note underneath', as
   assert.match(await page.locator('#payNote').innerText(), /PayPal is mostly for other currencies.*Interac e.Transfer is recommended/s);
   const size = await page.locator('#payNote').evaluate(e => parseFloat(getComputedStyle(e).fontSize));
   assert.ok(size <= 12, `tiny type (${size}px)`);
+  await ctx.close();
+});
+
+test('tip jar text says it stays free while it costs nothing but time', async () => {
+  const { page, ctx } = await open();
+  assert.match(await page.locator('#tip').innerText(), /keep it that way as long as it runs on open-source tools and costs me nothing but my time/);
+  await ctx.close();
+});
+
+/* simulate leaving Trajet for the payment app and coming back */
+const leave = p => p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+const back = p => p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+
+test('coming back after tapping PayPal shows a thank-you with 🙏, once', async () => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.clock.install({ time: new Date('2026-12-15T12:00:00-05:00') });
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base);
+  await page.evaluate(() => { window.open = () => null; });
+  assert.equal(await page.locator('#thanks').isHidden(), true);
+  await page.locator('#payPP').click();
+  await leave(page); await page.clock.fastForward(60000); await back(page);
+  assert.equal(await page.locator('#thanks').isVisible(), true);
+  assert.match(await page.locator('#thanks').innerText(), /🙏[\s\S]*Thank you!/);
+  await page.locator('#thanksX').click();
+  await leave(page); await page.clock.fastForward(60000); await back(page);
+  assert.equal(await page.locator('#thanks').isHidden(), true, 'not again without a new tap');
+  await ctx.close();
+});
+
+test('copying the e-Transfer address then coming back also thanks; a quick blink does not', async () => {
+  const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage();
+  await page.clock.install({ time: new Date('2026-12-15T12:00:00-05:00') });
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base);
+  await page.locator('#payET').click(); await page.locator('#cpMail').click(); await page.locator('#cpMail').click();
+  await page.waitForFunction(() => /Copied/.test(document.getElementById('cpMail').innerText));
+  await leave(page); await page.clock.fastForward(1000); await back(page);
+  assert.equal(await page.locator('#thanks').isHidden(), true, 'away 1 s: no thanks yet');
+  await leave(page); await page.clock.fastForward(120000); await back(page);
+  assert.equal(await page.locator('#thanks').isVisible(), true);
+  await page.clock.fastForward(9000);
+  assert.equal(await page.locator('#thanks').isHidden(), true, 'hides by itself');
+  await ctx.close();
+});
+
+test('no thank-you if they never tapped a tip button', async () => {
+  const { page, ctx } = await open();
+  await leave(page); await page.waitForTimeout(50); await back(page);
+  assert.equal(await page.locator('#thanks').isHidden(), true);
+  await ctx.close();
+});
+
+test('license and fork-notice links still reach GitHub, built from the encoded repo', async () => {
+  const { page, ctx } = await open();
+  const hrefs = await page.locator('#madeBy a').evaluateAll(as => as.map(a => a.href));
+  assert.deepEqual(hrefs, ['https://github.com/valeriapetit/trajet/blob/main/LICENSE', 'https://github.com/valeriapetit/trajet/blob/main/NOTICE.md']);
   await ctx.close();
 });
