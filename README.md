@@ -48,6 +48,10 @@ private, no GitHub account needed.
 Until that's set, the form opens a pre-filled GitHub issue, and the `Copy issues to Jira` GitHub
 Action copies it to Jira (setup notes at the top of [`.github/workflows/jira-sync.yml`](.github/workflows/jira-sync.yml)).
 
+## Versions
+
+The version shows at the bottom of the page (for example "Trajet alpha 0.6") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+
 ## Tests
 ```
 npm install && npx playwright install chromium

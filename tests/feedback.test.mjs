@@ -53,6 +53,7 @@ test('Bug report opens the bug form with title and details filled in, no device 
   assert.equal(u.searchParams.get('title'), '[Bug] 747 bus missing');
   assert.equal(u.searchParams.get('details'), 'From Berri-UQAM at 8:10 & it said "walk" — ?');
   assert.equal(u.searchParams.has('device'), false);
+  assert.match(u.searchParams.get('version'), /^alpha \d+\.\d+$/, 'version always included');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -132,6 +133,20 @@ test('once the Jira help desk is set, reports go only there as a pre-filled emai
   const u = new URL(href);
   assert.equal(u.searchParams.get('subject'), 'Trajet [Bug] Map is blank');
   assert.ok(u.searchParams.get('body').length < 1900, 'body capped');
+  assert.match(u.searchParams.get('body'), /\n\nTrajet version: alpha \d+\.\d+$/, 'version kept at the end even when the body is cut');
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('the app version shows at the bottom of the page and matches what reports send', async () => {
+  const { page, ctx, opened } = await open();
+  const shown = (await page.locator('#ver').innerText()).trim();
+  assert.match(shown, /^Trajet alpha \d+\.\d+$/);
+  const box = await page.locator('#ver').boundingBox();
+  const madeBy = await page.locator('#madeBy').boundingBox();
+  assert.ok(box.y > madeBy.y, 'below the credit line');
+  await page.locator('#fbTitle').fill('x');
+  await page.locator('#fbGo').click(); await page.waitForTimeout(50);
+  assert.equal('Trajet ' + new URL(opened[0]).searchParams.get('version'), shown);
   await ctx.close();
 });
