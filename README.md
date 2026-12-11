@@ -22,6 +22,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - No look-alike duplicates: the same route at a later time isn't shown as another option; when there is only one real route, the next departure is shown with a note
 - One stop on the way: "+ Add a stop" adds a station to go through, or an errand of 15 min, 30 min or 1 h; the trip is planned in two parts and shown as one, with the stop as a step. The stop is not saved
 - Share a route: "↗ Share this route" sends a link (by text, email, any app) that opens the same trip for the other person. Your own location is never in the link
+- Focus view (first version): during a trip, a calm full-screen view with only the current step and how long it lasts; the next step appears in the last 2 minutes
 - Help & FAQ page (faq.html): every feature explained in plain words, progress, how to report a bug or ask for a feature, privacy and credits
 - Follows Apple's design guidelines for touch: every button is at least 44 points tall (easy to hit with a thumb) and reacts the moment you press it
 - A "rush hour · usually busy" hint at typical weekday peak times (a rule of thumb, not live crowding)
@@ -62,7 +63,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.25") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.26") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```
