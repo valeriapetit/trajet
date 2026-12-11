@@ -24,8 +24,8 @@ after(async () => { await browser?.close(); server?.close(); });
 
 import { NOW, PLAN } from './fixture.mjs';
 
-async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW } = {}) {
-  const ctx = await browser.newContext({ timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
+async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false } = {}) {
+  const ctx = await browser.newContext({ hasTouch: touch, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], planUrls = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -195,5 +195,99 @@ test('when walking is actually fastest, its card stays and there is no joke', as
   const { page, ctx } = await openTrip({ plan: { ...PLAN, direct: [walkLeg(5 * 60)] }, now: BEFORE });
   assert.equal(await page.locator('.walkjoke').count(), 0);
   assert.equal(await page.locator('.trip').first().locator('text=Walk the whole way').count(), 1);
+  await ctx.close();
+});
+
+/* Google polyline encoding, to build router-style paths for the tests */
+function encodePl(pts, precision = 6) {
+  const f = 10 ** precision; let out = '', plat = 0, plon = 0;
+  const enc = v => { v = v < 0 ? ~(v << 1) : v << 1; let s = ''; while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
+  for (const [lat, lon] of pts) { const a = Math.round(lat * f), o = Math.round(lon * f); out += enc(a - plat) + enc(o - plon); plat = a; plon = o; }
+  return { points: out, precision, length: pts.length };
+}
+const BERRI = [45.5150, -73.5610];
+const mPerLon = 111320 * Math.cos(BERRI[0] * Math.PI / 180);
+/* line 1 arrives at Berri-UQAM heading west; the transfer's first stairs are `ahead` metres along the train (negative = behind) */
+function planWithStairs(ahead) {
+  const p = structuredClone(PLAN), legs = p.itineraries[0].legs;
+  legs[1].from = { name: 'Papineau', lat: BERRI[0], lon: BERRI[1] + 400 / mPerLon };
+  legs[1].to = { name: 'Berri-UQAM', lat: BERRI[0], lon: BERRI[1] };
+  legs[1].intermediateStops = [{}];
+  const E = [BERRI[0], BERRI[1] - ahead / mPerLon];
+  legs[2].steps[1].polyline = encodePl([E, [E[0] + 0.0001, E[1]]]);
+  return p;
+}
+
+test('where to stand from the map: stairs ahead of the train → front, behind → back, near the middle → middle', async () => {
+  for (const [ahead, want] of [[60, 'Front of the train'], [-60, 'Back of the train'], [5, 'Middle'], [30, 'Front half']]) {
+    const { page, ctx, errors } = await openTrip({ plan: planWithStairs(ahead) });
+    const t = await stepsText(page);
+    assert.match(t, new RegExp(`Stand:\\s+${want}[\\s\\S]*estimate from the map`), `${ahead} m → ${want}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+test('where to stand from the map: no estimate when the map has no stairs or the numbers make no sense', async () => {
+  for (const ahead of [null, 400]) {
+    const p = ahead == null ? PLAN : planWithStairs(ahead);
+    const { page, ctx } = await openTrip({ plan: p });
+    assert.doesNotMatch(await stepsText(page), /estimate from the map/);
+    await ctx.close();
+  }
+});
+
+test('a saved tip beats the map estimate, and "Wrong? Fix it" saves a correction', async () => {
+  const { page, ctx } = await openTrip({ plan: planWithStairs(60) });
+  const sel = page.locator('.stand.est select[data-stand]').first();
+  await sel.selectOption('back');
+  const t = await stepsText(page);
+  assert.match(t, /Stand:\s+Back of the train[\s\S]*your tip/);
+  assert.equal((t.match(/estimate from the map/g) || []).length, 0);
+  await ctx.close();
+});
+
+test('KAN-19: walking steps give a compass heading at the start and a distance on every step', async () => {
+  const p = structuredClone(PLAN);
+  p.itineraries[0].legs[0].steps[0].polyline = encodePl([[45.5300, -73.5600], [45.5318, -73.5600]]);  // 200 m north
+  p.itineraries[0].legs[4].steps.push({ ...p.itineraries[0].legs[4].steps[4], relativeDirection: 'RIGHT', streetName: 'Avenue Atwater', distance: 1260 });
+  const { page, ctx } = await openTrip({ plan: p });
+  const t = await stepsText(page);
+  assert.match(t, /Head north on\s+Rue Ontario Est/);
+  assert.match(t, /Turn left onto\s+Avenue Papineau\s+240 m/);
+  assert.match(t, /Turn right onto\s+Avenue Atwater\s+1\.3 km/);
+  await ctx.close();
+});
+
+test('KAN-20: Reset clears the trip and starts over', async () => {
+  const { page, ctx } = await openTrip();
+  await page.locator('#resetBtn').click();
+  assert.equal(await page.locator('.trip').count(), 0);
+  assert.equal(await page.locator('#to').inputValue(), '');
+  assert.equal(await page.evaluate(() => localStorage.getItem('lastTo')), 'null');
+  assert.equal(await page.locator('#mode').inputValue(), 'now');
+  assert.match(await page.locator('#msg').innerText(), /Where to\?|Tap the target/);
+  await ctx.close();
+});
+
+test('KAN-21: pulling down from the top re-checks the routes (installed app)', async () => {
+  const { page, ctx, planUrls, errors } = await openTrip({ touch: true });
+  await page.evaluate(() => { window.__trajetPTR = true; scrollTo(0, 0); });
+  const before = planUrls.length;
+  const pull = dy => page.evaluate(dy => {
+    const t = document.querySelector('h1'), mk = y => new Touch({ identifier: 1, target: t, clientX: 100, clientY: y });
+    t.dispatchEvent(new TouchEvent('touchstart', { touches: [mk(100)], bubbles: true }));
+    t.dispatchEvent(new TouchEvent('touchmove', { touches: [mk(100 + dy)], bubbles: true }));
+    window.__ptrText = document.getElementById('ptr').textContent;
+    t.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true }));
+    return window.__ptrText;
+  }, dy);
+  assert.match(await pull(40), /Pull to refresh/);
+  await page.waitForTimeout(100);
+  assert.equal(planUrls.length, before, 'a short pull does nothing');
+  assert.match(await pull(120), /Release to refresh/);
+  await page.waitForTimeout(300);
+  assert.ok(planUrls.length > before, 'routes re-checked');
+  assert.deepEqual(errors, []);
   await ctx.close();
 });

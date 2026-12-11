@@ -133,3 +133,20 @@ test('the logo sits next to the name at the top', async () => {
   assert.equal(await page.locator('h1').innerText().then(t => /^Trajet\s*alpha$/i.test(t.trim())), true);
   await ctx.close();
 });
+
+test('KAN-18: the destination suggestions pop over the rest of the page', async () => {
+  const { page, ctx } = await open();
+  await page.locator('#to').fill('ber');
+  await page.locator('#sugg li').first().waitFor();
+  // check points across the list, including over the buttons right under the search box
+  const hits = await page.evaluate(() => {
+    const r = document.getElementById('sugg').getBoundingClientRect(), out = [];
+    for (const fx of [0.1, 0.3, 0.5, 0.9]) for (const fy of [0.2, 0.5, 0.8]) {
+      const el = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+      out.push(!!el?.closest('#sugg'));
+    }
+    return out;
+  });
+  assert.ok(hits.every(Boolean), `covered at ${hits.map((h, i) => h ? '' : i).filter(String)}`);
+  await ctx.close();
+});
