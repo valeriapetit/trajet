@@ -1,0 +1,21 @@
+name: Bug report
+description: Something in Trajet is broken or wrong
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping make Trajet better! Reports here are public, so please leave out home addresses and other personal details.
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Stops, lines and times help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: Device info
+      description: Filled in by the app if you ticked the box. Otherwise, your phone and browser are enough.
+      render: text

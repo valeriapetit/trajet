@@ -1,0 +1,65 @@
+# Copies each new bug report or feature idea from GitHub Issues to the Trajet Jira board.
+# Setup (once), in GitHub: Settings → Secrets and variables → Actions
+#   Secrets:   JIRA_EMAIL      the email you log in to Atlassian with
+#              JIRA_API_TOKEN  from https://id.atlassian.com/manage-profile/security/api-tokens
+#   Variables: JIRA_BASE_URL   e.g. https://yoursite.atlassian.net
+#              JIRA_PROJECT    the project key, e.g. TRJ
+# Until those are set, the workflow skips quietly.
+name: Copy issues to Jira
+on:
+  issues:
+    types: [opened, labeled]
+permissions:
+  issues: write
+concurrency:
+  group: jira-sync-${{ github.event.issue.number }}
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    if: >-
+      !contains(github.event.issue.labels.*.name, 'in-jira') &&
+      (contains(github.event.issue.labels.*.name, 'bug') || contains(github.event.issue.labels.*.name, 'enhancement'))
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
+          JIRA_PROJECT: ${{ vars.JIRA_PROJECT }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+        with:
+          script: |
+            const { JIRA_BASE_URL: base, JIRA_PROJECT: project, JIRA_EMAIL: user, JIRA_API_TOKEN: token } = process.env;
+            if (!base || !project || !user || !token) { core.notice('Jira settings not set yet: skipping.'); return; }
+            const issue = context.payload.issue;
+            const isBug = issue.labels.some(l => l.name === 'bug');
+            const auth = 'Basic ' + Buffer.from(`${user}:${token}`).toString('base64');
+            const para = t => ({ type: 'paragraph', content: t ? [{ type: 'text', text: t }] : [] });
+            const description = {
+              type: 'doc', version: 1,
+              content: [
+                ...String(issue.body || '').slice(0, 30000).split(/\n{2,}/).map(para),
+                { type: 'paragraph', content: [
+                  { type: 'text', text: 'From GitHub issue #' + issue.number, marks: [{ type: 'link', attrs: { href: issue.html_url } }] } ] }
+              ]
+            };
+            // Feature ideas become Stories; fall back to Task if the project has no such type.
+            const types = isBug ? ['Bug', 'Task'] : ['Story', 'Task'];
+            let res, body;
+            for (const name of types) {
+              res = await fetch(`${base.replace(/\/+$/, '')}/rest/api/3/issue`, {
+                method: 'POST',
+                headers: { Authorization: auth, 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ fields: {
+                  project: { key: project }, issuetype: { name },
+                  summary: issue.title.slice(0, 250), description,
+                  labels: ['github', isBug ? 'bug-report' : 'feature-request'] } })
+              });
+              body = await res.json().catch(() => ({}));
+              if (res.ok) break;
+            }
+            if (!res.ok) { core.setFailed(`Jira said ${res.status}: ${JSON.stringify(body.errors || body.errorMessages || body)}`); return; }
+            const key = body.key;
+            await github.rest.issues.addLabels({ ...context.repo, issue_number: issue.number, labels: ['in-jira'] });
+            await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number,
+              body: `Thanks! This is now tracked as ${key} on the Trajet board.` });
+            core.notice(`Created ${key}`);

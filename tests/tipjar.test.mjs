@@ -1,0 +1,214 @@
+// Robustness tests for the tip jar and the Interac e-Transfer button.
+// Run:  node --test tests/
+// Needs Playwright with Chromium (npm i -D playwright && npx playwright install chromium).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+let server, base, browser;
+
+before(async () => {
+  server = http.createServer(async (req, res) => {
+    try {
+      const html = await readFile(ROOT + 'index.html');
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html);
+    } catch { res.writeHead(500).end(); }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+/** A fresh page with the network cut off (no fonts, no geocoders) and clipboard allowed or not. */
+async function open({ clipboard = true } = {}) {
+  const ctx = await browser.newContext({ permissions: clipboard ? ['clipboard-read', 'clipboard-write'] : [] });
+  if (!clipboard) await ctx.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) } });
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base);
+  return { page, ctx, errors };
+}
+const text = (p, sel) => p.locator(sel).innerText();
+/** Waits up to 2 s for an element's text to match (copying is asynchronous). */
+const until = (p, sel, re) => p.waitForFunction(([s, src]) => new RegExp(src, 'i').test(document.querySelector(s)?.innerText || ''), [sel, re.source], { timeout: 2000 })
+  .then(() => true, () => false);
+const decodedMail = p => p.evaluate(() => {
+  const s = document.documentElement.innerHTML.match(/etransferCode:'([^']*)'/)[1];
+  return atob(s).split('').reverse().join('');
+});
+
+test('Interac button opens and closes the e-Transfer panel, and says so to screen readers', async () => {
+  const { page, ctx, errors } = await open();
+  const btn = page.locator('#payET');
+  assert.equal(await page.locator('#etp').isHidden(), true);
+  assert.equal(await btn.getAttribute('aria-expanded'), 'false');
+  await btn.click();
+  assert.equal(await page.locator('#etp').isVisible(), true);
+  assert.equal(await btn.getAttribute('aria-expanded'), 'true');
+  await btn.click();
+  assert.equal(await page.locator('#etp').isHidden(), true);
+  assert.equal(await btn.getAttribute('aria-expanded'), 'false');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('Interac button survives 25 rapid clicks and ends in a consistent state', async () => {
+  const { page, ctx, errors } = await open();
+  for (let i = 0; i < 25; i++) await page.locator('#payET').click({ delay: 0 });
+  const hidden = await page.locator('#etp').isHidden();
+  assert.equal(hidden, false, 'odd number of clicks leaves it open');
+  assert.equal(await page.locator('#payET').getAttribute('aria-expanded'), String(!hidden));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('Interac button works from the keyboard (Enter and Space)', async () => {
+  const { page, ctx } = await open();
+  await page.locator('#payET').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#etp').isVisible(), true);
+  await page.keyboard.press('Space');
+  assert.equal(await page.locator('#etp').isHidden(), true);
+  await ctx.close();
+});
+
+test('e-Transfer address stays masked in the page until asked for', async () => {
+  const { page, ctx } = await open();
+  const mail = await decodedMail(page);
+  assert.ok(mail.includes('@'), 'encoded address decodes to an email');
+  assert.equal((await page.content()).includes(mail), false, 'address not in the HTML as plain text');
+  await page.locator('#payET').click();
+  assert.notEqual(await text(page, '#etMail'), mail);
+  await page.locator('#cpMail').click();                 // "Show"
+  assert.equal(await text(page, '#etMail'), mail);
+  await ctx.close();
+});
+
+test('Copy puts the exact address on the clipboard', async () => {
+  const { page, ctx } = await open();
+  const mail = await decodedMail(page);
+  await page.locator('#payET').click();
+  await page.locator('#cpMail').click();                 // Show
+  await page.locator('#cpMail').click();                 // Copy
+  assert.ok(await until(page, '#cpMail', /Copied/), 'label says Copied');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), mail);
+  await ctx.close();
+});
+
+test('Copy without clipboard access selects the address so it can be copied by hand', async () => {
+  const { page, ctx, errors } = await open({ clipboard: false });
+  const mail = await decodedMail(page);
+  await page.locator('#payET').click();
+  await page.locator('#cpMail').click();
+  await page.locator('#cpMail').click();
+  assert.ok(await until(page, '#cpMail', /hold to copy|select/), 'label explains how to copy by hand');
+  assert.equal(await page.evaluate(() => String(getSelection())), mail);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('Copy label does not flicker back early after several quick copies', async () => {
+  const { page, ctx } = await open();
+  await page.locator('#payET').click();
+  await page.locator('#cpMail').click();
+  await page.locator('#cpMail').click();
+  await page.waitForTimeout(1500);
+  await page.locator('#cpMail').click();                 // second copy 1.5 s later
+  await page.waitForTimeout(1500);                       // first timer would fire now
+  assert.ok(await until(page, '#cpMail', /Copied/), 'still says Copied');
+  await ctx.close();
+});
+
+test('Amount chips update the Interac amount and mark the pressed chip', async () => {
+  const { page, ctx } = await open();
+  await page.locator('#payET').click();
+  assert.equal(await text(page, '#etAmt'), '3$');
+  await page.locator('#amts [data-a="5"]').click();
+  assert.equal(await text(page, '#etAmt'), '5$');
+  assert.equal(await page.locator('#amts [data-a="5"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#amts [data-a="3"]').getAttribute('aria-pressed'), 'false');
+  await ctx.close();
+});
+
+const custom = [
+  // typed        expected Interac amount
+  ['7', '7$'],
+  ['4.5', '4,50$'],
+  ['2.555', '2,56$'],          // rounded to the cent
+  ['0', '3$'],                 // not a tip: back to the chosen chip
+  ['-5', '3$'],
+  ['0.004', '3$'],             // rounds to 0
+  ['', '3$'],                  // cleared: back to the chosen chip
+  ['1e3', '500$'],             // capped
+  ['99999999', '500$'],
+];
+for (const [typed, want] of custom) {
+  test(`Other amount "${typed}" gives ${want}`, async () => {
+    const { page, ctx, errors } = await open();
+    await page.locator('#payET').click();
+    await page.locator('#amtC').fill('9');               // something custom first
+    await page.locator('#amtC').fill(typed);
+    assert.equal(await text(page, '#etAmt'), want);
+    assert.match(await text(page, '#payPP'), /soon|PayPal/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('Clearing a custom amount re-selects the chip that was chosen before', async () => {
+  const { page, ctx } = await open();
+  await page.locator('#amts [data-a="5"]').click();
+  await page.locator('#amtC').fill('8');
+  assert.equal(await page.locator('#amts .chip.on').count(), 0);
+  await page.locator('#amtC').fill('');
+  assert.equal(await page.locator('#amts [data-a="5"]').getAttribute('aria-pressed'), 'true');
+  await page.locator('#payET').click();
+  assert.equal(await text(page, '#etAmt'), '5$');
+  await ctx.close();
+});
+
+test('PayPal stays disabled and labelled "soon" while no link is set', async () => {
+  const { page, ctx } = await open();
+  assert.equal(await page.locator('#payPP').isDisabled(), true);
+  assert.match(await text(page, '#payPP'), /soon/i);
+  await ctx.close();
+});
+
+test('PayPal link uses a clean amount once a link is set', async () => {
+  const { page, ctx } = await open();
+  const opened = [];
+  await page.exposeFunction('__open', u => opened.push(u));
+  await page.evaluate(() => { window.open = u => window.__open(u); });
+  await page.evaluate(() => window.__trajetTip.set({ paypal: 'https://paypal.me/someone/' }));
+  await page.locator('#amtC').fill('2.555');
+  assert.match(await text(page, '#payPP'), /PayPal 2,56\$/);
+  await page.locator('#payPP').click();
+  await page.waitForTimeout(50);
+  assert.deepEqual(opened, ['https://paypal.me/someone/2.56CAD']);
+  await ctx.close();
+});
+
+test('"Not connected yet" note is hidden while e-Transfer works', async () => {
+  const { page, ctx } = await open();
+  const mail = await decodedMail(page);
+  if (/example\.com$/.test(mail)) return;                 // demo address: note should show
+  assert.equal(await page.locator('.proto').isHidden(), true);
+  await ctx.close();
+});
+
+test('A broken e-Transfer code disables the button instead of showing a blank address', async () => {
+  const { page, ctx, errors } = await open();
+  await page.evaluate(() => window.__trajetTip.set({ etransferCode: '%%not base64%%' }));
+  assert.equal(await page.locator('#payET').isDisabled(), true);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

@@ -67,6 +67,13 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.walk span{font-size:14px;color:var(--mute);margin-right:2px}.walk .chip{min-height:40px}
 .bufs{margin:0 0 12px;font-size:14px}.bufs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;color:var(--mute)}.bufs summary span{color:var(--ink);font-weight:600}.bufs p{margin:4px 0 8px;color:var(--mute)}
 .brow{display:flex;align-items:center;gap:8px;margin:6px 0}.brow label{flex:1}.brow output{min-width:52px;text-align:center;font:700 16px Archivo,'Arial Narrow',system-ui,sans-serif}
+.fb{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.fb h2{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 6px}.fb p{margin:0 0 8px}
+.fb .chips{margin:10px 0}.fb label.f{display:block;font-weight:600;margin:10px 0 4px}
+.fb input[type=text],.fb textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
+.fb textarea{min-height:110px;resize:vertical;font:inherit;font-size:16px;color:inherit}.fb input:focus-visible,.fb textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.fb .ck{display:flex;gap:8px;align-items:flex-start;margin:10px 0;color:var(--mute)}.fb .ck input{width:20px;height:20px;margin:1px 0 0;flex:none}
+.fb pre{white-space:pre-wrap;font-size:12px;background:var(--bg);border-radius:10px;padding:8px 10px;margin:0 0 10px;color:var(--mute)}
+.fb .btn{margin-top:4px}.fb .alt2{display:block;text-align:center;margin-top:10px;color:var(--mute)}.fb [hidden]{display:none}
 .road{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.road h2{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 6px}.road ol{margin:8px 0 0;padding:0;list-style:none;position:relative}
 .road li{position:relative;padding:0 0 14px 26px}.road li::before{content:'';position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute);background:var(--card)}.road li::after{content:'';position:absolute;left:10px;top:20px;bottom:0;width:2px;background:var(--line)}.road li:last-child::after{display:none}.road li.now::before{border-color:var(--acc);background:var(--acc)}.road li b{display:block}.road li span{color:var(--mute)}
 .tip{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
@@ -74,8 +81,8 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .amts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.amts .chip{min-width:56px;font-weight:600}
 .cust{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:0 12px 0 12px;font-weight:600;font-size:14px}.cust input{width:70px;min-height:38px;border:0;background:transparent;font-size:16px;outline:none}
 .pay{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pbtn{min-height:48px;border-radius:12px;border:0;background:#ffc439;color:#111;font:700 15px Archivo,'Arial Narrow',system-ui,sans-serif;cursor:pointer}.pbtn.alt{background:#fdb913}.pbtn.alt{background:var(--ink);color:var(--bg)}.pbtn:disabled{opacity:.55;cursor:default}.pbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.etp{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.etp code{flex:1;display:flex;align-items:center;padding:0 12px;min-height:44px;background:var(--bg);border-radius:12px;font-size:14px;overflow-wrap:anywhere;padding-block:8px}
+.pbtn{min-height:48px;border-radius:12px;border:0;background:#ffc439;color:#111;font:700 15px Archivo,'Arial Narrow',system-ui,sans-serif;cursor:pointer}.pbtn.alt{background:var(--ink);color:var(--bg)}.pbtn:disabled{opacity:.55;cursor:default}.pbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.etp{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.etp code{user-select:all;-webkit-user-select:all;flex:1;display:flex;align-items:center;padding:0 12px;min-height:44px;background:var(--bg);border-radius:12px;font-size:14px;overflow-wrap:anywhere;padding-block:8px}
 .small{font-size:13px;color:var(--mute)}.proto{margin:10px 0 0!important}
 .set{margin-top:28px;font-size:14px;color:var(--mute)}.set summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink)}.krow{display:flex;gap:8px}.krow input{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;font-family:ui-monospace,monospace}
 footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 15px Archivo,'Arial Narrow',system-ui,sans-serif;color:var(--ink);margin:0 0 6px}footer ul{padding-left:18px;margin:0 0 10px}footer li{margin:4px 0}footer a{color:inherit}
@@ -122,26 +129,42 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
   <div class="tiph"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="22" r="3.2" fill="#f58025"/><circle cx="24" cy="19" r="3.2" fill="#00a650"/><circle cx="21" cy="27" r="3.2" fill="#ffd200"/></svg>
   <div><h2>Tip jar</h2><p>Trajet is free and ad-free, and it'll stay that way as long as it runs on open-source tools. I build it in my spare time as a simple service for people who'd rather not rely on big tech. If it got you there on time, chip in for my next metro fare. Happy to help you get home!</p></div></div>
   <div class="amts" id="amts">
-    <button class="chip" data-a="2">2$</button><button class="chip on" data-a="3">3$</button><button class="chip" data-a="5">5$</button>
-    <label class="cust"><input type="number" id="amtC" min="1" step="1" placeholder="Other" inputmode="decimal" aria-label="Other amount">$</label>
+    <button class="chip" data-a="2" aria-pressed="false">2$</button><button class="chip on" data-a="3" aria-pressed="true">3$</button><button class="chip" data-a="5" aria-pressed="false">5$</button>
+    <label class="cust"><input type="number" id="amtC" min="1" max="500" step="0.01" placeholder="Other" inputmode="decimal" aria-label="Other amount">$</label>
   </div>
   <div class="pay">
     <button class="pbtn" id="payPP"></button>
-    <button class="pbtn alt" id="payET">Interac e-Transfer</button>
+    <button class="pbtn alt" id="payET" aria-expanded="false" aria-controls="etp">Interac e-Transfer</button>
   </div>
   <div class="etp" id="etp" hidden>
     <p>Send <b id="etAmt">3$</b> by Interac e-Transfer from any Canadian bank app to:</p>
-    <div class="krow"><code id="etMail"></code><button class="chip" id="cpMail">Copy</button></div>
+    <div class="krow"><code id="etMail" aria-live="polite"></code><button class="chip" id="cpMail">Show</button></div>
     <p class="small">Deposited automatically, no security question. Add a note if you like!</p>
     <p class="small" id="wsLine" hidden>On Wealthsimple? Send it to <b id="wsHandle"></b> instead: it's instant.</p>
   </div>
   <p class="small proto">Prototype: payment links aren't connected yet.</p>
 </section>
+<section class="fb" id="feedback">
+  <h2>Found a bug? Have an idea?</h2>
+  <p>Trajet is in alpha and every report helps. Tell me what happened or what you'd like it to do.</p>
+  <div class="chips" role="group" aria-label="Kind of report">
+    <button class="chip on" data-k="bug" aria-pressed="true">Something's broken</button><button class="chip" data-k="feature" aria-pressed="false">Feature idea</button>
+  </div>
+  <label class="f" for="fbTitle" id="fbTitleL">What went wrong, in a few words</label>
+  <input type="text" id="fbTitle" maxlength="120" autocomplete="off">
+  <label class="f" for="fbBody" id="fbBodyL">Details</label>
+  <textarea id="fbBody" maxlength="4000" placeholder=""></textarea>
+  <label class="ck"><input type="checkbox" id="fbDev"><span>Add my browser, screen size and Trajet version (no location, no addresses)</span></label>
+  <pre id="fbDevTxt" hidden></pre>
+  <button class="btn" id="fbGo">Continue on GitHub</button>
+  <p class="small" id="fbNote">Opens a pre-filled report on GitHub in a new tab. Nothing is sent until you press Submit there, and reports on GitHub are public, so leave out personal details.</p>
+  <a class="alt2" id="fbMail" href="#" hidden>No GitHub account? Email it instead</a>
+</section>
 <section class="road" id="roadmap">
   <h2>Roadmap</h2>
   <p>Trajet grows one step at a time, and stays free and open source.</p>
   <ol>
-    <li class="now"><b>Now: rock-solid for Montreal and greater Montreal</b><span>Walking speed, boarding buffers, better address search, bug reports.</span></li>
+    <li class="now"><b>Now: rock-solid for Montreal and greater Montreal</b><span>Walking speed, boarding buffers, better address search, in-app bug reports.</span></li>
     <li><b>iPhone app</b><span>A free or very low-cost iOS app, with a lock-screen countdown that tells you when to leave.</span></li>
     <li><b>Other cities in Quebec</b><span>Wherever transit agencies publish open data.</span></li>
     <li><b>Metropolitan cities across Canada</b></li>
@@ -154,6 +177,7 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
     <li><b>On your phone:</b> saved places and settings stay in your phone's browser. I never see them, and you can clear them anytime by clearing this site's data.</li>
     <li><b>Your location</b> is only used on your phone to start the search, and only if you allow it.</li>
     <li><b>Searches</b> go straight from your phone to the open-source services listed in Credits to find addresses and routes, never through me. Each service has its own privacy terms.</li>
+    <li><b>Bug reports and ideas</b> go to GitHub only if you choose to submit them there. Device info is added only if you tick the box, and you see exactly what's included.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
   </ul>
 </section>
@@ -168,6 +192,7 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
     <li><b>Optional:</b> Canada Post AddressComplete™, when you add your own key.</li>
   </ul>
   <p>Personal, non-commercial project. Times are estimates — always check the platform.</p>
+  <p id="madeBy">Trajet: original idea, design and code by Valeria Petit. Open source under the <a href="https://github.com/valeriapetit/trajet/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>. Making your own version? Please keep this credit (see <a href="https://github.com/valeriapetit/trajet/blob/main/NOTICE.md" target="_blank" rel="noopener">fork notice</a>).</p>
 </footer>
 </div>
 
@@ -475,26 +500,77 @@ const TIP={
   etransferCode:'ZW0uZWxwbWlzaHRsYWV3QHRpdGVwYWlyZWxhdg==',
   wealthsimple:''            /* optional Wealthsimple handle, e.g. '$yourhandle' */
 };
-let amt=3,revealed=false;
-const mail=()=>{try{return atob(TIP.etransferCode).split('').reverse().join('')}catch{return ''}};
+const AMT_MAX=500;
+let chip=3,amt=3,custom=false,revealed=false,copyT;
+/* '' when the code is missing or not valid base64 of an email */
+const mail=()=>{try{const m=atob(TIP.etransferCode||'').split('').reverse().join('');return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)?m:''}catch{return ''}};
 const isDemo=()=>/example\.com$/.test(mail());
 const amtTxt=()=>(Number.isInteger(amt)?amt:amt.toFixed(2).replace('.',','))+'$';
+/* custom amount: rounded to the cent, capped; null when it isn't a usable tip */
+const parseAmt=v=>{const n=Math.round(parseFloat(v)*100)/100;return Number.isFinite(n)&&n>=0.01?Math.min(n,AMT_MAX):null};
 function drawTip(){
   const pp=$('payPP');pp.disabled=!TIP.paypal;pp.textContent=TIP.paypal?`PayPal ${amtTxt()}`:'PayPal · soon';
   $('etAmt').textContent=amtTxt();$('etMail').textContent=revealed?mail():'••••••@••••••';
   $('wsLine').hidden=!TIP.wealthsimple;$('wsHandle').textContent=TIP.wealthsimple;
-  $('payET').disabled=!TIP.etransferCode;
-  $('cpMail').textContent=revealed?'Copy':'Show';
-  document.querySelector('.proto').hidden=!!(TIP.paypal&&TIP.etransferCode&&!isDemo());
+  const et=$('payET');et.disabled=!mail();
+  if(et.disabled){$('etp').hidden=true}
+  et.setAttribute('aria-expanded',String(!$('etp').hidden));
+  if(!copyT) $('cpMail').textContent=revealed?'Copy':'Show';
+  document.querySelectorAll('#amts .chip').forEach(c=>{const on=!custom&&+c.dataset.a===chip;c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))});
+  /* "not connected yet" only when no way to tip actually works */
+  document.querySelector('.proto').hidden=!!(TIP.paypal||(mail()&&!isDemo()));
 }
-$('amts').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;amt=+b.dataset.a;$('amtC').value='';document.querySelectorAll('#amts .chip').forEach(c=>c.classList.toggle('on',c===b));drawTip()});
-$('amtC').addEventListener('input',()=>{const v=parseFloat($('amtC').value);if(v>0){amt=v;document.querySelectorAll('#amts .chip').forEach(c=>c.classList.remove('on'));drawTip()}});
-$('payPP').onclick=()=>{if(TIP.paypal) window.open(TIP.paypal.replace(/\/$/,'')+'/'+amt+'CAD','_blank','noopener')};
-$('payET').onclick=()=>{$('etp').hidden=!$('etp').hidden};
+$('amts').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;chip=amt=+b.dataset.a;custom=false;$('amtC').value='';drawTip()});
+/* an unusable custom amount (empty, 0, negative) falls back to the chip chosen before */
+$('amtC').addEventListener('input',()=>{const v=parseAmt($('amtC').value);custom=v!=null;amt=v??chip;drawTip()});
+$('payPP').onclick=()=>{if(TIP.paypal) window.open(TIP.paypal.replace(/\/+$/,'')+'/'+amt.toFixed(2).replace(/\.00$/,'')+'CAD','_blank','noopener')};
+$('payET').onclick=()=>{if($('payET').disabled)return;$('etp').hidden=!$('etp').hidden;drawTip()};
+function selectMail(){const r=document.createRange();r.selectNodeContents($('etMail'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
 $('cpMail').onclick=async()=>{
   if(!revealed){revealed=true;drawTip();return}
-  try{await navigator.clipboard.writeText(mail());$('cpMail').textContent='Copied ✓'}catch{$('cpMail').textContent='Press & hold to copy'}setTimeout(()=>{if(revealed)$('cpMail').textContent='Copy'},2500)};
+  const b=$('cpMail');clearTimeout(copyT);
+  try{await navigator.clipboard.writeText(mail());b.textContent='Copied ✓'}catch{selectMail();b.textContent='Selected: press & hold to copy'}
+  copyT=setTimeout(()=>{copyT=0;drawTip()},2500)};
+/* lets tests swap the settings above without editing the file */
+Object.defineProperty(window,'__trajetTip',{value:{set(o){Object.assign(TIP,o);drawTip()}}});
 drawTip();
+
+/* ---------- bug reports & feature ideas ---------- */
+/* Reports open as pre-filled GitHub issues (public); a GitHub Action copies each one to the Trajet Jira board.
+   email: optional fallback, encoded like the tip jar address ('' hides the link). */
+const FEEDBACK={repo:'valeriapetit/trajet',email:''};
+const APP_VERSION='alpha 0.1';
+let fbKind='bug';
+const FB={
+  bug:{tpl:'bug_report.yml',title:'What went wrong, in a few words',body:'What did you do, what did you expect, and what happened instead?',ph:'e.g. Searched from Berri-UQAM to the airport at 8:10, the 747 bus was missing',pre:'[Bug] '},
+  feature:{tpl:'feature_request.yml',title:'Your idea, in a few words',body:'What would it help you do?',ph:'e.g. Warn me when the metro line I take has a disruption',pre:'[Idea] '}
+};
+const devInfo=()=>[`Trajet ${APP_VERSION}`,`Browser: ${navigator.userAgent}`,`Screen: ${screen.width}×${screen.height} @${devicePixelRatio}x, window ${innerWidth}×${innerHeight}`,`Language: ${navigator.language}`,`Location allowed: ${here?'yes':'no'}`].join('\n');
+function drawFb(){
+  const k=FB[fbKind];
+  document.querySelectorAll('#feedback [data-k]').forEach(c=>{const on=c.dataset.k===fbKind;c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))});
+  $('fbTitleL').textContent=k.title;$('fbBodyL').textContent=k.body;$('fbBody').placeholder=k.ph;
+  $('fbDevTxt').hidden=!$('fbDev').checked;$('fbDevTxt').textContent=devInfo();
+  $('fbGo').disabled=!$('fbTitle').value.trim();
+  $('fbMail').hidden=!fbMail();
+}
+const fbMail=()=>{try{const m=atob(FEEDBACK.email||'').split('').reverse().join('');return /^[^@\s]+@[^@\s]+$/.test(m)?m:''}catch{return ''}};
+/* GitHub rejects very long URLs: trim the details until the encoded link fits */
+const URL_MAX=7500;
+function fbUrl(){
+  const k=FB[fbKind];
+  const build=d=>{const p=new URLSearchParams({template:k.tpl,title:k.pre+$('fbTitle').value.trim().slice(0,120),details:d});
+    if($('fbDev').checked) p.set('device',devInfo());
+    return `https://github.com/${FEEDBACK.repo}/issues/new?${p}`};
+  let d=$('fbBody').value.trim(),u=build(d);
+  while(u.length>URL_MAX&&d){d=d.slice(0,Math.floor(d.length*.8));u=build(d+'… (cut: too long for a link, add the rest on GitHub)')}
+  return u;
+}
+$('feedback').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){fbKind=b.dataset.k;drawFb()}});
+$('fbTitle').addEventListener('input',drawFb);$('fbDev').addEventListener('change',drawFb);
+$('fbGo').onclick=()=>{if(!$('fbTitle').value.trim())return;window.open(fbUrl(),'_blank','noopener')};
+$('fbMail').onclick=e=>{e.preventDefault();const k=FB[fbKind];location.href=`mailto:${fbMail()}?${new URLSearchParams({subject:'Trajet: '+k.pre+$('fbTitle').value.trim(),body:$('fbBody').value.trim()+($('fbDev').checked?'\n\n'+devInfo():'')}).toString().replace(/\+/g,'%20')}`};
+drawFb();
 
 /* ---------- hosting info: fill in once you pick a host ---------- */
 const HOST={name:'',policy:''}; /* e.g. {name:'Netlify', policy:'https://www.netlify.com/privacy/'} */

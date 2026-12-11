@@ -6,7 +6,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 👉 **Try it:** https://valeriapetit.github.io/trajet/ (open on your phone, allow location)
 
 > ⚠️ **Alpha prototype.** Things will break and times are estimates — always check the platform.
-> Feedback and bug reports are very welcome in [Issues](../../issues).
+> Found a bug or have an idea? Use **"Found a bug? Have an idea?"** in the app, or open an [issue](../../issues/new/choose).
 
 ## What it does
 - Finds the fastest trips from your location to any address (Montreal and greater Montreal first)
@@ -34,5 +34,20 @@ Searches go straight from your phone to the open services listed below. See the 
 ## Run it yourself
 It's a single file: `index.html`. Open it from any https web host (location needs https).
 
-## License
-[MIT](LICENSE) © 2026 Valeria Petit
+## Bug reports and feature ideas
+The app's report form opens a pre-filled GitHub issue (bug report or feature idea form).
+The `Copy issues to Jira` GitHub Action then copies each one to the Trajet Jira board:
+see the setup notes at the top of [`.github/workflows/jira-sync.yml`](.github/workflows/jira-sync.yml).
+
+## Tests
+```
+npm install && npx playwright install chromium
+npm test
+```
+They cover the tip jar (amounts, the Interac e-Transfer button, show/copy of the address)
+and the report form.
+
+## License and credit
+[MIT](LICENSE) © 2026 Valeria Petit: original idea, design and code.
+**Forking?** You must keep the copyright notice, and please read the [fork notice](NOTICE.md):
+visible credit, and if your fork takes tips, a share for the original.
