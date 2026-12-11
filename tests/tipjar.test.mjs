@@ -239,3 +239,55 @@ test('PayPal and Interac sit side by side with the currency note underneath', as
   assert.ok(size <= 12, `tiny type (${size}px)`);
   await ctx.close();
 });
+
+test('tip jar text says it stays free while it costs nothing but time', async () => {
+  const { page, ctx } = await open();
+  assert.match(await page.locator('#tip').innerText(), /keep it that way as long as it runs on open-source tools and costs me nothing but my time/);
+  await ctx.close();
+});
+
+/* simulate leaving Trajet for the payment app and coming back */
+const leave = p => p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+const back = p => p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+
+test('coming back after tapping PayPal shows a thank-you with 🙏, once', async () => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.clock.install({ time: new Date('2026-12-15T12:00:00-05:00') });
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base);
+  await page.evaluate(() => { window.open = () => null; });
+  assert.equal(await page.locator('#thanks').isHidden(), true);
+  await page.locator('#payPP').click();
+  await leave(page); await page.clock.fastForward(60000); await back(page);
+  assert.equal(await page.locator('#thanks').isVisible(), true);
+  assert.match(await page.locator('#thanks').innerText(), /🙏[\s\S]*Thank you!/);
+  await page.locator('#thanksX').click();
+  await leave(page); await page.clock.fastForward(60000); await back(page);
+  assert.equal(await page.locator('#thanks').isHidden(), true, 'not again without a new tap');
+  await ctx.close();
+});
+
+test('copying the e-Transfer address then coming back also thanks; a quick blink does not', async () => {
+  const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage();
+  await page.clock.install({ time: new Date('2026-12-15T12:00:00-05:00') });
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base);
+  await page.locator('#payET').click(); await page.locator('#cpMail').click(); await page.locator('#cpMail').click();
+  await page.waitForFunction(() => /Copied/.test(document.getElementById('cpMail').innerText));
+  await leave(page); await page.clock.fastForward(1000); await back(page);
+  assert.equal(await page.locator('#thanks').isHidden(), true, 'away 1 s: no thanks yet');
+  await leave(page); await page.clock.fastForward(120000); await back(page);
+  assert.equal(await page.locator('#thanks').isVisible(), true);
+  await page.clock.fastForward(9000);
+  assert.equal(await page.locator('#thanks').isHidden(), true, 'hides by itself');
+  await ctx.close();
+});
+
+test('no thank-you if they never tapped a tip button', async () => {
+  const { page, ctx } = await open();
+  await leave(page); await page.waitForTimeout(50); await back(page);
+  assert.equal(await page.locator('#thanks').isHidden(), true);
+  await ctx.close();
+});
