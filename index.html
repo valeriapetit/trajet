@@ -56,7 +56,16 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .dir{list-style:none;margin:6px 0 2px;padding:0}.steps .dir li{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:14px}.dir i{font-style:normal;font-weight:700;width:18px;flex:none;text-align:center;color:var(--acc)}.dir small{margin-left:auto;padding-left:8px;white-space:nowrap}
 .xfer{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin:2px 0}.xfer.q{background:#30a46c22;color:#30a46c}.xfer.l{background:#e5a00022;color:#c78a00}
 .busy{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:4px;color:var(--mute)}
-.stand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.stand b{color:var(--ink)}.stand select{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:14px}.stand a{font-size:13px;color:var(--mute)}
+.stand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.stand b{color:var(--ink)}.stand select{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:14px}.stand a{font-size:13px;color:var(--mute)}.sendtip{background:var(--bg);border-radius:10px;padding:6px 8px}.sendtip .chip{min-height:36px}
+.ride{background:var(--card);border:1px solid var(--acc);border-radius:16px;padding:14px;margin-top:12px}
+.rh{display:flex;align-items:baseline;gap:8px}.rh b{font:800 17px Archivo,'Arial Narrow',system-ui,sans-serif}.rh small{color:var(--mute);font-size:12px}.rh button{margin-left:auto;min-width:40px;min-height:40px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
+.rstrip{position:relative;display:flex;gap:3px;height:12px;margin:10px 0 4px}.rstrip b{border-radius:4px;opacity:.28}.rstrip b.done{opacity:.55}.rstrip b.on{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
+.rstrip i{position:absolute;top:-5px;width:4px;height:22px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .6s}
+.rnow{font-size:16px;margin:10px 0 2px}.rnext{font-size:14px;color:var(--mute);margin:2px 0 0}
+.rask{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.rask p{margin:0 0 8px;font-weight:600}.rask .row2{display:flex;gap:8px;flex-wrap:wrap}.rask .btn{width:auto;flex:1;min-height:46px;font-size:15px}.rask .chip{flex:1;min-height:46px}
+.yay{font:800 20px Archivo,'Arial Narrow',system-ui,sans-serif;text-align:center;margin:6px 0 0}
+.startli{display:block!important;padding-top:10px!important}.startli .btn{min-height:46px;font-size:15px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
 .go{margin-top:8px;font-size:14px;color:var(--mute)}.go b{color:var(--ink)}
 .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#30a46c;margin-right:5px;animation:p 1.6s infinite}
 @keyframes p{50%{opacity:.3}}
@@ -125,6 +134,7 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
 <button class="btn" id="goBtn">Find quickest route</button>
 <a class="pnote" href="#privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Private: no tracking, nothing sent to me · <u>How it works</u></a>
 <div class="msg" id="msg">Tap the target to use your location, then type where you're going.</div>
+<section class="ride" id="ride" hidden aria-live="polite"></section>
 <div id="out"></div>
 
 <details class="set"><summary>Canada Post address search (optional)</summary>
@@ -464,6 +474,7 @@ function render(d){
   if(!its.length){msg('No route found. Try another time or address.',true);return}
   const ok=its.filter(i=>!i.missed).length;
   msg(`${ok} catchable option${ok===1?'':'s'} · ${set.walk} walking · buffers bus ${set.bus}, metro ${set.rail} min · updated ${hm(lastAt)}`);
+  shownIts=its;
   $('out').innerHTML=its.map((it,i)=>{
     const legs=it.legs||[];
     const best=i===0&&!it.missed;
@@ -482,7 +493,7 @@ function render(d){
       <div class="legs">${chips}</div>
       ${near}
       <div class="go">${it.transfers?it.transfers+' transfer'+(it.transfers>1?'s':''):'No transfers'} · ${walkMin} min walking${it.tight?` · <span class="warn">${it.tight} tight transfer${it.tight>1?'s':''}</span>`:''}</div>
-      <ol class="steps" hidden>${f?`<li><span class="t">${hm(it.leaveBy)}</span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j)).join('')}<li><span class="t">${hm(it.endTime)}</span><span><b>Arrive</b> ${esc(to.name)}</span></li></ol>
+      <ol class="steps" hidden>${f?`<li><span class="t">${hm(it.leaveBy)}</span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j)).join('')}<li><span class="t">${hm(it.endTime)}</span><span><b>Arrive</b> ${esc(to.name)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
     </div>`;
   }).join('');
 }
@@ -499,6 +510,69 @@ function step(l,legs=[],j=0){
   const tw=l._tight!=null?`<br><span class="warn">Tight: only ${l._tight} min to make this ${isBus(l)?'bus':'connection'} (want ${BUF(l)})</span>`:'';
   return `<li><span class="t">${hm(l.startTime)}</span><span>${bullet(l)} ${esc(l.headsign?'→ '+l.headsign:'')}${rush(l)}<br><small>${l.realTime?'<span class="live"></span>Live'+(late?` (${late>0?'+':''}${late} min)`:' · on time')+' · ':''}${esc(l.from?.name)} → ${esc(l.to?.name)} · ${stops} stop${stops>1?'s':''} · ${Math.round(l.duration/60)} min</small>${tw}${standRow(l,legs,j)}</span></li>`;
 }
+
+/* ---------- on the way: where you are along the trip ---------- */
+/* An estimate from the (live, where available) timetable: the leg whose time window you're in. */
+let shownIts=[],ride=store.get('ride',null),rideAsk=null;
+function legText(l,legs,j){
+  if(l.mode==='WALK'){const n=legs[j+1],dest=l.to?.name==='END'?ride.to:l.to?.name;
+    return n&&legs[j-1]&&isT(legs[j-1])&&isT(n)?`Transfer to ${bullet(n)} at <b>${esc(n.from?.name||dest)}</b>`:`Walk to <b>${esc(dest)}</b>`}
+  return `Ride ${bullet(l)} ${l.headsign?'→ '+esc(l.headsign):''} · get off at <b>${esc(l.to?.name)}</b>`;
+}
+function startRide(it){
+  ride={to:to?.name||'your destination',leaveBy:+it.leaveBy,end:+new Date(it.endTime),
+    legs:(it.legs||[]).map(l=>({mode:l.mode,startTime:l.startTime,endTime:l.endTime,headsign:l.headsign,routeShortName:l.routeShortName,displayName:l.displayName,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,duration:l.duration,from:{name:l.from?.name},to:{name:l.to?.name}}))};
+  rideAsk=null;store.set('ride',ride);drawRide();$('ride').scrollIntoView({block:'nearest'});
+}
+function endRide(){ride=null;rideAsk=null;store.set('ride',null);drawRide()}
+const inMin=t=>{const m=Math.round((t-Date.now())/60000);return m<=0?'now':m===1?'in 1 min':`in ${m} min`};
+function drawRide(){
+  const box=$('ride');
+  if(!ride){box.hidden=true;box.innerHTML='';return}
+  const now=Date.now(),legs=ride.legs,t0=Math.min(ride.leaveBy,+new Date(legs[0]?.startTime||ride.end)),span=Math.max(1,ride.end-t0);
+  let cur=legs.findIndex(l=>now<+new Date(l.endTime));
+  const before=now<+new Date(legs[0]?.startTime||ride.end),done=now>=ride.end;
+  if(done) cur=legs.length;
+  const strip=legs.map((l,j)=>`<b class="${j<cur?'done':j===cur?'on':''}" style="flex:${l.duration||1};background:${l.mode==='WALK'?'var(--walk)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')};color:${l.mode==='WALK'?'var(--mute)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')}"></b>`).join('');
+  const pos=Math.min(100,Math.max(0,(now-t0)/span*100));
+  let nowTxt,nextTxt='';
+  if(done) nowTxt=`You should be at <b>${esc(ride.to)}</b> by now.`;
+  else if(before&&now<ride.leaveBy) nowTxt=`Leave by <b>${hm(ride.leaveBy)}</b> · ${inMin(ride.leaveBy)}`,nextTxt='Then: '+legText(legs[0],legs,0);
+  else{const l=legs[cur];nowTxt=`Now: ${legText(l,legs,cur)}`+(l.mode==='WALK'&&cur===0&&before?'':` <small>· done ${inMin(+new Date(l.endTime))}</small>`);
+    if(legs[cur+1]) nextTxt='Next: '+legText(legs[cur+1],legs,cur+1); else nextTxt=`Then you're there: arrive ${hm(ride.end)}`}
+  let ask='';
+  if(done){
+    if(rideAsk==='yes') ask=`<div class="rask"><p class="yay">Congrats, you made it on time, I hope.</p><div class="row2"><button class="chip" data-ride="close">Close</button></div></div>`;
+    else if(rideAsk==='no') ask=`<div class="rask"><p>No worries. Want a new route from where you are now?</p><div class="row2"><button class="btn" data-ride="reroute">Reroute from here</button><button class="chip" data-ride="close">Stop</button></div></div>`;
+    else ask=`<div class="rask"><p>Did you make it?</p><div class="row2"><button class="btn" data-ride="yes">Yes, I'm there</button><button class="chip" data-ride="no">Not yet</button></div></div>`;
+  }
+  box.hidden=false;
+  box.innerHTML=`<div class="rh"><b>On your way</b><small>estimate from the timetable</small><button data-ride="close" aria-label="Stop following this trip">✕</button></div>
+    <div class="rstrip" aria-hidden="true">${strip}<i style="left:${pos}%"></i></div>
+    <p class="rnow">${nowTxt}</p>${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}`;
+}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c=document.createElement('canvas');c.id='confetti';c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio;document.body.append(c);
+  const g=c.getContext('2d'),k=devicePixelRatio,cols=['#00a650','#f58025','#ffd200','#0083ca','#e5484d'];
+  const ps=Array.from({length:140},()=>({x:Math.random()*c.width,y:-Math.random()*c.height*.5,vx:(Math.random()-.5)*3*k,vy:(2+Math.random()*3)*k,r:Math.random()*6,w:(5+Math.random()*5)*k,h:(3+Math.random()*4)*k,col:cols[Math.random()*cols.length|0]}));
+  const t0=performance.now();
+  (function f(t){g.clearRect(0,0,c.width,c.height);
+    for(const p of ps){p.x+=p.vx;p.y+=p.vy;p.vy+=.04*k;p.r+=.1;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.col;g.fillRect(-p.w/2,-p.h/2,p.w,p.h);g.restore()}
+    if(t-t0<3200) requestAnimationFrame(f); else c.remove()})(t0);
+}
+function reroute(){
+  const go=()=>{from=here;$('from').value='';$('mode').value='now';$('time').hidden=true;endRide();run()};
+  if(!navigator.geolocation){go();return}
+  msg('Finding you…');
+  navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude,name:'My location'};go()},()=>go(),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+}
+$('out').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b&&shownIts[+b.dataset.start])startRide(shownIts[+b.dataset.start])});
+$('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');if(!b)return;const a=b.dataset.ride;
+  if(a==='close')endRide();else if(a==='yes'){rideAsk='yes';drawRide();confetti()}else if(a==='no'){rideAsk='no';drawRide()}else if(a==='reroute')reroute()});
+setInterval(()=>{if(ride&&!document.hidden&&!rideAsk)drawRide()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ride)drawRide()});
+drawRide();
 
 /* ---------- walking directions (from OpenStreetMap, via the router) ---------- */
 const TURN={DEPART:['↑','Head off'],CONTINUE:['↑','Continue'],SLIGHTLY_LEFT:['↖','Keep left'],LEFT:['↰','Turn left'],HARD_LEFT:['↰','Sharp left'],
@@ -569,16 +643,19 @@ function standRow(l,legs,j){
   const why=goal==='exit'?`for the exit at ${esc(l.to.name)}`:`to transfer to ${esc(nxt.routeShortName||nxt.displayName||'the next line')}`;
   if(mine||sh){
     const t=mine||sh;
-    return `<div class="stand">🧍 Stand: <b>${esc(POS[t.pos]||t.pos)}</b>${t.car?` · car ${esc(t.car)}`:''}${t.exit?` · exit <b>${esc(t.exit)}</b>`:''} <small>${why} · ${mine?'your tip':'shared tip'}</small>${mine?` <a href="#" data-unstand="${esc(key)}">change</a> <a href="#" data-share="${esc(key)}">share</a>`:''}</div>`;
+    const send=mine&&!mine.sent?`<div class="stand sendtip"><small>Saved on this phone. Send it to Trajet so everyone gets it?</small><button class="chip" data-share="${esc(key)}">Send tip</button><a href="#" data-nosend="${esc(key)}">not now</a></div>`:'';
+    return `<div class="stand">🧍 Stand: <b>${esc(POS[t.pos]||t.pos)}</b>${t.car?` · car ${esc(t.car)}`:''}${t.exit?` · exit <b>${esc(t.exit)}</b>`:''} <small>${why} · ${mine?(mine.sent===true?'your tip, sent':'your tip'):'shared tip'}</small>${mine?` <a href="#" data-unstand="${esc(key)}">change</a>${mine.sent==='skipped'?` <a href="#" data-share="${esc(key)}">send</a>`:''}`:''}</div>${send}`;
   }
   return `<div class="stand"><small>Where to stand ${why}? No tip yet.</small><select data-stand="${esc(key)}" aria-label="Save where to stand"><option value="">Add yours…</option>${Object.entries(POS).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
 }
 $('out').addEventListener('change',e=>{const s=e.target.closest('select[data-stand]');if(!s||!s.value)return;myStand[s.dataset.stand]={pos:s.value,at:Date.now()};store.set('stand',myStand);if(last)reRender()});
 $('out').addEventListener('click',e=>{
-  const u=e.target.closest('[data-unstand]'),sh=e.target.closest('[data-share]');
+  const u=e.target.closest('[data-unstand]'),sh=e.target.closest('[data-share]'),ns=e.target.closest('[data-nosend]');
+  if(ns){e.preventDefault();myStand[ns.dataset.nosend].sent='skipped';store.set('stand',myStand);reRender()}
   if(u){e.preventDefault();delete myStand[u.dataset.unstand];store.set('stand',myStand);reRender()}
   if(sh){e.preventDefault();const [st,line,dir,goal]=sh.dataset.share.split('|'),t=myStand[sh.dataset.share];
-    window.open(`https://github.com/${FEEDBACK.repo}/issues/new?${new URLSearchParams({template:'stand_tip.yml',title:`[Stand] ${st} · line ${line} → ${dir}`,station:st,line,direction:dir,goal,position:POS[t?.pos]||''})}`,'_blank','noopener')}
+    window.open(`https://github.com/${FEEDBACK.repo}/issues/new?${new URLSearchParams({template:'stand_tip.yml',title:`[Stand] ${st} · line ${line} → ${dir}`,station:st,line,direction:dir,goal,position:POS[t?.pos]||''})}`,'_blank','noopener');
+    if(t){t.sent=true;store.set('stand',myStand);reRender()}}
 });
 /* keep open trips open when re-drawing */
 function reRender(){const open=[...document.querySelectorAll('.trip')].map(t=>!t.querySelector('.steps').hidden);render(last);document.querySelectorAll('.trip').forEach((t,i)=>{if(open[i])t.querySelector('.steps').hidden=false})}

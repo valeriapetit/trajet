@@ -1,4 +1,4 @@
-# Copies each new bug report or feature idea from GitHub Issues to the Trajet Jira board.
+# Copies each new bug report, feature idea or "where to stand" tip from GitHub Issues to the Trajet Jira board.
 # Setup (once), in GitHub: Settings → Secrets and variables → Actions
 #   Secrets:   JIRA_EMAIL      the email you log in to Atlassian with
 #              JIRA_API_TOKEN  from https://id.atlassian.com/manage-profile/security/api-tokens
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     if: >-
       !contains(github.event.issue.labels.*.name, 'in-jira') &&
-      (contains(github.event.issue.labels.*.name, 'bug') || contains(github.event.issue.labels.*.name, 'enhancement'))
+      (contains(github.event.issue.labels.*.name, 'bug') || contains(github.event.issue.labels.*.name, 'enhancement') || contains(github.event.issue.labels.*.name, 'stand-tip'))
     steps:
       - uses: actions/github-script@v7
         env:
@@ -32,6 +32,7 @@ jobs:
             if (!base || !project || !user || !token) { core.notice('Jira settings not set yet: skipping.'); return; }
             const issue = context.payload.issue;
             const isBug = issue.labels.some(l => l.name === 'bug');
+            const isTip = issue.labels.some(l => l.name === 'stand-tip');
             const auth = 'Basic ' + Buffer.from(`${user}:${token}`).toString('base64');
             const para = t => ({ type: 'paragraph', content: t ? [{ type: 'text', text: t }] : [] });
             const description = {
@@ -43,7 +44,7 @@ jobs:
               ]
             };
             // Feature ideas become Stories; fall back to Task if the project has no such type.
-            const types = isBug ? ['Bug', 'Task'] : ['Story', 'Task'];
+            const types = isBug ? ['Bug', 'Task'] : isTip ? ['Task'] : ['Story', 'Task'];
             let res, body;
             for (const name of types) {
               res = await fetch(`${base.replace(/\/+$/, '')}/rest/api/3/issue`, {
@@ -52,7 +53,7 @@ jobs:
                 body: JSON.stringify({ fields: {
                   project: { key: project }, issuetype: { name },
                   summary: issue.title.slice(0, 250), description,
-                  labels: ['github', isBug ? 'bug-report' : 'feature-request'] } })
+                  labels: ['github', isBug ? 'bug-report' : isTip ? 'stand-tip' : 'feature-request'] } })
               });
               body = await res.json().catch(() => ({}));
               if (res.ok) break;

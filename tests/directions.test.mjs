@@ -17,28 +17,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-/* A trip leaving 10 min from "now" (fixed to a Tuesday 8:00 for the rush-hour check). */
-const NOW = new Date('2026-12-15T08:00:00-05:00');
-const at = m => new Date(NOW.getTime() + m * 60000).toISOString();
-const step = (relativeDirection, streetName, distance, fromLevel = 0, toLevel = 0) =>
-  ({ relativeDirection, streetName, distance, fromLevel, toLevel, polyline: { points: '', precision: 7, length: 0 }, exit: '', stayOn: false, area: false });
-const PLAN = {
-  itineraries: [{
-    startTime: at(2), endTime: at(40), duration: 38 * 60, transfers: 1,
-    legs: [
-      { mode: 'WALK', startTime: at(2), endTime: at(10), duration: 480, distance: 600, from: { name: 'START' }, to: { name: 'Papineau' },
-        steps: [step('DEPART', 'Rue Ontario Est', 200), step('CONTINUE', 'Rue Ontario Est', 150), step('LEFT', 'Avenue Papineau', 240), step('STAIRS', '', 10, 0, -1)] },
-      { mode: 'SUBWAY', routeShortName: '1', routeColor: '00a650', headsign: 'Angrignon', startTime: at(12), endTime: at(15), duration: 180,
-        from: { name: 'Papineau' }, to: { name: 'Berri-UQAM' }, intermediateStops: [{}] },
-      { mode: 'WALK', startTime: at(15), endTime: at(20), duration: 300, distance: 280, from: { name: 'Berri-UQAM' }, to: { name: 'Berri-UQAM' },
-        steps: [step('DEPART', '', 60, -1, -1), step('STAIRS', '', 20, -1, -2), step('RIGHT', '', 150, -2, -2), step('STAIRS', '', 20, -2, -3)] },
-      { mode: 'SUBWAY', routeShortName: '2', routeColor: 'f58025', headsign: 'Côte-Vertu', startTime: at(21), endTime: at(30), duration: 540,
-        from: { name: 'Berri-UQAM' }, to: { name: 'Lionel-Groulx' }, intermediateStops: [{}, {}, {}] },
-      { mode: 'WALK', startTime: at(30), endTime: at(40), duration: 600, distance: 700, from: { name: 'Lionel-Groulx' }, to: { name: 'END' },
-        steps: [step('DEPART', '', 40, -1, -1), step('STAIRS', 'Rue Atwater', 15, -1, 0), step('RIGHT', 'Rue Atwater', 300), step('SLIGHTLY_LEFT', 'Rue Notre-Dame Ouest', 4), step('LEFT', 'Rue Notre-Dame Ouest', 340)] }
-    ]
-  }]
-};
+import { NOW, PLAN } from './fixture.mjs';
 
 async function openTrip({ tips = null } = {}) {
   const ctx = await browser.newContext({ timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
@@ -120,6 +99,7 @@ test('where to stand: offers to save a tip, saves it, then shows it with exit or
   assert.match(await stepsText(page), /Stand:\s+Back of the train/);
   assert.match(await stepsText(page), /your tip/);
   assert.equal(await page.locator('.trip').first().locator('.steps').isVisible(), true, 'trip stays open');
+  assert.match(await stepsText(page), /Send it to Trajet so everyone gets it\?/, 'asks to send the tip right after saving');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('stand')));
   assert.deepEqual(Object.keys(saved), ['berri uqam|1|angrignon|transfer 2']);
   assert.deepEqual(errors, []);
@@ -139,5 +119,27 @@ test('share opens the stand-tip form pre-filled; change removes the tip', async 
   assert.equal(u.searchParams.get('position'), 'Front of the train');
   await page.locator('[data-unstand]').click();
   assert.equal(await page.locator('.trip').first().locator('select[data-stand]').count(), 2);
+  await ctx.close();
+});
+
+test('sending a saved tip opens the pre-filled form once, then it reads "sent"', async () => {
+  const { page, ctx } = await openTrip({ tips: { 'lionel groulx|2|cote vertu|exit': { pos: 'mid' } } });
+  const opened = [];
+  await page.exposeFunction('__open', u => opened.push(u));
+  await page.evaluate(() => { window.open = u => { window.__open(u); return null; }; });
+  await page.locator('.sendtip [data-share]').click(); await page.waitForTimeout(50);
+  assert.equal(opened.length, 1);
+  assert.equal(new URL(opened[0]).searchParams.get('template'), 'stand_tip.yml');
+  assert.equal(await page.locator('.sendtip').count(), 0, 'prompt goes away');
+  assert.match(await stepsText(page), /your tip, sent/);
+  await ctx.close();
+});
+
+test('"not now" hides the prompt but keeps a small send link', async () => {
+  const { page, ctx } = await openTrip({ tips: { 'lionel groulx|2|cote vertu|exit': { pos: 'mid' } } });
+  await page.locator('[data-nosend]').click();
+  assert.equal(await page.locator('.sendtip').count(), 0);
+  assert.equal(await page.locator('.stand [data-share]').count(), 1);
+  assert.doesNotMatch(await stepsText(page), /your tip, sent/);
   await ctx.close();
 });
