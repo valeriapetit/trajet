@@ -1,0 +1,38 @@
+# Trajet (alpha)
+
+**The quickest way by bus, metro and train in Montreal, from where you are.**
+Free, ad-free, private, and built only on open-source tools and open data.
+
+👉 **Try it:** https://valeriapetit.github.io/trajet/ (open on your phone, allow location)
+
+> ⚠️ **Alpha prototype.** Things will break and times are estimates — always check the platform.
+> Feedback and bug reports are very welcome in [Issues](../../issues).
+
+## What it does
+- Finds the fastest trips from your location to any address (Montreal and greater Montreal first)
+- Shows **when to leave the door**: walk to the stop + a boarding buffer (bus 2 min, metro/REM/train 5 min, adjustable)
+- Adjustable walking speed (slow / normal / fast)
+- Live vehicle times where the transit agency publishes them
+- Saved places, kept only on your phone
+
+## Privacy
+No accounts, no ads, no tracking, no analytics. Saved places and settings stay in your phone's browser.
+Searches go straight from your phone to the open services listed below. See the "Your privacy" section in the app.
+
+## Roadmap
+1. **Now:** rock-solid for Montreal and greater Montreal
+2. Free or very low-cost iPhone app with a lock-screen "time to leave" countdown
+3. Other cities in Quebec
+4. Metropolitan cities across Canada
+
+## Credits
+- Trip planning & live vehicles: [Transitous](https://transitous.org) / [MOTIS](https://github.com/motis-project/motis), using open GTFS feeds from transit agencies ([sources](https://transitous.org/sources/))
+- Addresses: [Référentiel québécois des adresses / Adresses Québec](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses), © Gouvernement du Québec (MRNF), CC BY 4.0
+- Backup address search: [Photon](https://photon.komoot.io) by komoot
+- Map & place data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL
+
+## Run it yourself
+It's a single file: `index.html`. Open it from any https web host (location needs https).
+
+## License
+[MIT](LICENSE) © 2026 Valeria Petit

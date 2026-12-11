@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:search" content="Trajet, a free open-source Montreal transit trip planner">
+<meta name="description" content="Trajet (alpha): the quickest way by bus and metro in Montreal, from where you are. Free, ad-free, private.">
+<meta name="theme-color" content="#0b0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Trajet</title>
+<style>
+/* VOICE: quick, calm, glanceable — a transit sign, not a dashboard
+   IDEA: the metro platform board — black ground, line-coloured bullets, big departure times
+   PICTURE: each trip drawn as a coloured strip of its legs, proportional to time
+   COLOUR+TYPE: near-black, STM-ish line colours as accents; Archivo for times, Inter for text
+   LAYOUT: one column, thumb-reachable controls on top, results below */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#0b0d10);--card:light-dark(#fff,#16191e);--ink:light-dark(#111,#f2f2ee);--mute:light-dark(#5e636b,#9aa0a8);--line:light-dark(#e2e2dc,#262a31);--acc:#009ee0;--walk:light-dark(#c9cbd0,#3a3f47)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{font:800 28px/1 Archivo,'Arial Narrow',system-ui,sans-serif;margin:8px 0 14px;display:flex;align-items:center;gap:10px}
+h1 i{display:inline-flex;gap:3px}h1 i b{width:10px;height:10px;border-radius:50%}
+.alpha{font:700 11px system-ui,sans-serif;text-transform:lowercase;background:#f58025;color:#111;border-radius:6px;padding:3px 7px;margin-left:2px;letter-spacing:.02em}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px;position:relative}
+.row{display:flex;align-items:center;gap:8px;padding:4px 6px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;border:3px solid var(--acc)}.dot.to{background:var(--ink);border-color:var(--ink);border-radius:3px}
+input,select,button{font:inherit;color:inherit}
+input[type=text],input[type=datetime-local],select{width:100%;min-height:44px;border:0;background:transparent;font-size:16px;outline:none}
+input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
+.sep{height:1px;background:var(--line);margin:0 6px 0 32px}
+.ib{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center}
+.ib:focus-visible,.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sugg{list-style:none;margin:0;padding:4px;position:absolute;left:0;right:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px #0004;max-height:50vh;overflow:auto}
+.sugg li{padding:10px 12px;border-radius:10px;cursor:pointer}.sugg li:hover,.sugg li.on{background:var(--line)}.sugg small{display:block;color:var(--mute);font-size:13px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.when{display:flex;gap:8px;align-items:center;margin-bottom:12px}.when select{flex:0 0 auto;width:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
+.when input{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
+.btn{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:700 17px Archivo,'Arial Narrow',system-ui,sans-serif;cursor:pointer}
+.btn:disabled{opacity:.5}
+.msg{color:var(--mute);font-size:14px;margin:14px 2px}.msg.err{color:#e5484d}
+.trip{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;cursor:pointer}
+.trip.best{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.dur{font:800 30px/1 Archivo,'Arial Narrow',system-ui,sans-serif;white-space:nowrap}.dur small{font-size:15px;font-weight:600;color:var(--mute)}
+.span{font:600 15px Archivo,'Arial Narrow',system-ui,sans-serif;color:var(--mute);white-space:nowrap}
+.lb{font:600 15px Archivo,'Arial Narrow',system-ui,sans-serif;margin-bottom:6px}.lb b{font-size:18px}.lb .now{color:#30a46c}.warn{color:#e5a000;font-weight:600}.trip.gone{opacity:.45}
+.tag{font-size:12px;font-weight:600;background:var(--acc);color:#fff;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle}
+.strip{display:flex;gap:2px;height:10px;margin:12px 0 10px;border-radius:5px;overflow:hidden}.strip b{display:block}
+.legs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.bul{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 7px;border-radius:7px;font:700 14px Archivo,'Arial Narrow',system-ui,sans-serif;white-space:nowrap}
+.bul.m{border-radius:50%;min-width:26px;padding:0}
+.w{color:var(--mute);white-space:nowrap}
+.go{margin-top:8px;font-size:14px;color:var(--mute)}.go b{color:var(--ink)}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#30a46c;margin-right:5px;animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.3}}
+.steps{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line);list-style:none}
+.steps li{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:6px 0;font-size:14px}
+.steps .t{font:700 14px Archivo,'Arial Narrow',system-ui,sans-serif;white-space:nowrap}.steps small{color:var(--mute)}
+.saved{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.cpb{font:700 10px Archivo,'Arial Narrow',system-ui,sans-serif;background:#da291c;color:#fff;border-radius:4px;padding:2px 4px;margin-right:6px;vertical-align:2px}
+.cpb.aq{background:#095797}.cpb.ph{background:#7a7f87}
+.pnote{display:block;text-align:center;margin:10px 0 0;font-size:13px;color:var(--mute);text-decoration:none;min-height:32px}.pnote svg{color:#30a46c;vertical-align:-2px;margin-right:5px}.pnote u{color:var(--ink)}
+.privacy{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.privacy h2{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 6px}.privacy p{margin:0 0 8px}.privacy ul{margin:0;padding-left:18px}.privacy li{margin:6px 0}.privacy a{color:inherit}
+.walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.walk span{font-size:14px;color:var(--mute);margin-right:2px}.walk .chip{min-height:40px}
+.bufs{margin:0 0 12px;font-size:14px}.bufs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;color:var(--mute)}.bufs summary span{color:var(--ink);font-weight:600}.bufs p{margin:4px 0 8px;color:var(--mute)}
+.brow{display:flex;align-items:center;gap:8px;margin:6px 0}.brow label{flex:1}.brow output{min-width:52px;text-align:center;font:700 16px Archivo,'Arial Narrow',system-ui,sans-serif}
+.road{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.road h2{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 6px}.road ol{margin:8px 0 0;padding:0;list-style:none;position:relative}
+.road li{position:relative;padding:0 0 14px 26px}.road li::before{content:'';position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute);background:var(--card)}.road li::after{content:'';position:absolute;left:10px;top:20px;bottom:0;width:2px;background:var(--line)}.road li:last-child::after{display:none}.road li.now::before{border-color:var(--acc);background:var(--acc)}.road li b{display:block}.road li span{color:var(--mute)}
+.tip{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.tiph{display:flex;gap:12px;align-items:flex-start}.tiph svg{flex:none;margin-top:2px}.tip h2{font:800 20px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 2px}.tip p{margin:0 0 6px}
+.amts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.amts .chip{min-width:56px;font-weight:600}
+.cust{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:0 12px 0 12px;font-weight:600;font-size:14px}.cust input{width:70px;min-height:38px;border:0;background:transparent;font-size:16px;outline:none}
+.pay{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pbtn{min-height:48px;border-radius:12px;border:0;background:#ffc439;color:#111;font:700 15px Archivo,'Arial Narrow',system-ui,sans-serif;cursor:pointer}.pbtn.alt{background:#fdb913}.pbtn.alt{background:var(--ink);color:var(--bg)}.pbtn:disabled{opacity:.55;cursor:default}.pbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.etp{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.etp code{flex:1;display:flex;align-items:center;padding:0 12px;min-height:44px;background:var(--bg);border-radius:12px;font-size:14px;overflow-wrap:anywhere;padding-block:8px}
+.small{font-size:13px;color:var(--mute)}.proto{margin:10px 0 0!important}
+.set{margin-top:28px;font-size:14px;color:var(--mute)}.set summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink)}.krow{display:flex;gap:8px}.krow input{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;font-family:ui-monospace,monospace}
+footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 15px Archivo,'Arial Narrow',system-ui,sans-serif;color:var(--ink);margin:0 0 6px}footer ul{padding-left:18px;margin:0 0 10px}footer li{margin:4px 0}footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1><i><b style="background:#00a650"></b><b style="background:#f58025"></b><b style="background:#ffd200"></b><b style="background:#0083ca"></b></i>Trajet<span class="alpha">alpha</span></h1>
+
+<div class="box" id="form">
+  <div class="row"><span class="dot"></span><input type="text" id="from" placeholder="From — My location" autocomplete="off"><button class="ib" id="loc" title="Use my location" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+  <div class="sep"></div>
+  <div class="row"><span class="dot to"></span><input type="text" id="to" placeholder="To — address or place" autocomplete="off"><button class="ib" id="swap" title="Swap" aria-label="Swap from and to"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></div>
+  <ul class="sugg" id="sugg" hidden></ul>
+</div>
+
+<div class="chips" id="saved"></div>
+
+<div class="when">
+  <select id="mode" aria-label="When"><option value="now">Leave now</option><option value="dep">Leave at</option><option value="arr">Arrive by</option></select>
+  <input type="datetime-local" id="time" hidden aria-label="Time">
+</div>
+<div class="walk" role="group" aria-label="Walking speed"><span>Walking</span>
+  <button class="chip" data-s="slow">Slow</button><button class="chip" data-s="normal">Normal</button><button class="chip" data-s="fast">Fast</button>
+</div>
+<details class="bufs"><summary>Boarding buffers: <span id="bufSum"></span></summary>
+  <p>Extra time to reach the stop or get down to the platform, added before each departure.</p>
+  <div class="brow"><label for="bufBus">Bus</label><button class="ib" data-b="bus" data-d="-1" aria-label="Less bus buffer">−</button><output id="bufBus"></output><button class="ib" data-b="bus" data-d="1" aria-label="More bus buffer">+</button></div>
+  <div class="brow"><label for="bufRail">Metro, REM, train</label><button class="ib" data-b="rail" data-d="-1" aria-label="Less metro buffer">−</button><output id="bufRail"></output><button class="ib" data-b="rail" data-d="1" aria-label="More metro buffer">+</button></div>
+  <button class="chip" id="bufReset">Reset to 2 and 5 min</button>
+</details>
+<button class="btn" id="goBtn">Find quickest route</button>
+<a class="pnote" href="#privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Private: no tracking, nothing sent to me · <u>How it works</u></a>
+<div class="msg" id="msg">Tap the target to use your location, then type where you're going.</div>
+<div id="out"></div>
+
+<details class="set"><summary>Canada Post address search (optional)</summary>
+  <p id="cpState"></p>
+  <div class="krow"><input type="text" id="cpKey" placeholder="AA11-AA11-AA11-AA11" autocomplete="off" spellcheck="false" aria-label="AddressComplete key"><button class="chip" id="cpSave">Save</button></div>
+  <p>Paste an AddressComplete key from canadapost.ca/addresscomplete. It's stored only on this device. In the key's settings, limit it to your site's address and set a daily limit — anyone can see a key used in a web page.</p>
+</details>
+<section class="tip" id="tip">
+  <div class="tiph"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="22" r="3.2" fill="#f58025"/><circle cx="24" cy="19" r="3.2" fill="#00a650"/><circle cx="21" cy="27" r="3.2" fill="#ffd200"/></svg>
+  <div><h2>Tip jar</h2><p>Trajet is free and ad-free, and it'll stay that way as long as it runs on open-source tools. I build it in my spare time as a simple service for people who'd rather not rely on big tech. If it got you there on time, chip in for my next metro fare. Happy to help you get home!</p></div></div>
+  <div class="amts" id="amts">
+    <button class="chip" data-a="2">2$</button><button class="chip on" data-a="3">3$</button><button class="chip" data-a="5">5$</button>
+    <label class="cust"><input type="number" id="amtC" min="1" step="1" placeholder="Other" inputmode="decimal" aria-label="Other amount">$</label>
+  </div>
+  <div class="pay">
+    <button class="pbtn" id="payPP"></button>
+    <button class="pbtn alt" id="payET">Interac e-Transfer</button>
+  </div>
+  <div class="etp" id="etp" hidden>
+    <p>Send <b id="etAmt">3$</b> by Interac e-Transfer from any Canadian bank app to:</p>
+    <div class="krow"><code id="etMail"></code><button class="chip" id="cpMail">Copy</button></div>
+    <p class="small">Deposited automatically, no security question. Add a note if you like!</p>
+    <p class="small" id="wsLine" hidden>On Wealthsimple? Send it to <b id="wsHandle"></b> instead: it's instant.</p>
+  </div>
+  <p class="small proto">Prototype: payment links aren't connected yet.</p>
+</section>
+<section class="road" id="roadmap">
+  <h2>Roadmap</h2>
+  <p>Trajet grows one step at a time, and stays free and open source.</p>
+  <ol>
+    <li class="now"><b>Now: rock-solid for Montreal and greater Montreal</b><span>Walking speed, boarding buffers, better address search, bug reports.</span></li>
+    <li><b>iPhone app</b><span>A free or very low-cost iOS app, with a lock-screen countdown that tells you when to leave.</span></li>
+    <li><b>Other cities in Quebec</b><span>Wherever transit agencies publish open data.</span></li>
+    <li><b>Metropolitan cities across Canada</b></li>
+  </ol>
+</section>
+<section class="privacy" id="privacy">
+  <h2>Your privacy</h2>
+  <p>I don't collect your data: no accounts, no ads, no tracking, no analytics. Trajet is made to work for you, not for me.</p>
+  <ul>
+    <li><b>On your phone:</b> saved places and settings stay in your phone's browser. I never see them, and you can clear them anytime by clearing this site's data.</li>
+    <li><b>Your location</b> is only used on your phone to start the search, and only if you allow it.</li>
+    <li><b>Searches</b> go straight from your phone to the open-source services listed in Credits to find addresses and routes, never through me. Each service has its own privacy terms.</li>
+    <li><b>Hosting:</b> <span id="hostLine"></span></li>
+  </ul>
+</section>
+<footer>
+  <h2>Credits</h2>
+  <ul>
+    <li><b>Trip planning &amp; live vehicles:</b> <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a>, powered by the open-source <a href="https://github.com/motis-project/motis" target="_blank" rel="noopener">MOTIS</a> router. <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transit data sources</a> (open GTFS and GTFS-Realtime feeds published by transit agencies).</li>
+    <li><b>Addresses:</b> <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Référentiel québécois des adresses</a> / Adresses Québec — © Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>.</li>
+    <li><b>Backup address search:</b> <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> by komoot (open source, Apache 2.0).</li>
+    <li><b>Map &amp; place data:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, ODbL.</li>
+    <li><b>Tips:</b> PayPal and Interac e-Transfer® are trademarks of their owners; Trajet isn't affiliated with them.</li>
+    <li><b>Optional:</b> Canada Post AddressComplete™, when you add your own key.</li>
+  </ul>
+  <p>Personal, non-commercial project. Times are estimates — always check the platform.</p>
+</footer>
+</div>
+
+<script>
+{
+const API='https://api.transitous.org/api';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const MTL={lat:45.5019,lon:-73.5674};
+let here=null, from=null, to=store.get('lastTo',null), active=null, sel=-1, list=[], planPath=null, last=null;
+let lastAt=Date.now();
+let saved=store.get('saved',[]);
+
+const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};
+const hm=d=>new Date(d).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+const mins=s=>{const m=Math.round(s/60);return m<60?`${m}<small> min</small>`:`${Math.floor(m/60)}<small> h </small>${m%60}<small> min</small>`};
+if(to) $('to').value=to.name;
+
+/* ---------- location ---------- */
+function locate(silent){
+  if(!navigator.geolocation){msg('Location not available in this browser — type a starting address.',true);return}
+  if(!silent) msg('Finding you…');
+  navigator.geolocation.getCurrentPosition(p=>{
+    here={lat:p.coords.latitude,lon:p.coords.longitude,name:'My location'};
+    from=here;$('from').value='';$('from').placeholder='From — My location ✓';
+    if(!silent) msg(to?'Ready.':'Got you. Where to?');
+  },e=>{ if(!silent) msg(e.code===1?'Location permission denied — allow it in Chrome site settings, or type an address.':'Could not get your location — type a starting address.',true)},
+  {enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+}
+$('loc').onclick=()=>locate(false);
+locate(true);
+
+/* ---------- autocomplete ---------- */
+let timer;
+function attach(inp,setter){
+  inp.addEventListener('input',()=>{
+    setter(null);clearTimeout(timer);
+    const q=inp.value.trim(); if(q.length<3){hide();return}
+    timer=setTimeout(()=>geocode(q,inp,setter),280);
+  });
+  inp.addEventListener('keydown',e=>{
+    if($('sugg').hidden) return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+list.length)%list.length;paint()}
+    else if(e.key==='Enter'&&sel>=0){e.preventDefault();pick(sel)}
+    else if(e.key==='Escape') hide();
+  });
+  inp.addEventListener('blur',()=>setTimeout(hide,180));
+}
+const CP='https://ws1.postescanada-canadapost.ca/AddressComplete/Interactive';
+let cpKey=store.get('cpKey','');
+async function cpFind(q,lastId){
+  const p=new URLSearchParams({Key:cpKey,SearchTerm:q,Country:'CAN',LanguagePreference:'fr',MaxSuggestions:'7'});
+  if(lastId) p.set('LastId',lastId);
+  if(here) p.set('Origin',`${here.lat},${here.lon}`);
+  const r=await fetch(`${CP}/Find/v2.10/json3.ws?${p}`);const d=await r.json();
+  const it=d.Items||[];
+  if(it[0]&&it[0].Error!==undefined) throw new Error('Canada Post: '+(it[0].Description||'error '+it[0].Error));
+  return it.map(x=>({cp:true,id:x.Id,next:x.Next,name:x.Text,sub:(x.Description||'')+(x.Next==='Find'?' ›':'')}));
+}
+async function cpResolve(id){
+  const r=await fetch(`${CP}/Retrieve/v2.11/json3.ws?${new URLSearchParams({Key:cpKey,Id:id})}`);const d=await r.json();
+  const it=d.Items||[];
+  if(!it.length||it[0].Error!==undefined) throw new Error('Canada Post: '+(it[0]?.Description||'no result'));
+  const a=it.find(x=>x.Language==='FRE')||it[0];
+  const full=[a.Line1,a.City,a.ProvinceCode,a.PostalCode].filter(Boolean).join(', ');
+  const b=here||MTL;
+  let g=await (await fetch(`${API}/v1/geocode?text=${encodeURIComponent(full)}&placeBias=${b.lat},${b.lon}&language=fr`)).json();
+  if(!g?.length) g=await (await fetch(`${API}/v1/geocode?text=${encodeURIComponent([a.Line1,a.City].join(' '))}&placeBias=${b.lat},${b.lon}`)).json();
+  if(!g?.length) throw new Error('Found the address but could not place it on the map.');
+  return {lat:g[0].lat,lon:g[0].lon,name:a.Line1||a.Label,sub:[a.City,a.PostalCode].filter(Boolean).join(' ')};
+}
+async function osmFind(q){
+  const b=here||MTL;
+  const r=await fetch(`${API}/v1/geocode?text=${encodeURIComponent(q)}&placeBias=${b.lat},${b.lon}&language=fr`);
+  if(!r.ok) throw 0;
+  const d=await r.json();
+  return (d||[]).map(m=>{
+    const street=[m.houseNumber,m.street].filter(Boolean).join(' ');
+    const areas=[...new Set((m.areas||[]).map(a=>a.name))].slice(0,2).join(', ');
+    return {lat:m.lat,lon:m.lon,type:m.type,name:m.name||street,sub:[m.type==='STOP'?'Stop':street!==m.name?street:'',areas].filter(Boolean).join(' · ')};
+  });
+}
+const AQ='https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/Adresse_Geocodage/GeocodeServer';
+const split=t=>{const i=String(t).indexOf(',');return i<0?{name:t,sub:''}:{name:t.slice(0,i),sub:t.slice(i+1).trim()}};
+async function aqFind(q){
+  const b=here||MTL;
+  const p=new URLSearchParams({text:q,maxSuggestions:'6',location:`${b.lon},${b.lat}`,f:'json'});
+  const r=await fetch(`${AQ}/suggest?${p}`);if(!r.ok) throw 0;
+  const d=await r.json();if(d.error) throw 0;
+  return (d.suggestions||[]).filter(x=>!x.isCollection).map(x=>({aq:true,key:x.magicKey,text:x.text,...split(x.text)}));
+}
+async function aqResolve(it){
+  const p=new URLSearchParams({SingleLine:it.text,magicKey:it.key,outSR:'4326',outFields:'City,ZIP',maxLocations:'1',f:'json'});
+  const d=await (await fetch(`${AQ}/findAddressCandidates?${p}`)).json();
+  const c=d.candidates?.[0];if(!c) throw new Error('Could not place that address on the map.');
+  return {lat:c.location.y,lon:c.location.x,name:it.name,sub:[c.attributes?.City,c.attributes?.ZIP].filter(Boolean).join(' ')||it.sub};
+}
+async function photonFind(q){
+  const b=here||MTL;
+  const p=new URLSearchParams({q,lat:b.lat,lon:b.lon,limit:'6',lang:'fr'});
+  const r=await fetch(`https://photon.komoot.io/api/?${p}`);if(!r.ok) throw 0;
+  const d=await r.json();
+  return (d.features||[]).map(f=>{const o=f.properties||{};const street=[o.housenumber,o.street].filter(Boolean).join(' ');
+    return {ph:true,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],name:o.name||street,sub:[o.name&&street?street:'',o.city||o.county,o.postcode].filter(Boolean).join(' · ')}});
+}
+let qid=0;
+async function geocode(q,inp,setter,lastId){
+  const my=++qid;
+  /* addresses: Canada Post (if key) → Adresses Québec → Photon. Stations & places: Transitous. */
+  const addr=async()=>{
+    if(cpKey){try{const r=await cpFind(q,lastId);if(r.length)return r}catch(e){msg(e.message+' — using Adresses Québec.',true)}}
+    if(lastId) return [];
+    try{const r=await aqFind(q);if(r.length)return r}catch{}
+    try{return (await photonFind(q))}catch{return []}
+  };
+  const [ad,osm]=await Promise.allSettled([addr(),lastId?Promise.resolve([]):osmFind(q)]);
+  if(my!==qid) return;
+  const A=ad.status==='fulfilled'?ad.value:[];
+  let P=osm.status==='fulfilled'?osm.value:[];
+  if(A.length) P=P.filter(m=>m.type!=='ADDRESS').slice(0,3);
+  list=[...A,...P].slice(0,9);
+  if(!list.length&&osm.status==='rejected') msg('Address search unavailable right now.',true);
+  active={inp,setter,q};sel=-1;paint();
+}
+function paint(){
+  const u=$('sugg');
+  if(!list.length){u.innerHTML='<li><small>No match</small></li>';u.hidden=false;return}
+  u.innerHTML=list.map((p,i)=>`<li data-i="${i}" class="${i===sel?'on':''}">${p.cp?'<span class="cpb">CP</span>':p.aq?'<span class="cpb aq">QC</span>':p.ph?'<span class="cpb ph">OSM</span>':''}${esc(p.name)}<small>${esc(p.sub)}</small></li>`).join('');
+  const r=active.inp.getBoundingClientRect(),f=$('form').getBoundingClientRect();
+  u.style.top=(r.bottom-f.top+4)+'px';u.hidden=false;
+}
+async function pick(i){
+  let p=list[i];if(!p)return;
+  if(p.cp&&p.next==='Find'){geocode(active.q,active.inp,active.setter,p.id);return}
+  if(p.cp||p.aq){hide();active.inp.value=p.name;msg('Locating address…');try{p=p.cp?await cpResolve(p.id):await aqResolve(p);msg('Ready.')}catch(e){msg(e.message||'Could not locate that address.',true);return}}
+  active.inp.value=p.name;active.setter(p);hide();if(active.inp===$('to'))store.set('lastTo',p);
+}
+function hide(){$('sugg').hidden=true}
+$('sugg').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
+function drawKey(){$('cpState').textContent=cpKey?'On — Canada Post addresses are used':'Off — using Adresses Québec (free) for addresses';$('cpKey').value=cpKey}
+$('cpSave').onclick=()=>{cpKey=$('cpKey').value.trim();store.set('cpKey',cpKey);drawKey();msg(cpKey?'Canada Post key saved on this device.':'Canada Post turned off.')};
+drawKey();
+attach($('from'),p=>{from=p||(($('from').value.trim()==='')?here:null)});
+attach($('to'),p=>{to=p});
+
+$('swap').onclick=()=>{
+  const a=from,b=to;from=b;to=a;
+  $('from').value=from&&from!==here?from.name:'';$('to').value=to?(to===here?'My location':to.name):'';
+};
+
+/* ---------- saved places ---------- */
+function drawSaved(){
+  $('saved').innerHTML=saved.map((s,i)=>`<button class="chip" data-i="${i}">${esc(s.label)}</button>`).join('')+
+    `<button class="chip" id="addSaved">＋ Save destination</button>`;
+}
+$('saved').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='addSaved'){
+    if(!to){msg('Pick a destination first, then save it.',true);return}
+    const name=to.name.length>18?to.name.slice(0,18)+'…':to.name;
+    saved.push({label:name,...to});store.set('saved',saved);drawSaved();msg(`Saved “${name}”. Long-press a saved place to remove it.`);return;
+  }
+  const s=saved[+b.dataset.i];to=s;$('to').value=s.name;store.set('lastTo',s);run();
+});
+let pressT;
+$('saved').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-i]');if(!b)return;pressT=setTimeout(()=>{saved.splice(+b.dataset.i,1);store.set('saved',saved);drawSaved();msg('Removed.')},650)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('saved').addEventListener(ev,()=>clearTimeout(pressT)));
+drawSaved();
+
+/* ---------- time ---------- */
+$('mode').onchange=()=>{
+  const t=$('time');t.hidden=$('mode').value==='now';
+  if(!t.hidden&&!t.value){const d=new Date(Date.now()+15*60000);d.setSeconds(0,0);t.value=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+};
+
+
+/* ---------- walking speed & buffers (saved on this device) ---------- */
+const SPEEDS={slow:1.0,normal:1.3,fast:1.6}; /* metres per second */
+let set=Object.assign({walk:'normal',bus:2,rail:5},store.get('set',{}));
+function drawSet(){
+  document.querySelectorAll('.walk .chip').forEach(c=>c.classList.toggle('on',c.dataset.s===set.walk));
+  $('bufBus').textContent=set.bus+' min';$('bufRail').textContent=set.rail+' min';
+  $('bufSum').textContent=`bus ${set.bus} min · metro ${set.rail} min`;
+}
+function saveSet(rerun){store.set('set',set);drawSet();if(rerun&&last&&to&&(from||here))run();else if(last)render(last)}
+document.querySelector('.walk').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;set.walk=b.dataset.s;saveSet(true)});
+document.querySelector('.bufs').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(!b)return;const k=b.dataset.b;set[k]=Math.max(0,Math.min(15,set[k]+(+b.dataset.d)));saveSet(false)});
+$('bufReset').onclick=()=>{set.bus=2;set.rail=5;saveSet(false)};
+drawSet();
+
+/* ---------- routing ---------- */
+async function plan(qs){
+  const paths=planPath?[planPath]:['v6','v5','v4','v3'];
+  let lastErr;
+  for(const v of paths){
+    try{
+      const r=await fetch(`${API}/${v}/plan?${qs}`);
+      if(r.status===404){lastErr='404';continue}
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      planPath=v;return await r.json();
+    }catch(e){lastErr=e;if(!(e instanceof TypeError))continue;throw e}
+  }
+  throw lastErr;
+}
+async function run(){
+  if(!from&&$('from').value.trim()===''&&here) from=here;
+  if(!from){msg($('from').value.trim()?'Pick your start from the suggestions.':'Need a start point — tap the target or type an address.',true);return}
+  if(!to){msg('Pick a destination from the suggestions.',true);return}
+  const p=new URLSearchParams({fromPlace:`${from.lat},${from.lon}`,toPlace:`${to.lat},${to.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'false',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)});
+  const m=$('mode').value;
+  if(m!=='now'&&$('time').value){p.set('time',new Date($('time').value).toISOString());if(m==='arr')p.set('arriveBy','true')}
+  $('goBtn').disabled=true;msg('Checking live buses and metros…');$('out').innerHTML='';
+  try{
+    const d=await plan(p.toString());
+    last=d;lastAt=Date.now();render(d);
+  }catch(e){
+    msg(e instanceof TypeError?'Could not reach the routing service (offline, or the page must be opened over https).':'Routing failed — try again in a moment.',true);
+  }finally{$('goBtn').disabled=false}
+}
+$('goBtn').onclick=run;
+
+function bullet(l){
+  const metro=l.mode==='SUBWAY'||l.mode==='METRO';
+  const bg=l.routeColor?'#'+l.routeColor:(metro?'#555':'#2b6cb0'),fg=l.routeTextColor?'#'+l.routeTextColor:'#fff';
+  const label=l.routeShortName||l.displayName||l.mode;
+  return `<span class="bul${metro&&String(label).length<=2?' m':''}" style="background:${esc(bg)};color:${esc(fg)}">${esc(metro&&/^\d$/.test(label)?label:label)}</span>`;
+}
+const isBus=l=>['BUS','COACH','TROLLEYBUS'].includes(l.mode)||l.routeType===3;
+const BUF=l=>isBus(l)?set.bus:set.rail; /* minutes to reach the stop/platform, user-adjustable */
+const isT=l=>!['WALK','BIKE','CAR','RENTAL'].includes(l.mode);
+const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+function prep(it){
+  const legs=it.legs||[];const fi=legs.findIndex(isT);
+  if(fi<0) return {...it,leaveBy:new Date(it.startTime),door:it.duration,first:null,walkS:it.duration,walkM:legs[0]?.distance};
+  const first=legs[fi];
+  let walkS=legs.slice(0,fi).reduce((s,l)=>s+(l.duration||0),0);
+  let walkM=legs.slice(0,fi).reduce((s,l)=>s+(l.distance||0),0);
+  if(!walkM&&first.from?.lat!=null&&from) walkM=hav(from,first.from)*1.25;
+  const leaveBy=new Date(new Date(first.startTime)-(walkS+BUF(first)*60)*1000);
+  /* transfer slack check */
+  let tight=0,prevEnd=null,walkBetween=0;
+  legs.forEach((l,i)=>{
+    if(i<=fi){if(i===fi)prevEnd=new Date(l.endTime);return}
+    if(!isT(l)){walkBetween+=l.duration||0;return}
+    const slack=(new Date(l.startTime)-prevEnd)/1000-walkBetween;
+    if(slack<BUF(l)*60){l._tight=Math.max(0,Math.round(slack/60));tight++}
+    prevEnd=new Date(l.endTime);walkBetween=0;
+  });
+  return {...it,first,fi,walkS,walkM,leaveBy,tight,door:(new Date(it.endTime)-leaveBy)/1000};
+}
+function render(d){
+  if(!d) return;
+  let its=(d.itineraries||[]).slice();
+  const direct=(d.direct||[])[0];
+  if(direct) its.push({...direct,_walk:true});
+  its=its.map(prep);
+  const m=$('mode').value,arrive=m==='arr';
+  const ref=m==='dep'&&$('time').value?new Date($('time').value):new Date();
+  its.forEach(it=>it.missed=!arrive&&it.leaveBy<ref-30000);
+  its.sort((a,b)=>(a.missed-b.missed)||(arrive?b.leaveBy-a.leaveBy:new Date(a.endTime)-new Date(b.endTime)));
+  if(!its.length){msg('No route found. Try another time or address.',true);return}
+  const ok=its.filter(i=>!i.missed).length;
+  msg(`${ok} catchable option${ok===1?'':'s'} · ${set.walk} walking · buffers bus ${set.bus}, metro ${set.rail} min · updated ${hm(lastAt)}`);
+  $('out').innerHTML=its.map((it,i)=>{
+    const legs=it.legs||[];
+    const best=i===0&&!it.missed;
+    const strip=legs.map(l=>`<b style="flex:${l.duration||1};background:${l.mode==='WALK'?'var(--walk)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')}"></b>`).join('');
+    const chips=legs.map(l=>l.mode==='WALK'?(l.duration>=90?`<span class="w">🚶${Math.round(l.duration/60)}</span>`:''):bullet(l)).filter(Boolean).join('<span class="w">›</span>');
+    const inMin=Math.round((it.leaveBy-Date.now())/60000);
+    const when=it.missed?'Too late to catch':inMin<=0?'<b class="now">Leave now</b>':`Leave by <b>${hm(it.leaveBy)}</b> · in ${inMin} min`;
+    const f=it.first;
+    const near=f?`<div class="go"><b>${Math.max(1,Math.round(it.walkS/60))} min walk</b>${it.walkM?` (${Math.round(it.walkM/10)*10} m)`:''} to ${esc(f.from?.name)} + ${BUF(f)} min buffer</div>
+      <div class="go">${f.realTime?'<span class="live"></span>':''}${bullet(f)} departs <b>${hm(f.startTime)}</b>${f.headsign?` → ${esc(f.headsign)}`:''}</div>`:'<div class="go">Walk the whole way</div>';
+    const walkMin=Math.round(legs.filter(l=>l.mode==='WALK').reduce((s,l)=>s+l.duration,0)/60);
+    return `<div class="trip${best?' best':''}${it.missed?' gone':''}" data-i="${i}" tabindex="0">
+      <div class="lb">${when}</div>
+      <div class="top"><div class="dur">${mins(it.door)}${best?'<span class="tag">'+(arrive?'Latest departure':'Fastest')+'</span>':''}</div><div class="span">arrive ${hm(it.endTime)}</div></div>
+      <div class="strip">${strip}</div>
+      <div class="legs">${chips}</div>
+      ${near}
+      <div class="go">${it.transfers?it.transfers+' transfer'+(it.transfers>1?'s':''):'No transfers'} · ${walkMin} min walking${it.tight?` · <span class="warn">${it.tight} tight transfer${it.tight>1?'s':''}</span>`:''}</div>
+      <ol class="steps" hidden>${f?`<li><span class="t">${hm(it.leaveBy)}</span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map(l=>step(l)).join('')}<li><span class="t">${hm(it.endTime)}</span><span><b>Arrive</b> ${esc(to.name)}</span></li></ol>
+    </div>`;
+  }).join('');
+}
+setInterval(()=>{if(last&&!document.hidden){const open=[...document.querySelectorAll('.trip')].map(t=>!t.querySelector('.steps').hidden);render(last);document.querySelectorAll('.trip').forEach((t,i)=>{if(open[i])t.querySelector('.steps').hidden=false})}},30000);
+function step(l){
+  if(l.mode==='WALK') return `<li><span class="t">${hm(l.startTime)}</span><span>Walk ${Math.round(l.duration/60)} min${l.distance?` <small>(${Math.round(l.distance)} m)</small>`:''} to <b>${esc(l.to?.name==='END'?to.name:l.to?.name)}</b></span></li>`;
+  const late=l.realTime&&l.scheduledStartTime&&l.scheduledStartTime!==l.startTime?Math.round((new Date(l.startTime)-new Date(l.scheduledStartTime))/60000):0;
+  const stops=(l.intermediateStops||[]).length+1;
+  const tw=l._tight!=null?`<br><span class="warn">Tight: only ${l._tight} min to make this ${isBus(l)?'bus':'connection'} (want ${BUF(l)})</span>`:'';
+  return `<li><span class="t">${hm(l.startTime)}</span><span>${bullet(l)} ${esc(l.headsign?'→ '+l.headsign:'')}<br><small>${l.realTime?'<span class="live"></span>Live'+(late?` (${late>0?'+':''}${late} min)`:' · on time')+' · ':''}${esc(l.from?.name)} → ${esc(l.to?.name)} · ${stops} stop${stops>1?'s':''} · ${Math.round(l.duration/60)} min</small>${tw}</span></li>`;
+}
+$('out').addEventListener('click',e=>{const t=e.target.closest('.trip');if(t){const s=t.querySelector('.steps');s.hidden=!s.hidden}});
+$('out').addEventListener('keydown',e=>{if(e.key==='Enter'){const t=e.target.closest('.trip');if(t)t.click()}});
+
+/* ---------- tip jar: fill these in ---------- */
+const TIP={
+  paypal:'',                 /* e.g. 'https://paypal.me/yourname' — leave '' until ready */
+  /* Your Interac Autodeposit email, ENCODED so bots scanning the page can't spot it.
+     To make your code: open Chrome's console on any page and run
+       btoa('you@example.com'.split('').reverse().join(''))
+     and paste the result below. */
+  etransferCode:'ZW0uZWxwbWlzaHRsYWV3QHRpdGVwYWlyZWxhdg==',
+  wealthsimple:''            /* optional Wealthsimple handle, e.g. '$yourhandle' */
+};
+let amt=3,revealed=false;
+const mail=()=>{try{return atob(TIP.etransferCode).split('').reverse().join('')}catch{return ''}};
+const isDemo=()=>/example\.com$/.test(mail());
+const amtTxt=()=>(Number.isInteger(amt)?amt:amt.toFixed(2).replace('.',','))+'$';
+function drawTip(){
+  const pp=$('payPP');pp.disabled=!TIP.paypal;pp.textContent=TIP.paypal?`PayPal ${amtTxt()}`:'PayPal · soon';
+  $('etAmt').textContent=amtTxt();$('etMail').textContent=revealed?mail():'••••••@••••••';
+  $('wsLine').hidden=!TIP.wealthsimple;$('wsHandle').textContent=TIP.wealthsimple;
+  $('payET').disabled=!TIP.etransferCode;
+  $('cpMail').textContent=revealed?'Copy':'Show';
+  document.querySelector('.proto').hidden=!!(TIP.paypal&&TIP.etransferCode&&!isDemo());
+}
+$('amts').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;amt=+b.dataset.a;$('amtC').value='';document.querySelectorAll('#amts .chip').forEach(c=>c.classList.toggle('on',c===b));drawTip()});
+$('amtC').addEventListener('input',()=>{const v=parseFloat($('amtC').value);if(v>0){amt=v;document.querySelectorAll('#amts .chip').forEach(c=>c.classList.remove('on'));drawTip()}});
+$('payPP').onclick=()=>{if(TIP.paypal) window.open(TIP.paypal.replace(/\/$/,'')+'/'+amt+'CAD','_blank','noopener')};
+$('payET').onclick=()=>{$('etp').hidden=!$('etp').hidden};
+$('cpMail').onclick=async()=>{
+  if(!revealed){revealed=true;drawTip();return}
+  try{await navigator.clipboard.writeText(mail());$('cpMail').textContent='Copied ✓'}catch{$('cpMail').textContent='Press & hold to copy'}setTimeout(()=>{if(revealed)$('cpMail').textContent='Copy'},2500)};
+drawTip();
+
+/* ---------- hosting info: fill in once you pick a host ---------- */
+const HOST={name:'',policy:''}; /* e.g. {name:'Netlify', policy:'https://www.netlify.com/privacy/'} */
+$('hostLine').innerHTML=HOST.name
+  ?`this site is hosted by ${esc(HOST.name)}. Like any web host, they may keep basic visit logs (such as IP address, time and browser type) to run and protect the service. I don't use those logs to track you. <a href="${esc(HOST.policy)}" target="_blank" rel="noopener">${esc(HOST.name)} privacy policy</a>.`
+  :'hosting provider to be confirmed. Like any web host, it may keep basic visit logs; this section will link to its privacy policy.';
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&last&&$('mode').value==='now'){locate(true)}});
+}
+</script>
+</body>
+</html>
