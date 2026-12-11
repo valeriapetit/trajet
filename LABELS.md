@@ -30,7 +30,7 @@ One Jira site, **VP Personal Roadmap** (trajet-alpha.atlassian.net), one project
 GitHub's own starter labels (`bug`, `enhancement`, …) stay, because the issue forms use them.
 **App-only labels** are fine when nothing else fits (Trajet: `stand-tip`). Add them to the list below.
 
-- Trajet: `stand-tip`
+- Trajet: `stand-tip`, `roadmap`, `setup`, `from-app` (older labels, kept so nothing breaks)
 - Home Sweet Home: `syndicate`
 
 **New app checklist:** copy `LABELS.md`, `labels.json` and `scripts/sync-labels.sh`, run `scripts/sync-labels.sh valeriapetit/<repo>`, create the Jira project (Kanban, team-managed, short key), add the alpha markers, add the tip jar.
