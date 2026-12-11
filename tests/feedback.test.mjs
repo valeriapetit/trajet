@@ -9,14 +9,19 @@ import { chromium } from 'playwright';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
 before(async () => {
-  server = http.createServer(async (_, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile(ROOT + 'index.html')));
+  // "?gh=1" serves the page with the in-app sender switched off, to test the GitHub fallback
+  server = http.createServer(async (req, res) => {
+    let html = await readFile(ROOT + 'index.html', 'utf8');
+    if (req.url.includes('gh=1')) html = html.replace(/jotform:'\d+'/, "jotform:''");
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html);
+  });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}/`;
   browser = await chromium.launch();
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function open() {
+async function open({ app = false } = {}) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   const errors = [], opened = [];
@@ -24,34 +29,34 @@ async function open() {
   await page.route(u => !u.href.startsWith(base), r => r.abort());
   await page.exposeFunction('__open', u => opened.push(u));
   await page.addInitScript(() => { window.open = u => { window.__open(u); return null; }; });
-  await page.goto(base);
+  await page.addInitScript(() => { window.__posts = []; window.__trajetPost = (u, o) => { if (window.__failPost) return Promise.reject(new TypeError('offline')); window.__posts.push([u, o.body.toString()]); return Promise.resolve(); }; });
+  await page.goto(app ? base : base + '?gh=1');
   await page.locator('#feedback > summary').click();   // the form is folded by default
   return { page, ctx, errors, opened };
 }
 const settle = p => p.waitForTimeout(50);
 
-test('Button stays disabled until there is a title', async () => {
+test('Button stays disabled until something is written', async () => {
   const { page, ctx, opened } = await open();
   assert.equal(await page.locator('#fbGo').isDisabled(), true);
-  await page.locator('#fbTitle').fill('   ');
+  await page.locator('#fbBody').fill('   ');
   assert.equal(await page.locator('#fbGo').isDisabled(), true);
-  await page.locator('#fbTitle').fill('Map is blank');
+  await page.locator('#fbBody').fill('Map is blank');
   assert.equal(await page.locator('#fbGo').isDisabled(), false);
   assert.deepEqual(opened, []);
   await ctx.close();
 });
 
-test('Bug report opens the bug form with title and details filled in, no device info by default', async () => {
+test('GitHub fallback: bug report opens the bug form, title from the first line, no device info by default', async () => {
   const { page, ctx, errors, opened } = await open();
-  await page.locator('#fbTitle').fill('747 bus missing');
-  await page.locator('#fbBody').fill('From Berri-UQAM at 8:10 & it said "walk" — ?');
+  await page.locator('#fbBody').fill('747 bus missing\nFrom Berri-UQAM at 8:10 & it said "walk" — ?');
   await page.locator('#fbGo').click(); await settle(page);
   assert.equal(opened.length, 1);
   const u = new URL(opened[0]);
   assert.equal(u.origin + u.pathname, 'https://github.com/valeriapetit/trajet/issues/new');
   assert.equal(u.searchParams.get('template'), 'bug_report.yml');
   assert.equal(u.searchParams.get('title'), '[Bug] 747 bus missing');
-  assert.equal(u.searchParams.get('details'), 'From Berri-UQAM at 8:10 & it said "walk" — ?');
+  assert.equal(u.searchParams.get('details'), '747 bus missing\nFrom Berri-UQAM at 8:10 & it said "walk" — ?');
   assert.equal(u.searchParams.has('device'), false);
   assert.match(u.searchParams.get('version'), /^alpha \d+\.\d+$/, 'version always included');
   assert.deepEqual(errors, []);
@@ -62,8 +67,8 @@ test('Feature idea uses the feature form and changes the labels', async () => {
   const { page, ctx, opened } = await open();
   await page.locator('#feedback [data-k="feature"]').click();
   assert.equal(await page.locator('#feedback [data-k="feature"]').getAttribute('aria-pressed'), 'true');
-  assert.match(await page.locator('#fbTitleL').innerText(), /idea/i);
-  await page.locator('#fbTitle').fill('Disruption alerts');
+  assert.match(await page.locator('#fbBodyL').innerText(), /like Trajet to do/i);
+  await page.locator('#fbBody').fill('Disruption alerts');
   await page.locator('#fbGo').click(); await settle(page);
   const u = new URL(opened[0]);
   assert.equal(u.searchParams.get('template'), 'feature_request.yml');
@@ -78,7 +83,7 @@ test('Device info is shown before sending and only added when ticked', async () 
   const shown = await page.locator('#fbDevTxt').innerText();
   assert.match(shown, /Trajet alpha/);
   assert.doesNotMatch(shown, /-?\d+\.\d{3,}, ?-?\d+\.\d{3,}/, 'no coordinates');
-  await page.locator('#fbTitle').fill('x');
+  await page.locator('#fbBody').fill('x');
   await page.locator('#fbGo').click(); await settle(page);
   assert.equal(new URL(opened[0]).searchParams.get('device'), shown);
   await ctx.close();
@@ -86,7 +91,6 @@ test('Device info is shown before sending and only added when ticked', async () 
 
 test('Very long reports are trimmed to fit in a GitHub link', async () => {
   const { page, ctx, opened } = await open();
-  await page.locator('#fbTitle').fill('t'.repeat(120));
   await page.locator('#fbBody').fill('é'.repeat(4000));
   await page.locator('#fbDev').check();
   await page.locator('#fbGo').click(); await settle(page);
@@ -109,7 +113,7 @@ test('once the Jira help desk is set, reports go only there as a pre-filled emai
   // serve the app with a help desk address filled in (encoded the way the code comment says)
   const code = Buffer.from('support@trajet-alpha.atlassian.net'.split('').reverse().join('')).toString('base64');
   await page.route(u => u.href.startsWith(base), async r => {
-    const html = (await readFile(ROOT + 'index.html', 'utf8')).replace("jira:''", `jira:'${code}'`);
+    const html = (await readFile(ROOT + 'index.html', 'utf8')).replace("jira:''", `jira:'${code}'`).replace(/jotform:'\d+'/, "jotform:''");
     r.fulfill({ body: html, contentType: 'text/html' });
   });
   await page.route(u => !u.href.startsWith(base) && !u.href.startsWith('mailto:'), r => r.abort());
@@ -117,12 +121,11 @@ test('once the Jira help desk is set, reports go only there as a pre-filled emai
   await page.addInitScript(() => { window.open = u => { window.__open(u); return null; }; });
   await page.goto(base);
   await page.locator('#feedback > summary').click();
-  assert.equal(await page.locator('#fbGo').innerText(), 'Send report');
+  assert.equal(await page.locator('#fbGo').innerText(), 'Send');
   assert.match(await page.locator('#fbNote').innerText(), /private Jira help desk/);
   assert.match(await page.locator('#privReports').textContent(), /Nothing goes to GitHub/);
   assert.equal((await page.content()).includes('support@trajet-alpha'), false, 'address not in the page as plain text');
-  await page.locator('#fbTitle').fill('Map is blank');
-  await page.locator('#fbBody').fill('x'.repeat(3000));
+  await page.locator('#fbBody').fill('Map is blank\n' + 'x'.repeat(3000));
   const mails = [];
   await page.exposeFunction('__mail', u => mails.push(u));
   await page.evaluate(() => { window.__trajetMail = u => window.__mail(u); });
@@ -145,8 +148,62 @@ test('the app version shows at the bottom of the page and matches what reports s
   const box = await page.locator('#ver').boundingBox();
   const madeBy = await page.locator('#madeBy').boundingBox();
   assert.ok(box.y > madeBy.y, 'below the credit line');
-  await page.locator('#fbTitle').fill('x');
+  await page.locator('#fbBody').fill('x');
   await page.locator('#fbGo').click(); await page.waitForTimeout(50);
   assert.equal('Trajet ' + new URL(opened[0]).searchParams.get('version'), shown);
+  await ctx.close();
+});
+
+test('in-app: one box and Send, the report goes straight to the form with the version, no login, nothing opened', async () => {
+  const { page, ctx, errors, opened } = await open({ app: true });
+  assert.equal(await page.locator('#fbTitle').count(), 0, 'no separate title box');
+  assert.equal(await page.locator('#fbGo').innerText(), 'Send');
+  assert.match(await page.locator('#fbNote').innerText(), /No account|private tracker/);
+  await page.locator('#feedback [data-k="feature"]').click();
+  await page.locator('#fbBody').fill('Recommend a song for the walk');
+  await page.locator('#fbGo').click();
+  await page.waitForFunction(() => /Sent/.test(document.getElementById('fbNote').innerText));
+  const posts = await page.evaluate(() => window.__posts);
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0][0], 'https://submit.jotform.com/submit/263438657017059/');
+  const b = new URLSearchParams(posts[0][1]);
+  assert.equal(b.get('formID'), '263438657017059');
+  assert.equal(b.get('q2_textbox0'), 'Idea');
+  assert.equal(b.get('q3_textarea1'), 'Recommend a song for the walk');
+  assert.match(b.get('q4_textbox2'), /^alpha \d+\.\d+$/);
+  assert.equal(b.get('q5_textarea3'), '', 'no device info unless ticked');
+  assert.equal(await page.locator('#fbBody').inputValue(), '', 'box cleared');
+  assert.deepEqual(opened, []);
+  assert.match(await page.locator('#privReports').textContent(), /Jotform[\s\S]*Jira/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('in-app: a second report within 20 s is held back (spam guard)', async () => {
+  const { page, ctx } = await open({ app: true });
+  for (const m of ['one', 'two']) { await page.locator('#fbBody').fill(m); await page.locator('#fbGo').click(); await page.waitForTimeout(80); }
+  assert.equal((await page.evaluate(() => window.__posts)).length, 1);
+  assert.match(await page.locator('#fbNote').innerText(), /wait a moment/);
+  assert.equal(await page.locator('#fbBody').inputValue(), 'two', 'text kept');
+  await ctx.close();
+});
+
+test('in-app: the hidden bot field drops the report quietly', async () => {
+  const { page, ctx } = await open({ app: true });
+  await page.evaluate(() => { document.getElementById('fbHp').value = 'http://spam'; });
+  await page.locator('#fbBody').fill('buy stuff'); await page.locator('#fbGo').click(); await page.waitForTimeout(80);
+  assert.equal((await page.evaluate(() => window.__posts)).length, 0);
+  await ctx.close();
+});
+
+test('in-app: if sending fails, the text stays and a GitHub link is offered', async () => {
+  const { page, ctx } = await open({ app: true });
+  await page.evaluate(() => { window.__failPost = true; });
+  await page.locator('#fbBody').fill('Map is blank'); await page.locator('#fbGo').click(); await page.waitForTimeout(80);
+  assert.match(await page.locator('#fbNote').innerText(), /Couldn't send/);
+  const href = await page.locator('#fbNote a').getAttribute('href');
+  assert.match(href, /^https:\/\/github\.com\/.+\/issues\/new\?/);
+  assert.equal(await page.locator('#fbBody').inputValue(), 'Map is blank');
+  assert.equal(await page.locator('#fbGo').isDisabled(), false);
   await ctx.close();
 });

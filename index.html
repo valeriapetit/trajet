@@ -99,6 +99,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .fold>summary:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}.fold[open]>summary{margin-bottom:6px}
 .roadlink{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:14px}.roadlink b{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;display:block;color:var(--ink)}.roadlink span{color:var(--mute)}.roadlink i{font-style:normal;font-size:22px;color:var(--mute)}
 footer>details>summary{min-height:44px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .ver{margin:10px 0 0;font-size:12px;opacity:.8}
 .fb{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.fb h2{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 6px}.fb p{margin:0 0 8px}
 .fb .chips{margin:10px 0}.fb label.f{display:block;font-weight:600;margin:10px 0 4px}
@@ -242,18 +243,17 @@ h1 i b{width:9px;height:9px;background:#f5f5f7!important;box-shadow:0 0 0 2px va
 </section>
 <details class="fb fold" id="feedback">
   <summary><h2>Found a bug? Have an idea?</h2></summary>
-  <p>Trajet is in alpha and every report helps. Tell me what happened or what you'd like it to do.</p>
+  <p>Trajet is in alpha and every report helps. No account needed.</p>
   <div class="chips" role="group" aria-label="Kind of report">
-    <button class="chip on" data-k="bug" aria-pressed="true">Something's broken</button><button class="chip" data-k="feature" aria-pressed="false">Feature idea</button>
+    <button class="chip on" data-k="bug" aria-pressed="true">Something's broken</button><button class="chip" data-k="feature" aria-pressed="false">Idea</button>
   </div>
-  <label class="f" for="fbTitle" id="fbTitleL">What went wrong, in a few words</label>
-  <input type="text" id="fbTitle" maxlength="120" autocomplete="off">
-  <label class="f" for="fbBody" id="fbBodyL">Details</label>
+  <label class="f" for="fbBody" id="fbBodyL">What happened?</label>
   <textarea id="fbBody" maxlength="4000" placeholder=""></textarea>
+  <input type="text" id="fbHp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
   <label class="ck"><input type="checkbox" id="fbDev"><span>Add my browser and screen size (no location, no addresses)</span></label>
   <pre id="fbDevTxt" hidden></pre>
-  <button class="btn" id="fbGo">Continue on GitHub</button>
-  <p class="small" id="fbNote">Opens a pre-filled report on GitHub in a new tab. Nothing is sent until you press Submit there, and reports on GitHub are public, so leave out personal details.</p>
+  <button class="btn" id="fbGo">Send</button>
+  <p class="small" id="fbNote" aria-live="polite"></p>
 </details>
 <a class="roadlink" href="roadmap.html"><span><b>Roadmap</b>What's coming next, step by step</span><i aria-hidden="true">›</i></a>
 <details class="privacy fold" id="privacy">
@@ -751,6 +751,7 @@ $('out').addEventListener('click',e=>{
   if(ns){e.preventDefault();myStand[ns.dataset.nosend].sent='skipped';store.set('stand',myStand);reRender()}
   if(u){e.preventDefault();delete myStand[u.dataset.unstand];store.set('stand',myStand);reRender()}
   if(sh){e.preventDefault();const [st,line,dir,goal]=sh.dataset.share.split('|'),t=myStand[sh.dataset.share];
+    if(inApp()){sendReport('Stand tip',`${st} · line ${line} → ${dir}\nFor: ${goal}\nStand: ${POS[t?.pos]||''}`,'').then(r=>{if(r==='sent'&&t){t.sent=true;store.set('stand',myStand);reRender()}});return}
     if(toJira()) openMail(mailUrl(`Trajet [Stand] ${st} · line ${line} → ${dir}`,`Where to stand tip\nStation where I get off: ${st}\nLine: ${line}\nDirection: ${dir}\nFor: ${goal}\nStand: ${POS[t?.pos]||''}\nExit name (optional): `));
     else window.open(`https://github.com/${FEEDBACK.repo}/issues/new?${new URLSearchParams({template:'stand_tip.yml',title:`[Stand] ${st} · line ${line} → ${dir}`,station:st,line,direction:dir,goal,position:POS[t?.pos]||'',version:APP_VERSION})}`,'_blank','noopener');
     if(t){t.sent=true;store.set('stand',myStand);reRender()}}
@@ -836,20 +837,37 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.8';
+const APP_VERSION='alpha 0.9';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
-  bug:{tpl:'bug_report.yml',title:'What went wrong, in a few words',body:'What did you do, what did you expect, and what happened instead?',ph:'e.g. Searched from Berri-UQAM to the airport at 8:10, the 747 bus was missing',pre:'[Bug] '},
-  feature:{tpl:'feature_request.yml',title:'Your idea, in a few words',body:'What would it help you do?',ph:'e.g. Warn me when the metro line I take has a disruption',pre:'[Idea] '}
+  bug:{tpl:'bug_report.yml',type:'Bug',body:'What happened?',ph:'e.g. From Berri-UQAM at 8:10, the 747 bus was missing',pre:'[Bug] '},
+  feature:{tpl:'feature_request.yml',type:'Idea',body:'What would you like Trajet to do?',ph:'e.g. Warn me when my metro line has a disruption',pre:'[Idea] '}
 };
+/* Reports are sent straight from the app to a Jotform form (no account, nothing to open).
+   The form id isn't a secret: anyone can already fill in a public form. Jotform then files each
+   report in Jira. Set jotform to '' to fall back to the Jira help desk email or GitHub. */
+const REPORTS={jotform:'263438657017059',fields:{type:'q2_textbox0',msg:'q3_textarea1',ver:'q4_textbox2',dev:'q5_textarea3'}};
+const inApp=()=>!!REPORTS.jotform;
+/* spam guard: at most one report every 20 s and 8 a day from this phone */
+function canSend(){const now=Date.now(),t=(store.get('rep')||[]).filter(x=>now-x<864e5);return !(t.length>=8||(t.length&&now-t[t.length-1]<2e4))}
+function noteSent(){const now=Date.now();store.set('rep',[...(store.get('rep')||[]).filter(x=>now-x<864e5),now])}
+/* resolves 'sent', 'wait' or 'failed'; the reply can't be read across sites, so a delivered request counts as sent */
+async function sendReport(type,msg,dev){
+  if(!canSend()) return 'wait';
+  if($('fbHp')?.value) return 'sent';                  // a bot filled the hidden field: drop it quietly
+  const f=REPORTS.fields,b=new URLSearchParams({formID:REPORTS.jotform,[f.type]:type,[f.msg]:msg,[f.ver]:APP_VERSION,[f.dev]:dev||''});
+  try{await (window.__trajetPost||fetch)(`https://submit.jotform.com/submit/${REPORTS.jotform}/`,{method:'POST',mode:'no-cors',body:b});noteSent();return 'sent'}
+  catch{return 'failed'}
+}
+const fbTitle=()=>$('fbBody').value.trim().split('\n')[0].slice(0,80);
 const devInfo=()=>[`Trajet ${APP_VERSION}`,`Browser: ${navigator.userAgent}`,`Screen: ${screen.width}×${screen.height} @${devicePixelRatio}x, window ${innerWidth}×${innerHeight}`,`Language: ${navigator.language}`,`Location allowed: ${here?'yes':'no'}`].join('\n');
 function drawFb(){
   const k=FB[fbKind];
   document.querySelectorAll('#feedback [data-k]').forEach(c=>{const on=c.dataset.k===fbKind;c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))});
-  $('fbTitleL').textContent=k.title;$('fbBodyL').textContent=k.body;$('fbBody').placeholder=k.ph;
+  $('fbBodyL').textContent=k.body;$('fbBody').placeholder=k.ph;
   $('fbDevTxt').hidden=!$('fbDev').checked;$('fbDevTxt').textContent=devInfo();
-  $('fbGo').disabled=!$('fbTitle').value.trim();
+  $('fbGo').disabled=!$('fbBody').value.trim();
 }
 /* the help desk address, or '' while it isn't set (then GitHub is used) */
 const fbMail=()=>{try{const m=atob(FEEDBACK.jira||'').split('').reverse().join('');return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)?m:''}catch{return ''}};
@@ -858,12 +876,17 @@ const toJira=()=>!!fbMail();
 const openMail=u=>{(window.__trajetMail||(x=>{location.href=x}))(u)};
 /* a pre-filled email to the help desk; mail apps choke on very long links, so the body is capped */
 const mailUrl=(subject,body)=>`mailto:${fbMail()}?${new URLSearchParams({subject,body:(body.length>1800?body.slice(0,1800)+'… (cut, add the rest in your email)':body)+`\n\nTrajet version: ${APP_VERSION}`}).toString().replace(/\+/g,'%20')}`;
+const FB_NOTE={
+  app:"Goes straight to my private tracker. No account, nothing public. Please leave out home addresses.",
+  jira:"Opens your email app with the report filled in, addressed to my private Jira help desk. It isn't public. Your email address comes with it so I can reply.",
+  gh:'Opens a pre-filled report on GitHub in a new tab. Nothing is sent until you press Submit there, and reports on GitHub are public, so leave out personal details.'};
 function fbDest(){
-  $('fbGo').textContent=toJira()?'Send report':'Continue on GitHub';
-  $('fbNote').textContent=toJira()
-    ?"Opens your email app with the report filled in, addressed to my private Jira help desk. It isn't public. Your email address comes with it so I can reply."
-    :'Opens a pre-filled report on GitHub in a new tab. Nothing is sent until you press Submit there, and reports on GitHub are public, so leave out personal details.';
-  $('privReports').innerHTML=toJira()
+  const d=inApp()?'app':toJira()?'jira':'gh';
+  $('fbGo').textContent=d==='gh'?'Continue on GitHub':'Send';
+  $('fbNote').textContent=FB_NOTE[d];
+  $('privReports').innerHTML=d==='app'
+    ?'<b>Bug reports, ideas and "where to stand" tips</b> are sent, only when you press Send, to my private form on <b>Jotform</b>, which files them in my private <b>Jira</b> (Atlassian) tracker. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box. No name or email is asked for. Like any website, Jotform sees your IP address when it receives the report. Nothing goes to GitHub.'
+    :d==='jira'
     ?'<b>Bug reports, ideas and "where to stand" tips</b> go to my private <b>Jira</b> help desk (Atlassian), only as an email you send yourself from your own mail app. It contains what you wrote, your email address, the Trajet version, and device info (browser, screen size) only if you tick that box; you see it before sending. Nothing goes to GitHub.'
     :'<b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they\'re public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.';
 }
@@ -871,7 +894,7 @@ function fbDest(){
 const URL_MAX=7500;
 function fbUrl(){
   const k=FB[fbKind];
-  const build=d=>{const p=new URLSearchParams({template:k.tpl,title:k.pre+$('fbTitle').value.trim().slice(0,120),details:d,version:APP_VERSION});
+  const build=d=>{const p=new URLSearchParams({template:k.tpl,title:k.pre+fbTitle(),details:d,version:APP_VERSION});
     if($('fbDev').checked) p.set('device',devInfo());
     return `https://github.com/${FEEDBACK.repo}/issues/new?${p}`};
   let d=$('fbBody').value.trim(),u=build(d);
@@ -879,9 +902,18 @@ function fbUrl(){
   return u;
 }
 $('feedback').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){fbKind=b.dataset.k;drawFb()}});
-$('fbTitle').addEventListener('input',drawFb);$('fbDev').addEventListener('change',drawFb);
-$('fbGo').onclick=()=>{if(!$('fbTitle').value.trim())return;const k=FB[fbKind];
-  if(toJira()) openMail(mailUrl('Trajet '+k.pre+$('fbTitle').value.trim().slice(0,120),$('fbBody').value.trim()+($('fbDev').checked?'\n\n--\n'+devInfo():'')));
+$('fbBody').addEventListener('input',drawFb);$('fbDev').addEventListener('change',drawFb);
+$('fbGo').onclick=async()=>{const msg=$('fbBody').value.trim();if(!msg)return;const k=FB[fbKind];
+  if(inApp()){
+    const b=$('fbGo');b.disabled=true;b.textContent='Sending…';
+    const r=await sendReport(k.type,msg,$('fbDev').checked?devInfo():'');
+    b.textContent='Send';
+    if(r==='sent'){$('fbBody').value='';$('fbNote').textContent='Sent ✓ Thank you! It\'s in my tracker.';drawFb()}
+    else{b.disabled=false;$('fbNote').innerHTML=r==='wait'
+      ?'Easy there: please wait a moment before sending another one.'
+      :`Couldn't send (no connection?). Try again, or <a href="${esc(fbUrl())}" target="_blank" rel="noopener">send it on GitHub</a>.`}
+    return}
+  if(toJira()) openMail(mailUrl('Trajet '+k.pre+fbTitle(),msg+($('fbDev').checked?'\n\n--\n'+devInfo():'')));
   else window.open(fbUrl(),'_blank','noopener')};
 fbDest();drawFb();
 

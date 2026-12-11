@@ -38,7 +38,7 @@ test('report form, privacy and credits start folded; the made-by credit stays vi
     assert.equal(await page.locator(`#${id}`).getAttribute('open'), null, `${id} folded`);
     assert.equal(await page.locator(`#${id} > summary`).isVisible(), true, `${id} heading visible`);
   }
-  assert.equal(await page.locator('#fbTitle').isVisible(), false);
+  assert.equal(await page.locator('#fbBody').isVisible(), false);
   assert.equal(await page.locator('#madeBy').isVisible(), true);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -57,7 +57,7 @@ test('"How it works" link and #privacy / #feedback links open their section', as
   assert.notEqual(await page.locator('#privacy').getAttribute('open'), null);
   await ctx.close();
   const direct = await open('#feedback');
-  assert.equal(await direct.page.locator('#fbTitle').isVisible(), true);
+  assert.equal(await direct.page.locator('#fbBody').isVisible(), true);
   await direct.ctx.close();
 });
 

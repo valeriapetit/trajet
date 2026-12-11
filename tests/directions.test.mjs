@@ -10,7 +10,12 @@ import { chromium } from 'playwright';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
 before(async () => {
-  server = http.createServer(async (_, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile(ROOT + 'index.html')));
+  // "?gh=1" serves the page with the in-app sender switched off, to test the GitHub fallback
+  server = http.createServer(async (req, res) => {
+    let html = await readFile(ROOT + 'index.html', 'utf8');
+    if (req.url.includes('gh=1')) html = html.replace(/jotform:'\d+'/, "jotform:''");
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html);
+  });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}/`;
   browser = await chromium.launch();
@@ -19,7 +24,7 @@ after(async () => { await browser?.close(); server?.close(); });
 
 import { NOW, PLAN } from './fixture.mjs';
 
-async function openTrip({ tips = null } = {}) {
+async function openTrip({ tips = null, app = false } = {}) {
   const ctx = await browser.newContext({ timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], planUrls = [];
@@ -35,7 +40,8 @@ async function openTrip({ tips = null } = {}) {
     if (/\/api\/v\d+\/plan/.test(u)) { planUrls.push(u); return r.fulfill({ json: PLAN }); }
     return r.abort();
   });
-  await page.goto(base);
+  await page.addInitScript(() => { window.__posts = []; window.__trajetPost = (u, o) => { window.__posts.push([u, o.body.toString()]); return Promise.resolve(); }; });
+  await page.goto(app ? base : base + '?gh=1');
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
   await page.locator('#goBtn').click();
   await page.locator('.trip').first().waitFor();
@@ -142,5 +148,25 @@ test('"not now" hides the prompt but keeps a small send link', async () => {
   assert.equal(await page.locator('.sendtip').count(), 0);
   assert.equal(await page.locator('.stand [data-share]').count(), 1);
   assert.doesNotMatch(await stepsText(page), /your tip, sent/);
+  await ctx.close();
+});
+
+test('with the in-app sender, "Send tip" sends the tip without opening anything', async () => {
+  const { page, ctx, errors } = await openTrip({ tips: { 'lionel groulx|2|cote vertu|exit': { pos: 'mid' } }, app: true });
+  const opened = [];
+  await page.exposeFunction('__open', u => opened.push(u));
+  await page.evaluate(() => { window.open = u => { window.__open(u); return null; }; });
+  await page.locator('.sendtip [data-share]').click();
+  await page.waitForFunction(() => window.__posts.length === 1);
+  const [url, body] = (await page.evaluate(() => window.__posts))[0];
+  assert.equal(url, 'https://submit.jotform.com/submit/263438657017059/');
+  const b = new URLSearchParams(body);
+  assert.equal(b.get('q2_textbox0'), 'Stand tip');
+  assert.match(b.get('q3_textarea1'), /lionel groulx · line 2 → cote vertu[\s\S]*Stand: Middle/);
+  assert.match(b.get('q4_textbox2'), /^alpha \d+\.\d+$/);
+  assert.deepEqual(opened, []);
+  await page.waitForFunction(() => !document.querySelector('.sendtip'));
+  assert.match(await stepsText(page), /your tip, sent/);
+  assert.deepEqual(errors, []);
   await ctx.close();
 });

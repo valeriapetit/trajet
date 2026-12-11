@@ -41,16 +41,20 @@ Searches go straight from your phone to the open services listed below. See the 
 It's two static files: `index.html` (the app) and `roadmap.html`. Open it from any https web host (location needs https).
 
 ## Bug reports and feature ideas
-Reports and "where to stand" tips go to **Jira** once the help desk address is set: put it,
-encoded, in `FEEDBACK.jira` in `index.html` (the comment there shows how). They're then sent as
-a pre-filled email from the person's own mail app to the Trajet Jira Service Management help desk:
-private, no GitHub account needed.
-Until that's set, the form opens a pre-filled GitHub issue, and the `Copy issues to Jira` GitHub
-Action copies it to Jira (setup notes at the top of [`.github/workflows/jira-sync.yml`](.github/workflows/jira-sync.yml)).
+The "Found a bug? Have an idea?" box is one text field and a **Send** button: no account, nothing
+to open. Reports and "where to stand" tips are posted from the app to a private **Jotform** form
+(`REPORTS` in `index.html`, field ids included), which files them in Jira through Jotform's Jira
+integration. Every report carries the app version. Spam guard: a hidden bot field, plus at most
+one report every 20 seconds and 8 a day per phone.
+
+If `REPORTS.jotform` is emptied, the box falls back to the Jira help desk email (`FEEDBACK.jira`,
+encoded) or, failing that, a pre-filled GitHub issue that the `Copy issues to Jira` Action copies
+to Jira (setup notes at the top of [`.github/workflows/jira-sync.yml`](.github/workflows/jira-sync.yml)).
+If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.8") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.9") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```
