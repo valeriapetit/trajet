@@ -80,5 +80,9 @@ test('privacy names every outside service the app can talk to', async () => {
   const t = await page.locator('#privacy').innerText();
   for (const name of ['Transitous', 'Adresses Québec', 'Photon', 'Canada Post', 'GitHub', 'Jira', 'PayPal', 'Hosting', 'where to stand'])
     assert.ok(t.includes(name), `mentions ${name}`);
+  assert.equal(await page.locator('#privacyTips').innerText(), 'Tips');
+  assert.match(t, /Trajet never touches your money\./);
+  assert.match(t, /PayPal shows me your name, email address and the amount\./);
+  assert.match(t, /no PayPal or Interac code runs in Trajet until you tap one\./);
   await ctx.close();
 });

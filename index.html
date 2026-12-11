@@ -76,7 +76,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .cpb{font:700 10px Archivo,'Arial Narrow',system-ui,sans-serif;background:#da291c;color:#fff;border-radius:4px;padding:2px 4px;margin-right:6px;vertical-align:2px}
 .cpb.aq{background:#095797}.cpb.ph{background:#7a7f87}
 .pnote{display:block;text-align:center;margin:10px 0 0;font-size:13px;color:var(--mute);text-decoration:none;min-height:32px}.pnote svg{color:#30a46c;vertical-align:-2px;margin-right:5px}.pnote u{color:var(--ink)}
-.privacy{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.privacy h2{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 6px}.privacy p{margin:0 0 8px}.privacy ul{margin:0;padding-left:18px}.privacy li{margin:6px 0}.privacy a{color:inherit}
+.privacy{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.privacy h2{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;margin:0 0 6px}.privacy p{margin:0 0 8px}.privacy ul{margin:0;padding-left:18px}.privacy li{margin:6px 0}.privacy h3{font:800 15px Archivo,'Arial Narrow',system-ui,sans-serif;margin:14px 0 4px}.privacy a{color:inherit}
 .walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.walk span{font-size:14px;color:var(--mute);margin-right:2px}.walk .chip{min-height:40px}
 .bufs{margin:0 0 12px;font-size:14px}.bufs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;color:var(--mute)}.bufs summary span{color:var(--ink);font-weight:600}.bufs p{margin:4px 0 8px;color:var(--mute)}
 .brow{display:flex;align-items:center;gap:8px;margin:6px 0}.brow label{flex:1}.brow output{min-width:52px;text-align:center;font:700 16px Archivo,'Arial Narrow',system-ui,sans-serif}
@@ -190,9 +190,10 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and, as a backup, <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
     <li><b>Canada Post</b>, only if you add your own key: what you type, your "near me" hint and your key.</li>
     <li><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote, plus device info (browser, screen size, Trajet version) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
-    <li><b>Tips:</b> PayPal or your bank handle the payment, only if you choose to tip, under their own terms. The e-Transfer address is only shown when you tap Show.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
   </ul>
+  <h3 id="privacyTips">Tips</h3>
+  <p>Trajet never touches your money. Tips go through Interac e-Transfer or PayPal, which handle the payment under their own privacy policies. Trajet never sees or stores your card or bank details. When you tip, I only get what those services pass on. Interac shows me your name, the amount and any message you add, and some banks also show your email or phone number. PayPal shows me your name, email address and the amount. The tip buttons are plain links, so no PayPal or Interac code runs in Trajet until you tap one.</p>
   <p class="small">Each service has its own privacy terms.</p>
 </details>
 <footer>
@@ -664,7 +665,10 @@ $('out').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.target.closest('s
 
 /* ---------- tip jar: fill these in ---------- */
 const TIP={
-  paypal:'',                 /* PLACEHOLDER: PayPal link or button code still to come, once the account is checked. e.g. 'https://paypal.me/yourname'. Leave '' until then. */
+  /* Your PayPal.Me handle, ENCODED the same way as the e-Transfer address below, so the handle and the
+     paypal.me link never appear in the page source. The link is only built when someone taps PayPal.
+     To make the code:  btoa('yourhandle'.split('').reverse().join(''))   ('' turns PayPal off) */
+  paypalCode:'dGl0ZXBhaXJlbGF2',
   /* Your Interac Autodeposit email, ENCODED so bots scanning the page can't spot it.
      To make your code: open Chrome's console on any page and run
        btoa('you@example.com'.split('').reverse().join(''))
@@ -676,12 +680,14 @@ const AMT_MAX=500;
 let chip=3,amt=3,custom=false,revealed=false,copyT;
 /* '' when the code is missing or not valid base64 of an email */
 const mail=()=>{try{const m=atob(TIP.etransferCode||'').split('').reverse().join('');return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)?m:''}catch{return ''}};
+/* '' unless the code decodes to a valid PayPal.Me handle */
+const ppHandle=()=>{try{const h=atob(TIP.paypalCode||'').split('').reverse().join('');return /^[A-Za-z0-9]{1,20}$/.test(h)?h:''}catch{return ''}};
 const isDemo=()=>/example\.com$/.test(mail());
 const amtTxt=()=>(Number.isInteger(amt)?amt:amt.toFixed(2).replace('.',','))+'$';
 /* custom amount: rounded to the cent, capped; null when it isn't a usable tip */
 const parseAmt=v=>{const n=Math.round(parseFloat(v)*100)/100;return Number.isFinite(n)&&n>=0.01?Math.min(n,AMT_MAX):null};
 function drawTip(){
-  const pp=$('payPP');pp.disabled=!TIP.paypal;pp.textContent=TIP.paypal?`PayPal ${amtTxt()}`:'PayPal · soon';
+  const pp=$('payPP');pp.disabled=!ppHandle();pp.textContent=ppHandle()?`PayPal ${amtTxt()}`:'PayPal · soon';
   $('etAmt').textContent=amtTxt();$('etMail').textContent=revealed?mail():'••••••@••••••';
   $('wsLine').hidden=!TIP.wealthsimple;$('wsHandle').textContent=TIP.wealthsimple;
   const et=$('payET');et.disabled=!mail();
@@ -690,12 +696,12 @@ function drawTip(){
   if(!copyT) $('cpMail').textContent=revealed?'Copy':'Show';
   document.querySelectorAll('#amts .chip').forEach(c=>{const on=!custom&&+c.dataset.a===chip;c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))});
   /* "not connected yet" only when no way to tip actually works */
-  document.querySelector('.proto').hidden=!!(TIP.paypal||(mail()&&!isDemo()));
+  document.querySelector('.proto').hidden=!!(ppHandle()||(mail()&&!isDemo()));
 }
 $('amts').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;chip=amt=+b.dataset.a;custom=false;$('amtC').value='';drawTip()});
 /* an unusable custom amount (empty, 0, negative) falls back to the chip chosen before */
 $('amtC').addEventListener('input',()=>{const v=parseAmt($('amtC').value);custom=v!=null;amt=v??chip;drawTip()});
-$('payPP').onclick=()=>{if(TIP.paypal) window.open(TIP.paypal.replace(/\/+$/,'')+'/'+amt.toFixed(2).replace(/\.00$/,'')+'CAD','_blank','noopener')};
+$('payPP').onclick=()=>{const h=ppHandle();if(h) window.open(`https://paypal.me/${h}/${amt.toFixed(2).replace(/\.00$/,'')}CAD`,'_blank','noopener')};
 $('payET').onclick=()=>{if($('payET').disabled)return;$('etp').hidden=!$('etp').hidden;drawTip()};
 function selectMail(){const r=document.createRange();r.selectNodeContents($('etMail'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
 $('cpMail').onclick=async()=>{
