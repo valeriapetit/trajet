@@ -44,6 +44,12 @@ input,select,button{font:inherit;color:inherit}
 input[type=text],input[type=datetime-local],select{width:100%;min-height:44px;border:0;background:transparent;font-size:16px;outline:none}
 input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .sep{height:1px;background:var(--line);margin:0 6px 0 32px}
+/* KAN-30: one optional stop on the way */
+.dot.st{border-color:#ff9f0a;border-radius:3px;transform:rotate(45deg) scale(.85)}
+.stay{display:flex;gap:6px;flex-wrap:wrap;padding:2px 6px 10px 32px}.stay .chip{min-height:36px;padding:0 10px;font-size:13px}
+.addstop{display:block;margin:6px 0 0 auto;min-height:36px;padding:0 6px;border:0;background:none;color:var(--mute);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.addstop[hidden]{display:none}
+.pit{color:#ffb37a}
 .ib{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center}
 .ib:focus-visible,.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .sugg{list-style:none;margin:0;padding:4px;position:absolute;left:0;right:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px #0004;max-height:50vh;overflow:auto}
@@ -153,6 +159,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 .route>b{position:relative;display:block;min-width:12px}
 .route .rw{height:4px;background:radial-gradient(circle,var(--walk) 1.3px,transparent 1.7px) 0 50%/7px 4px repeat-x}
 .route .rr{height:5px;border-radius:3px;background:#fff;min-width:24px}
+.route .rp{height:12px;border-radius:4px;border:2px solid #ff9f0a;background:rgba(255,159,10,.18);min-width:14px}
 .route .rr i{position:absolute;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#e5e5ea;box-shadow:0 0 0 2.2px var(--c)}
 .route .rr i.e{width:12px;height:12px;margin:-6px;background:#fff;box-shadow:0 0 0 3px var(--c)}
 .route .bus{height:4px;background:rgba(255,255,255,.85)}
@@ -179,6 +186,9 @@ h1{font-weight:700;letter-spacing:-.025em}
 .k-off .rl::before{left:10px;width:4px;background:linear-gradient(#fff,#fff) 0 0/4px 10px no-repeat,linear-gradient(var(--walk) 40%,transparent 40%) 0 12px/4px 8px}
 .k-off.last .rl::before{background:linear-gradient(#fff,#fff) 0 0/4px 10px no-repeat}
 .k-walk .rl::after{display:none}
+.k-stop .rl::before{left:10px;width:4px;background:linear-gradient(var(--walk) 40%,transparent 40%) 0 0/4px 8px}
+.k-stop .rl::after{border-radius:3px;background:#ff9f0a;border:2px solid #fff;width:12px;height:12px;left:5px;top:4px;transform:rotate(45deg)}
+.steps>.k-stop>span:last-child{color:#ffd7b0}
 .k-start .rl::before{top:10px}.k-start .rl::after{display:block;background:var(--acc);border-color:#fff;border-width:2.5px}
 .k-arr .rl::before{bottom:auto;height:8px}.k-arr .rl::after{border-radius:3.5px;background:#fff;border:0;width:13px;height:13px;left:5px}
 @media (prefers-reduced-transparency:reduce){.box,.trip,.ride,.privacy,.fb,.tip,.roadlink,.sugg{background:#16191e;-webkit-backdrop-filter:none;backdrop-filter:none}}
@@ -201,9 +211,13 @@ h1{font-weight:700;letter-spacing:-.025em}
 <div class="box" id="form">
   <div class="row"><span class="dot"></span><input type="text" id="from" placeholder="From — My location" autocomplete="off"><button class="ib" id="loc" title="Use my location" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
   <div class="sep"></div>
+  <div id="stopRow" hidden><div class="row"><span class="dot st"></span><input type="text" id="stop" placeholder="Stop at — station or place" autocomplete="off"><button class="ib" id="noStop" title="Remove the stop" aria-label="Remove the stop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="stay" role="group" aria-label="How long you stop there"><button class="chip on" data-stay="0">Pass through</button><button class="chip" data-stay="15">15 min</button><button class="chip" data-stay="30">30 min</button><button class="chip" data-stay="60">1 h</button></div>
+    <div class="sep"></div></div>
   <div class="row"><span class="dot to"></span><input type="text" id="to" placeholder="To — address or place" autocomplete="off"><button class="ib" id="swap" title="Swap" aria-label="Swap from and to"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></div>
   <ul class="sugg" id="sugg" hidden></ul>
 </div>
+<button class="addstop" id="addStop">＋ Add a stop</button>
 
 <div class="chips" id="saved"></div>
 
@@ -270,7 +284,7 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li><b>Stays on your phone:</b> saved places, your last few searched places, your last destination, settings (walking speed, boarding buffers), your "where to stand" tips. I never see them; clear this site's data to erase them.</li>
     <li><b>Worked out on your phone:</b> walking directions, transfer times, "where to stand" and the rush-hour hint are built from the route you already got. Nothing extra is sent for them.</li>
     <li><b>Your location</b> is read only if you allow it. It's sent as your starting point to the trip planner, and as a "near me" hint to the address services below so nearby results come first.</li>
-    <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points, the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
+    <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points (and your stop, if you add one), the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
@@ -496,6 +510,17 @@ function hide(){$('sugg').hidden=true}
 $('sugg').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
 attach($('from'),p=>{from=p||(($('from').value.trim()==='')?here:null)});
 attach($('to'),p=>{to=p});
+/* KAN-30: one optional stop. Not saved: every new visit starts as a normal trip. */
+let stop=null,stay=0;
+attach($('stop'),p=>{stop=p});
+function showStop(on){
+  $('stopRow').hidden=!on;$('addStop').hidden=on;
+  if(!on){stop=null;stay=0;$('stop').value='';drawStay()}
+}
+function drawStay(){document.querySelectorAll('.stay .chip').forEach(c=>c.classList.toggle('on',+c.dataset.stay===stay))}
+$('addStop').onclick=()=>{showStop(true);$('stop').focus()};
+$('noStop').onclick=()=>{showStop(false);hide();if(last&&to)run()};
+document.querySelector('.stay').addEventListener('click',e=>{const b=e.target.closest('button[data-stay]');if(!b)return;stay=+b.dataset.stay;drawStay();if(last&&stop&&to)run()});
 
 $('swap').onclick=()=>{
   const a=from,b=to;from=b;to=a;
@@ -560,6 +585,9 @@ async function run(){
   if(!from&&$('from').value.trim()===''&&here) from=here;
   if(!from){msg($('from').value.trim()?'Pick your start from the suggestions.':'Need a start point — tap the target or type an address.',true);return}
   if(!to){msg('Pick a destination from the suggestions.',true);return}
+  const withStop=!$('stopRow').hidden&&$('stop').value.trim()!=='';
+  if(withStop&&!stop){msg('Pick your stop from the suggestions, or tap ✕ to remove it.',true);return}
+  if(withStop) return runStop();
   const p=new URLSearchParams({fromPlace:`${from.lat},${from.lon}`,toPlace:`${to.lat},${to.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)});
   const m=$('mode').value;
   if(m!=='now'&&$('time').value){p.set('time',new Date($('time').value).toISOString());if(m==='arr')p.set('arriveBy','true')}
@@ -573,6 +601,65 @@ async function run(){
 }
 $('goBtn').onclick=run;
 
+/* KAN-30: a trip with a stop = two trips joined: From → stop, then stop → To once your stay is over.
+   Works the same for a station you want to go through (stay 0) and for an errand (15, 30 or 60 min). */
+const iso=t=>new Date(t).toISOString();
+function shiftIt(it,ms){
+  const sh=o=>{const c={...o};for(const k of ['startTime','endTime','scheduledStartTime','scheduledEndTime'])if(c[k])c[k]=iso(+new Date(c[k])+ms);return c};
+  return {...sh(it),legs:(it.legs||[]).map(sh)};
+}
+function joinStop(a,b){
+  const S=stop.name,end=+new Date(a.endTime);
+  const al=(a.legs||[]).map(l=>({...l})),bl=(b.legs||[]).map(l=>({...l}));
+  if(al.length) al[al.length-1].to={...al[al.length-1].to,name:S};
+  if(bl.length) bl[0].from={...bl[0].from,name:S};
+  const pit={mode:'PITSTOP',stay,startTime:iso(end),endTime:iso(end+stay*60000),duration:stay*60,from:{name:S,lat:stop.lat,lon:stop.lon},to:{name:S,lat:stop.lat,lon:stop.lon}};
+  const hasT=it=>(it.legs||[]).some(isT);
+  return {legs:[...al,pit,...bl],startTime:a.startTime,endTime:b.endTime,duration:(+new Date(b.endTime)-+new Date(a.startTime))/1000,
+    transfers:(a.transfers||0)+(b.transfers||0)+(!stay&&hasT(a)&&hasT(b)?1:0),_stop:true};
+}
+async function runStop(){
+  const q=(a,b,t,arr)=>{const p=new URLSearchParams({fromPlace:`${a.lat},${a.lon}`,toPlace:`${b.lat},${b.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)});
+    if(t)p.set('time',iso(t));if(arr)p.set('arriveBy','true');return p.toString()};
+  const m=$('mode').value,t=m!=='now'&&$('time').value?new Date($('time').value):null,arrive=m==='arr'&&t;
+  const gap=stay*60000,trips=d=>(d.itineraries||[]).map(prep).filter(i=>i.first),walk=d=>(d.direct||[])[0];
+  $('goBtn').disabled=true;msg('Checking live buses and metros, with your stop…');$('out').innerHTML='';
+  try{
+    const joined=[];
+    if(!arrive){
+      const A=await plan(q(from,stop,t,false));
+      const as=[...(A.itineraries||[]),...(walk(A)?[walk(A)]:[])];
+      if(!as.length) throw new Error('none');
+      const first=Math.min(...as.map(a=>+new Date(a.endTime)));
+      const B=await plan(q(stop,to,new Date(first+gap),false)),bs=trips(B),bw=walk(B);
+      for(const a of as){
+        const ready=+new Date(a.endTime)+gap;
+        let b=bs.filter(x=>+x.leaveBy>=ready).sort((x,y)=>new Date(x.endTime)-new Date(y.endTime))[0];
+        const w=bw&&shiftIt(bw,ready-+new Date(bw.startTime));
+        if(w&&(!b||+new Date(w.endTime)<=+new Date(b.endTime))) b=w;
+        if(b) joined.push(joinStop(a,b));
+      }
+    }else{
+      const B=await plan(q(stop,to,t,true));
+      const bw=walk(B),bs=[...trips(B),...(bw?[prep(shiftIt(bw,+t-+new Date(bw.endTime)))]:[])];
+      if(!bs.length) throw new Error('none');
+      const latest=Math.max(...bs.map(b=>+b.leaveBy));
+      const A=await plan(q(from,stop,new Date(latest-gap),true)),as=A.itineraries||[],aw=walk(A);
+      for(const b of bs){
+        const by=+b.leaveBy-gap;
+        let a=as.filter(x=>+new Date(x.endTime)<=by).sort((x,y)=>new Date(y.startTime)-new Date(x.startTime))[0];
+        const w=aw&&shiftIt(aw,by-+new Date(aw.endTime));
+        if(w&&(!a||+new Date(w.startTime)>=+new Date(a.startTime))) a=w;
+        if(a) joined.push(joinStop(a,b));
+      }
+    }
+    if(!joined.length) throw new Error('none');
+    last={itineraries:joined,direct:[]};lastAt=Date.now();render(last);
+  }catch(e){
+    msg(e instanceof TypeError?'Could not reach the routing service (offline, or the page must be opened over https).':e?.message==='none'?'No route found with that stop. Try another time or stop.':'Routing failed — try again in a moment.',true);
+  }finally{$('goBtn').disabled=false}
+}
+
 function bullet(l){
   const metro=l.mode==='SUBWAY'||l.mode==='METRO';
   const bg=lineColor(l);
@@ -585,6 +672,7 @@ const lineColor=l=>/^[0-9a-f]{6}$/i.test(l.routeColor||'')?'#'+l.routeColor:'rgb
 function routeLine(legs){
   return `<div class="route" aria-hidden="true">${legs.map(l=>{
     const fl=Math.max(l.duration||1,60);
+    if(l.mode==='PITSTOP') return l.stay?`<b class="rp" style="flex:${fl}"></b>`:'';
     if(!isT(l)) return (l.duration||0)<60?'':`<b class="rw" style="flex:${fl}"></b>`;
     let n=(l.intermediateStops||[]).length;const k=Math.min(n,isBus(l)?3:6);
     const dots=['<i class="e" style="left:0"></i>'];
@@ -595,7 +683,7 @@ function routeLine(legs){
 }
 const isBus=l=>['BUS','COACH','TROLLEYBUS'].includes(l.mode)||l.routeType===3;
 const BUF=l=>isBus(l)?set.bus:set.rail; /* minutes to reach the stop/platform, user-adjustable */
-const isT=l=>!['WALK','BIKE','CAR','RENTAL'].includes(l.mode);
+const isT=l=>!['WALK','BIKE','CAR','RENTAL','PITSTOP'].includes(l.mode);
 const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 function prep(it){
   const legs=it.legs||[];const fi=legs.findIndex(isT);
@@ -658,7 +746,7 @@ function render(d){
   /* "just walk it", for fun: unless walking is genuinely the best option (then its own card says so) */
   const firstOk=its.find(i=>!i.missed);
   let joke='';
-  if(!firstOk?._walk){its=its.filter(i=>!i._walk);const w=direct?{s:direct.duration,est:false}:walkEstimate();if(w)joke=walkJoke(w.s,w.est)}
+  if(its.some(i=>i._stop)){}else if(!firstOk?._walk){its=its.filter(i=>!i._walk);const w=direct?{s:direct.duration,est:false}:walkEstimate();if(w)joke=walkJoke(w.s,w.est)}
   if(!its.length){msg('No route found. Try another time or address.',true);return}
   its=dedupe(its);
   const ok=its.filter(i=>!i.missed).length;
@@ -667,7 +755,7 @@ function render(d){
   $('out').innerHTML=joke+its.map((it,i)=>{
     const legs=it.legs||[];
     const best=i===0&&!it.missed;
-    const chips=legs.map(l=>l.mode==='WALK'?(l.duration>=90?`<span class="w">🚶${Math.round(l.duration/60)}</span>`:''):bullet(l)).filter(Boolean).join('<span class="w">›</span>');
+    const chips=legs.map(l=>l.mode==='PITSTOP'?`<span class="w pit">${l.stay?'🛍 '+stayTxt(l.stay):'📍 via'}</span>`:l.mode==='WALK'?(l.duration>=90?`<span class="w">🚶${Math.round(l.duration/60)}</span>`:''):bullet(l)).filter(Boolean).join('<span class="w">›</span>');
     const inMin=Math.round((it.leaveBy-Date.now())/60000);
     const when=it.missed?'Too late to catch':inMin<=0?'<b class="now">Leave now</b>':`Leave by <b>${hm(it.leaveBy)}</b> · in ${inMin} min`;
     const f=it.first;
@@ -698,7 +786,9 @@ function walkJoke(sec,est){
   return `<p class="walkjoke">🚶 Or just walk it: <b>${t}</b>. ${quip}</p>`;
 }
 setInterval(()=>{if(last&&!document.hidden&&!document.activeElement?.closest?.('#out select'))reRender()},30000);
+const stayTxt=n=>n>=60?`${n/60} h`:`${n} min`;
 function step(l,legs=[],j=0,start=false){
+  if(l.mode==='PITSTOP') return `<li class="k-stop"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${l.stay?`🛍 <b>Stop at ${esc(l.to.name)}</b> · ${stayTxt(l.stay)}<br><small>Head off again at ${hm(l.endTime)}</small>`:`📍 <b>Pass through ${esc(l.to.name)}</b>`}</span></li>`;
   if(l.mode==='WALK'){
     const prev=legs[j-1],next=legs[j+1],xfer=prev&&next&&isT(prev)&&isT(next);
     const dest=l.to?.name==='END'?to.name:l.to?.name;
@@ -720,20 +810,21 @@ function step(l,legs=[],j=0,start=false){
 /* An estimate from the (live, where available) timetable: the leg whose time window you're in. */
 let shownIts=[],ride=store.get('ride',null),rideAsk=null;
 function legText(l,legs,j){
+  if(l.mode==='PITSTOP') return l.stay?`Your stop at <b>${esc(l.to?.name)}</b> · ${stayTxt(l.stay)}`:`Pass through <b>${esc(l.to?.name)}</b>`;
   if(l.mode==='WALK'){const n=legs[j+1],dest=l.to?.name==='END'?ride.to:l.to?.name;
     return n&&legs[j-1]&&isT(legs[j-1])&&isT(n)?`Transfer to ${bullet(n)} at <b>${esc(n.from?.name||dest)}</b>`:`Walk to <b>${esc(dest)}</b>`}
   return `Ride ${bullet(l)} ${l.headsign?'→ '+esc(l.headsign):''} · get off at <b>${esc(l.to?.name)}</b>`;
 }
 function startRide(it){
   ride={to:to?.name||'your destination',leaveBy:+it.leaveBy,end:+new Date(it.endTime),
-    legs:(it.legs||[]).map(l=>({mode:l.mode,startTime:l.startTime,endTime:l.endTime,headsign:l.headsign,routeShortName:l.routeShortName,displayName:l.displayName,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,duration:l.duration,from:{name:l.from?.name},to:{name:l.to?.name}}))};
+    legs:(it.legs||[]).map(l=>({mode:l.mode,stay:l.stay,startTime:l.startTime,endTime:l.endTime,headsign:l.headsign,routeShortName:l.routeShortName,displayName:l.displayName,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,duration:l.duration,from:{name:l.from?.name},to:{name:l.to?.name}}))};
   rideAsk=null;store.set('ride',ride);drawRide();$('ride').scrollIntoView({block:'nearest'});
 }
 function endRide(){ride=null;rideAsk=null;store.set('ride',null);drawRide()}
 /* KAN-20: start over: clear the trip, back to "from my location, leave now". Settings and saved places stay. */
 function resetTrip(){
   to=null;from=null;last=null;shownIts=[];
-  $('to').value='';$('from').value='';hide();
+  $('to').value='';$('from').value='';showStop(false);hide();
   $('mode').value='now';$('time').hidden=true;
   store.set('lastTo',null);endRide();
   $('out').innerHTML='';msg(here?'Where to? Type a destination.':'Tap the target to use your location, then type where you\'re going.');
@@ -760,7 +851,7 @@ function drawRide(){
   let cur=legs.findIndex(l=>now<+new Date(l.endTime));
   const before=now<+new Date(legs[0]?.startTime||ride.end),done=now>=ride.end;
   if(done) cur=legs.length;
-  const strip=legs.map((l,j)=>`<b class="${j<cur?'done':j===cur?'on':''}" style="flex:${l.duration||1};background:${l.mode==='WALK'?'var(--walk)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')};color:${l.mode==='WALK'?'var(--mute)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')}"></b>`).join('');
+  const strip=legs.map((l,j)=>`<b class="${j<cur?'done':j===cur?'on':''}" style="flex:${l.duration||1};background:${l.mode==='PITSTOP'?'#ff9f0a':l.mode==='WALK'?'var(--walk)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')};color:${l.mode==='WALK'?'var(--mute)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')}"></b>`).join('');
   const pos=Math.min(100,Math.max(0,(now-t0)/span*100));
   let nowTxt,nextTxt='';
   if(done) nowTxt=`You should be at <b>${esc(ride.to)}</b> by now.`;
@@ -896,8 +987,8 @@ const POS={front:'Front of the train',fmid:'Front half',mid:'Middle',bmid:'Back 
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const isRailish=l=>isT(l)&&!isBus(l);
 function standKey(l,legs,j){
-  let k=j+1;while(legs[k]&&!isT(legs[k]))k++;
-  const nxt=legs[k];
+  let k=j+1;while(legs[k]&&!isT(legs[k])&&!(legs[k].mode==='PITSTOP'&&legs[k].stay))k++;
+  const nxt=legs[k]?.mode==='PITSTOP'?null:legs[k];   /* KAN-30: an errand stop means you leave the station */
   const goal=nxt?`transfer ${norm(nxt.routeShortName||nxt.displayName||nxt.mode)}`:'exit';
   return {key:[norm(l.to?.name),norm(l.routeShortName||l.displayName),norm(l.headsign),goal].join('|'),goal,nxt};
 }
@@ -1028,7 +1119,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.19';
+const APP_VERSION='alpha 0.20';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
