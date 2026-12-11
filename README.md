@@ -50,7 +50,7 @@ Action copies it to Jira (setup notes at the top of [`.github/workflows/jira-syn
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.6") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.7") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```

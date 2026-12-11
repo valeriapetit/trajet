@@ -6,6 +6,16 @@
 <meta name="claude:search" content="Trajet, a free open-source Montreal transit trip planner">
 <meta name="description" content="Trajet (alpha): the quickest way by bus and metro in Montreal, from where you are. Free, ad-free, private.">
 <meta name="theme-color" content="#07090c">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Trajet">
+<meta property="og:title" content="Trajet">
+<meta property="og:description" content="The quickest way by bus and metro in Montreal. Free, ad-free, private.">
+<meta property="og:image" content="icons/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Trajet</title>
@@ -826,7 +836,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.6';
+const APP_VERSION='alpha 0.7';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

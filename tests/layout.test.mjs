@@ -11,8 +11,9 @@ let server, base, browser;
 before(async () => {
   server = http.createServer(async (req, res) => {
     const f = new URL(req.url, 'http://x').pathname.replace(/^\/$/, '/index.html').slice(1);
-    if (!/^[a-z]+\.html$/.test(f)) return res.writeHead(404).end();
-    try { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile(ROOT + f)); }
+    const types = { html: 'text/html; charset=utf-8', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
+    if (!/^(icons\/)?[a-z0-9-]+\.(html|png|svg|webmanifest)$/.test(f)) return res.writeHead(404).end();
+    try { res.writeHead(200, { 'content-type': types[f.split('.').pop()] }).end(await readFile(ROOT + f)); }
     catch { res.writeHead(404).end(); }
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -85,4 +86,17 @@ test('privacy names every outside service the app can talk to', async () => {
   assert.match(t, /PayPal shows me your name, email address and the amount\./);
   assert.match(t, /no PayPal or Interac code runs in Trajet until you tap one\./);
   await ctx.close();
+});
+
+test('app icon, home-screen icon, manifest and link preview are all served', async () => {
+  for (const page of ['', 'roadmap.html']) {
+    const html = await (await fetch(base + page)).text();
+    const refs = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"|property="og:image" content="([^"]+)"/g)].map(m => m[1] || m[2]);
+    assert.ok(refs.length >= 4, `${page || 'index'} links its icons`);
+    for (const r of refs) assert.equal((await fetch(base + r)).status, 200, r);
+  }
+  const man = await (await fetch(base + 'manifest.webmanifest')).json();
+  assert.equal(man.name, 'Trajet');
+  for (const i of man.icons) assert.equal((await fetch(base + i.src)).status, 200, i.src);
+  assert.ok(man.icons.some(i => i.purpose === 'maskable'));
 });
