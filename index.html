@@ -94,7 +94,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .steps .t{font:700 14px -apple-system,'SF Pro Display',system-ui,sans-serif;white-space:nowrap}.steps small{color:var(--mute)}
 .saved{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
 .cpb{font:700 10px -apple-system,'SF Pro Display',system-ui,sans-serif;background:#da291c;color:#fff;border-radius:4px;padding:2px 4px;margin-right:6px;vertical-align:2px}
-.cpb.aq{background:#095797}.cpb.ph{background:#7a7f87}
+.cpb.aq{background:#095797}.cpb.ph{background:#7a7f87}.cpb.st{background:#1d6fd8}.cpb.rc{background:rgba(255,255,255,.16)}
 .pnote{display:block;text-align:center;margin:10px 0 0;font-size:13px;color:var(--mute);text-decoration:none;min-height:32px}.pnote svg{color:#30a46c;vertical-align:-2px;margin-right:5px}.pnote u{color:var(--ink)}
 .privacy{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.privacy h2{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 6px}.privacy p{margin:0 0 8px}.privacy ul{margin:0;padding-left:18px}.privacy li{margin:6px 0}.privacy h3{font:800 15px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:14px 0 4px}.privacy a{color:inherit}
 .walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.walk span{font-size:14px;color:var(--mute);margin-right:2px}.walk .chip{min-height:40px}
@@ -138,7 +138,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 .chip.on{background:#f5f5f7;color:#0b0d10;border-color:#f5f5f7;font-weight:600}
 .when select,.when input{border-radius:999px;background:rgba(255,255,255,.1);padding:0 14px}
 .btn{background:#f5f5f7;color:#0b0d10;border-radius:999px;font-weight:600;letter-spacing:-.01em;transition:transform .1s ease-out}.btn:active{transform:scale(.97)}
-.sugg{background:rgba(28,30,36,.88);border-radius:20px;box-shadow:var(--rim),0 20px 40px rgba(0,0,0,.5)}
+.sugg{background:#181a1f;border-radius:20px;box-shadow:var(--rim),0 20px 40px rgba(0,0,0,.5)}
 .trip{border-radius:24px;padding:14px 16px;transition:transform .12s ease-out}.trip:active{transform:scale(.985)}
 .trip.best{border-color:rgba(255,255,255,.32);box-shadow:var(--rim),0 0 0 .5px rgba(255,255,255,.3);background:rgba(44,46,54,.66)}
 .dur{font-weight:700;letter-spacing:-.03em}.lb .now{color:#30d158}.live{background:#30d158}
@@ -267,11 +267,11 @@ h1{font-weight:700;letter-spacing:-.025em}
   <summary><h2>Your privacy</h2></summary>
   <p>I don't collect your data: no accounts, no ads, no tracking, no analytics, and nothing passes through a server of mine. Here's exactly what goes where.</p>
   <ul>
-    <li><b>Stays on your phone:</b> saved places, your last destination, settings (walking speed, boarding buffers), your "where to stand" tips and, if you add one, your Canada Post key. I never see them; clear this site's data to erase them.</li>
+    <li><b>Stays on your phone:</b> saved places, your last few searched places, your last destination, settings (walking speed, boarding buffers), your "where to stand" tips and, if you add one, your Canada Post key. I never see them; clear this site's data to erase them.</li>
     <li><b>Worked out on your phone:</b> walking directions, transfer times, "where to stand" and the rush-hour hint are built from the route you already got. Nothing extra is sent for them.</li>
     <li><b>Your location</b> is read only if you allow it. It's sent as your starting point to the trip planner, and as a "near me" hint to the address services below so nearby results come first.</li>
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points, the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
-    <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and, as a backup, <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
+    <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
     <li><b>Canada Post</b>, only if you add your own key: what you type, your "near me" hint and your key.</li>
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
@@ -291,7 +291,7 @@ h1{font-weight:700;letter-spacing:-.025em}
   <ul>
     <li><b>Trip planning &amp; live vehicles:</b> <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a>, powered by the open-source <a href="https://github.com/motis-project/motis" target="_blank" rel="noopener">MOTIS</a> router. <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transit data sources</a> (open GTFS and GTFS-Realtime feeds published by transit agencies).</li>
     <li><b>Addresses:</b> <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Référentiel québécois des adresses</a> / Adresses Québec — © Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>.</li>
-    <li><b>Backup address search:</b> <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> by komoot (open source, Apache 2.0).</li>
+    <li><b>Place search:</b> <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> by komoot (open source, Apache 2.0).</li>
     <li><b>Map &amp; place data:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, ODbL.</li>
     <li><b>Tips:</b> PayPal and Interac e-Transfer® are trademarks of their owners; Trajet isn't affiliated with them.</li>
     <li><b>Optional:</b> Canada Post AddressComplete™, when you add your own key.</li>
@@ -349,7 +349,20 @@ function attach(inp,setter){
     else if(e.key==='Enter'&&sel>=0){e.preventDefault();pick(sel)}
     else if(e.key==='Escape') hide();
   });
+  inp.addEventListener('focus',()=>{if(inp.value.trim().length<3) showRecent(inp,setter)});
   inp.addEventListener('blur',()=>setTimeout(hide,180));
+}
+/* KAN-10: places you picked before come back first, no typing needed. */
+let recent=store.get('recent',[]);
+function remember(p){
+  if(p==null||p.lat==null||p===here) return;
+  const k=plain(p.name);
+  recent=[{name:p.name,sub:p.sub||'',lat:p.lat,lon:p.lon},...recent.filter(r=>plain(r.name)!==k)].slice(0,6);
+  store.set('recent',recent);
+}
+function showRecent(inp,setter){
+  if(!recent.length) return;
+  list=recent.map(r=>({...r,recent:true}));active={inp,setter,q:''};sel=-1;paint();
 }
 const CP='https://ws1.postescanada-canadapost.ca/AddressComplete/Interactive';
 let cpKey=store.get('cpKey','');
@@ -374,6 +387,33 @@ async function cpResolve(id){
   if(!g?.length) throw new Error('Found the address but could not place it on the map.');
   return {lat:g[0].lat,lon:g[0].lon,name:a.Line1||a.Label,sub:[a.City,a.PostalCode].filter(Boolean).join(' ')};
 }
+/* KAN-10 helpers: plain-letter matching, Montreal spellings, distance and de-duplication. */
+const plain=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function tidy(q){
+  let t=q.trim().replace(/\s+/g,' ');
+  const pc=t.match(/^([a-z]\d[a-z])\s*(\d[a-z]\d)$/i);   /* H2X1Y4 → H2X 1Y4 */
+  if(pc) return (pc[1]+' '+pc[2]).toUpperCase();
+  return t.replace(/\b(st|ste)[-.\s]+(?=[A-ZÀ-Ýa-zà-ý]{3})/gi,(m,w)=>w.toLowerCase()==='ste'?'Sainte-':'Saint-')
+          .replace(/\bboul\.?(?=\s)/gi,'Boulevard').replace(/\bav\.?(?=\s)/gi,'Avenue');
+}
+const isPostal=q=>/^[a-z]\d[a-z] ?\d[a-z]\d$/i.test(q.trim());
+function km(a,b){const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;
+  const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const FAR_KM=80;   /* greater Montreal, Laval, the South and North Shores */
+function rank(q,A,O,P){
+  const b=here||MTL, nq=plain(q), num=/^\d/.test(nq);
+  const near=x=>x.lat==null||km(b,x)<=FAR_KM;
+  O=O.filter(near);P=P.filter(near);
+  const stations=O.filter(m=>m.type==='STOP'&&!num&&plain(m.name).includes(nq.split(' ')[0]));
+  const others=O.filter(m=>!stations.includes(m)&&(!A.length||m.type!=='ADDRESS'));
+  const seen=[];
+  const dup=x=>seen.some(y=>plain(y.name)===plain(x.name)&&(x.lat==null||y.lat==null?(!x.sub||!y.sub||plain(y.sub).includes(plain(x.sub).split(' ')[0])||plain(x.sub).includes(plain(y.sub).split(' ')[0])):km(x,y)<0.3));
+  const out=[];
+  const add=x=>{if(x&&x.name&&!dup(x)){seen.push(x);out.push(x)}};
+  const order=num?[A,P,others,stations]:[stations,A,others,P];
+  order.forEach(g=>g.forEach(add));
+  return out.slice(0,9);
+}
 async function osmFind(q){
   const b=here||MTL;
   const r=await fetch(`${API}/v1/geocode?text=${encodeURIComponent(q)}&placeBias=${b.lat},${b.lon}&language=fr`);
@@ -382,7 +422,7 @@ async function osmFind(q){
   return (d||[]).map(m=>{
     const street=[m.houseNumber,m.street].filter(Boolean).join(' ');
     const areas=[...new Set((m.areas||[]).map(a=>a.name))].slice(0,2).join(', ');
-    return {lat:m.lat,lon:m.lon,type:m.type,name:m.name||street,sub:[m.type==='STOP'?'Stop':street!==m.name?street:'',areas].filter(Boolean).join(' · ')};
+    return {lat:m.lat,lon:m.lon,type:m.type,name:m.name||street,sub:[m.type==='STOP'?'Station / stop':street!==m.name?street:'',areas].filter(Boolean).join(' · ')};
   });
 }
 const AQ='https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/Adresse_Geocodage/GeocodeServer';
@@ -410,27 +450,30 @@ async function photonFind(q){
 }
 let qid=0;
 async function geocode(q,inp,setter,lastId){
-  const my=++qid;
-  /* addresses: Canada Post (if key) → Adresses Québec → Photon. Stations & places: Transitous. */
+  const my=++qid; const raw=q; q=tidy(q);
+  /* KAN-10: all sources at once. Addresses: Canada Post (if key) or Adresses Québec. Places and
+     stations: Transitous and Photon. Then one merged list: no duplicates, nothing far from Montreal,
+     metro and REM stations first when you type a name, addresses first when you type a number. */
   const addr=async()=>{
     if(cpKey){try{const r=await cpFind(q,lastId);if(r.length)return r}catch(e){msg(e.message+' — using Adresses Québec.',true)}}
     if(lastId) return [];
-    try{const r=await aqFind(q);if(r.length)return r}catch{}
-    try{return (await photonFind(q))}catch{return []}
+    return aqFind(q);
   };
-  const [ad,osm]=await Promise.allSettled([addr(),lastId?Promise.resolve([]):osmFind(q)]);
+  const none=Promise.resolve([]);
+  const [ad,osm,ph]=await Promise.allSettled([addr(),lastId?none:osmFind(q),lastId?none:photonFind(q)]);
   if(my!==qid) return;
-  const A=ad.status==='fulfilled'?ad.value:[];
-  let P=osm.status==='fulfilled'?osm.value:[];
-  if(A.length) P=P.filter(m=>m.type!=='ADDRESS').slice(0,3);
-  list=[...A,...P].slice(0,9);
-  if(!list.length&&osm.status==='rejected') msg('Address search unavailable right now.',true);
+  const ok=r=>r.status==='fulfilled'?r.value:[];
+  let A=ok(ad);
+  if(isPostal(q)) A=A.slice(0,6);
+  list=lastId?A:rank(q,A,ok(osm),ok(ph));
+  if(!list.length&&[ad,osm,ph].every(r=>r.status==='rejected')) msg('Address search unavailable right now.',true);
+  q=raw;
   active={inp,setter,q};sel=-1;paint();
 }
 function paint(){
   const u=$('sugg');
   if(!list.length){u.innerHTML='<li><small>No match</small></li>';u.hidden=false;return}
-  u.innerHTML=list.map((p,i)=>`<li data-i="${i}" class="${i===sel?'on':''}">${p.cp?'<span class="cpb">CP</span>':p.aq?'<span class="cpb aq">QC</span>':p.ph?'<span class="cpb ph">OSM</span>':''}${esc(p.name)}<small>${esc(p.sub)}</small></li>`).join('');
+  u.innerHTML=list.map((p,i)=>`<li data-i="${i}" class="${i===sel?'on':''}">${p.recent?'<span class="cpb rc">🕘</span>':p.type==='STOP'?'<span class="cpb st">🚇</span>':p.cp?'<span class="cpb">CP</span>':p.aq?'<span class="cpb aq">QC</span>':p.ph?'<span class="cpb ph">OSM</span>':''}${esc(p.name)}<small>${esc(p.sub)}</small></li>`).join('');
   const r=active.inp.getBoundingClientRect(),f=$('form').getBoundingClientRect();
   u.style.top=(r.bottom-f.top+4)+'px';u.hidden=false;
 }
@@ -438,7 +481,8 @@ async function pick(i){
   let p=list[i];if(!p)return;
   if(p.cp&&p.next==='Find'){geocode(active.q,active.inp,active.setter,p.id);return}
   if(p.cp||p.aq){hide();active.inp.value=p.name;msg('Locating address…');try{p=p.cp?await cpResolve(p.id):await aqResolve(p);msg('Ready.')}catch(e){msg(e.message||'Could not locate that address.',true);return}}
-  active.inp.value=p.name;active.setter(p);hide();if(active.inp===$('to'))store.set('lastTo',p);
+  if(p.recent){p={...p};delete p.recent}
+  active.inp.value=p.name;active.setter(p);hide();remember(p);if(active.inp===$('to'))store.set('lastTo',p);
 }
 function hide(){$('sugg').hidden=true}
 $('sugg').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
@@ -928,7 +972,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.13';
+const APP_VERSION='alpha 0.14';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

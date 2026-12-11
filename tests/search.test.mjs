@@ -1,0 +1,111 @@
+// KAN-10: better address search (merged sources, stations, nearby only, recents, spellings).  Run:  npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+let server, base, browser;
+before(async () => {
+  server = http.createServer(async (req, res) => {
+    const f = new URL(req.url, 'http://x').pathname.replace(/^\/$/, '/index.html').slice(1);
+    if (!/^(icons\/)?[a-z0-9-]+\.(html|png|svg|webmanifest)$/.test(f)) return res.writeHead(404).end();
+    try { res.writeHead(200, { 'content-type': f.endsWith('html') ? 'text/html; charset=utf-8' : 'image/svg+xml' }).end(await readFile(ROOT + f)); }
+    catch { res.writeHead(404).end(); }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+const json = (r, body) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+
+/** Page with fake geocoders. Each fake gets the query text and returns its answer; `seen` logs the queries. */
+async function open({ aq = () => [], osm = () => [], photon = () => [] } = {}) {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const errors = [], seen = { aq: [], osm: [], photon: [] };
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route(u => !u.href.startsWith(base), r => {
+    const u = new URL(r.request().url());
+    if (u.pathname.endsWith('/suggest')) { const q = u.searchParams.get('text'); seen.aq.push(q); const a = aq(q); return a ? json(r, { suggestions: a }) : r.abort(); }
+    if (u.pathname.endsWith('/geocode')) { const q = u.searchParams.get('text'); seen.osm.push(q); return json(r, osm(q)); }
+    if (u.hostname === 'photon.komoot.io') { const q = u.searchParams.get('q'); seen.photon.push(q); return json(r, { features: photon(q) }); }
+    if (u.pathname.endsWith('/findAddressCandidates')) return json(r, { candidates: [{ location: { x: -73.57, y: 45.51 }, attributes: { City: 'Montréal' } }] });
+    return r.abort();
+  });
+  await page.goto(base);
+  return { page, ctx, errors, seen };
+}
+const rows = page => page.locator('#sugg li').allInnerTexts();
+async function type(page, q) { await page.locator('#to').fill(q); await page.locator('#sugg li').first().waitFor(); await page.waitForTimeout(400); }
+const feat = (name, lat, lon, extra = {}) => ({ geometry: { coordinates: [lon, lat] }, properties: { name, city: 'Montréal', ...extra } });
+
+test('stations come first when you type a name, and far-away places are dropped', async () => {
+  const { page, ctx, errors } = await open({
+    aq: () => [{ text: 'Rue Berri, Montréal', magicKey: 'k1' }],
+    osm: () => [
+      { type: 'STOP', name: 'Berri-UQAM', lat: 45.515, lon: -73.561, areas: [{ name: 'Montréal' }] },
+      { type: 'PLACE', name: 'Berri Café', lat: 46.81, lon: -71.21, areas: [{ name: 'Québec' }] },
+    ],
+    photon: () => [feat('Berri Shop', 45.52, -73.56), feat('Berri Lodge', 48.4, -71.06)],
+  });
+  await type(page, 'berri');
+  const r = await rows(page);
+  assert.match(r[0], /🚇\s*Berri-UQAM/);
+  assert.ok(r.some(t => /Rue Berri/.test(t)), 'address kept');
+  assert.ok(r.some(t => /Berri Shop/.test(t)), 'nearby Photon place kept');
+  assert.ok(!r.some(t => /Berri Café|Berri Lodge/.test(t)), `far places dropped: ${r}`);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('addresses come first when you type a house number, without duplicates', async () => {
+  const { page, ctx } = await open({
+    aq: () => [{ text: '1234 Rue Saint-Denis, Montréal', magicKey: 'k1' }],
+    osm: () => [{ type: 'STOP', name: 'Saint-Denis / Rachel', lat: 45.52, lon: -73.57 }],
+    photon: () => [{ geometry: { coordinates: [-73.57, 45.52] }, properties: { housenumber: '1234', street: 'Rue Saint-Denis', city: 'Montréal' } }],
+  });
+  await type(page, '1234 saint-denis');
+  const r = await rows(page);
+  assert.match(r[0], /QC\s*1234 Rue Saint-Denis/);
+  assert.equal(r.filter(t => /1234 Rue Saint-Denis/.test(t)).length, 1, `one copy: ${r}`);
+  await ctx.close();
+});
+
+test('Montreal spellings and postal codes are tidied before searching', async () => {
+  const { page, ctx, seen } = await open({ aq: () => [{ text: 'X, Montréal', magicKey: 'k' }] });
+  await type(page, 'st-laurent');
+  await type(page, 'h2x1y4');
+  await type(page, 'boul pie-ix');
+  assert.ok(seen.aq.includes('Saint-laurent'), seen.aq.join(' | '));
+  assert.ok(seen.aq.includes('H2X 1Y4'), seen.aq.join(' | '));
+  assert.ok(seen.photon.includes('Boulevard pie-ix'), seen.photon.join(' | '));
+  assert.ok(!seen.aq.includes('st-laurent'));
+  await ctx.close();
+});
+
+test('places you picked before show up when you tap the box', async () => {
+  const { page, ctx } = await open({ photon: () => [feat('Marché Jean-Talon', 45.536, -73.615)] });
+  await type(page, 'jean-talon');
+  await page.locator('#sugg li', { hasText: 'Marché Jean-Talon' }).click();
+  await page.locator('#to').fill('');
+  await page.locator('#from').click();
+  await page.locator('#sugg li').first().waitFor();
+  assert.match((await rows(page))[0], /🕘\s*Marché Jean-Talon/);
+  await page.locator('#sugg li').first().dispatchEvent('mousedown');
+  assert.equal(await page.locator('#from').inputValue(), 'Marché Jean-Talon');
+  const stored = await page.evaluate(() => localStorage.getItem('recent') || Object.keys(localStorage).join());
+  assert.match(stored, /Jean-Talon/);
+  await ctx.close();
+});
+
+test('one source down still gives results', async () => {
+  const a = await open({ aq: () => null, photon: () => [feat('Parc La Fontaine', 45.527, -73.569)] });
+  await type(a.page, 'parc la fontaine');
+  assert.ok((await rows(a.page)).some(t => /Parc La Fontaine/.test(t)));
+  await a.ctx.close();
+});
