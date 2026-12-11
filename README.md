@@ -41,9 +41,12 @@ Searches go straight from your phone to the open services listed below. See the 
 It's two static files: `index.html` (the app) and `roadmap.html`. Open it from any https web host (location needs https).
 
 ## Bug reports and feature ideas
-The app's report form opens a pre-filled GitHub issue (bug report or feature idea form).
-The `Copy issues to Jira` GitHub Action then copies each one to the Trajet Jira board:
-see the setup notes at the top of [`.github/workflows/jira-sync.yml`](.github/workflows/jira-sync.yml).
+Reports and "where to stand" tips go to **Jira** once the help desk address is set: put it,
+encoded, in `FEEDBACK.jira` in `index.html` (the comment there shows how). They're then sent as
+a pre-filled email from the person's own mail app to the Trajet Jira Service Management help desk:
+private, no GitHub account needed.
+Until that's set, the form opens a pre-filled GitHub issue, and the `Copy issues to Jira` GitHub
+Action copies it to Jira (setup notes at the top of [`.github/workflows/jira-sync.yml`](.github/workflows/jira-sync.yml)).
 
 ## Tests
 ```

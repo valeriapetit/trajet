@@ -176,7 +176,6 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
   <pre id="fbDevTxt" hidden></pre>
   <button class="btn" id="fbGo">Continue on GitHub</button>
   <p class="small" id="fbNote">Opens a pre-filled report on GitHub in a new tab. Nothing is sent until you press Submit there, and reports on GitHub are public, so leave out personal details.</p>
-  <a class="alt2" id="fbMail" href="#" hidden>No GitHub account? Email it instead</a>
 </details>
 <a class="roadlink" href="roadmap.html"><span><b>Roadmap</b>What's coming next, step by step</span><i aria-hidden="true">›</i></a>
 <details class="privacy fold" id="privacy">
@@ -189,7 +188,7 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points, the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and, as a backup, <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
     <li><b>Canada Post</b>, only if you add your own key: what you type, your "near me" hint and your key.</li>
-    <li><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote, plus device info (browser, screen size, Trajet version) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
+    <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote, plus device info (browser, screen size, Trajet version) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
   </ul>
   <h3 id="privacyTips">Tips</h3>
@@ -655,7 +654,8 @@ $('out').addEventListener('click',e=>{
   if(ns){e.preventDefault();myStand[ns.dataset.nosend].sent='skipped';store.set('stand',myStand);reRender()}
   if(u){e.preventDefault();delete myStand[u.dataset.unstand];store.set('stand',myStand);reRender()}
   if(sh){e.preventDefault();const [st,line,dir,goal]=sh.dataset.share.split('|'),t=myStand[sh.dataset.share];
-    window.open(`https://github.com/${FEEDBACK.repo}/issues/new?${new URLSearchParams({template:'stand_tip.yml',title:`[Stand] ${st} · line ${line} → ${dir}`,station:st,line,direction:dir,goal,position:POS[t?.pos]||''})}`,'_blank','noopener');
+    if(toJira()) openMail(mailUrl(`Trajet [Stand] ${st} · line ${line} → ${dir}`,`Where to stand tip\nStation where I get off: ${st}\nLine: ${line}\nDirection: ${dir}\nFor: ${goal}\nStand: ${POS[t?.pos]||''}\nExit name (optional): `));
+    else window.open(`https://github.com/${FEEDBACK.repo}/issues/new?${new URLSearchParams({template:'stand_tip.yml',title:`[Stand] ${st} · line ${line} → ${dir}`,station:st,line,direction:dir,goal,position:POS[t?.pos]||''})}`,'_blank','noopener');
     if(t){t.sent=true;store.set('stand',myStand);reRender()}}
 });
 /* keep open trips open when re-drawing */
@@ -714,9 +714,12 @@ Object.defineProperty(window,'__trajetTip',{value:{set(o){Object.assign(TIP,o);d
 drawTip();
 
 /* ---------- bug reports & feature ideas ---------- */
-/* Reports open as pre-filled GitHub issues (public); a GitHub Action copies each one to the Trajet Jira board.
-   email: optional fallback, encoded like the tip jar address ('' hides the link). */
-const FEEDBACK={repo:'valeriapetit/trajet',email:''};
+/* WHERE REPORTS GO
+   jira: the email address of the Trajet help desk (Jira Service Management), ENCODED like the tip jar
+         address: btoa('address'.split('').reverse().join('')). Once set, reports and tips go ONLY there,
+         as a pre-filled email from the person's own mail app: private, no GitHub account needed.
+   While jira is '', reports open as pre-filled GitHub issues (public) and a GitHub Action copies them to Jira. */
+const FEEDBACK={repo:'valeriapetit/trajet',jira:''};
 const APP_VERSION='alpha 0.1';
 let fbKind='bug';
 const FB={
@@ -730,9 +733,23 @@ function drawFb(){
   $('fbTitleL').textContent=k.title;$('fbBodyL').textContent=k.body;$('fbBody').placeholder=k.ph;
   $('fbDevTxt').hidden=!$('fbDev').checked;$('fbDevTxt').textContent=devInfo();
   $('fbGo').disabled=!$('fbTitle').value.trim();
-  $('fbMail').hidden=!fbMail();
 }
-const fbMail=()=>{try{const m=atob(FEEDBACK.email||'').split('').reverse().join('');return /^[^@\s]+@[^@\s]+$/.test(m)?m:''}catch{return ''}};
+/* the help desk address, or '' while it isn't set (then GitHub is used) */
+const fbMail=()=>{try{const m=atob(FEEDBACK.jira||'').split('').reverse().join('');return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)?m:''}catch{return ''}};
+const toJira=()=>!!fbMail();
+/* opens the mail app (tests can watch this through window.__trajetMail) */
+const openMail=u=>{(window.__trajetMail||(x=>{location.href=x}))(u)};
+/* a pre-filled email to the help desk; mail apps choke on very long links, so the body is capped */
+const mailUrl=(subject,body)=>`mailto:${fbMail()}?${new URLSearchParams({subject,body:body.length>1800?body.slice(0,1800)+'… (cut, add the rest in your email)':body}).toString().replace(/\+/g,'%20')}`;
+function fbDest(){
+  $('fbGo').textContent=toJira()?'Send report':'Continue on GitHub';
+  $('fbNote').textContent=toJira()
+    ?"Opens your email app with the report filled in, addressed to my private Jira help desk. It isn't public. Your email address comes with it so I can reply."
+    :'Opens a pre-filled report on GitHub in a new tab. Nothing is sent until you press Submit there, and reports on GitHub are public, so leave out personal details.';
+  $('privReports').innerHTML=toJira()
+    ?'<b>Bug reports, ideas and "where to stand" tips</b> go to my private <b>Jira</b> help desk (Atlassian), only as an email you send yourself from your own mail app. It contains what you wrote, your email address, and device info (browser, screen size, Trajet version) only if you tick that box; you see it before sending. Nothing goes to GitHub.'
+    :'<b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they\'re public. They contain what you wrote, plus device info (browser, screen size, Trajet version) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.';
+}
 /* GitHub rejects very long URLs: trim the details until the encoded link fits */
 const URL_MAX=7500;
 function fbUrl(){
@@ -746,9 +763,10 @@ function fbUrl(){
 }
 $('feedback').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){fbKind=b.dataset.k;drawFb()}});
 $('fbTitle').addEventListener('input',drawFb);$('fbDev').addEventListener('change',drawFb);
-$('fbGo').onclick=()=>{if(!$('fbTitle').value.trim())return;window.open(fbUrl(),'_blank','noopener')};
-$('fbMail').onclick=e=>{e.preventDefault();const k=FB[fbKind];location.href=`mailto:${fbMail()}?${new URLSearchParams({subject:'Trajet: '+k.pre+$('fbTitle').value.trim(),body:$('fbBody').value.trim()+($('fbDev').checked?'\n\n'+devInfo():'')}).toString().replace(/\+/g,'%20')}`};
-drawFb();
+$('fbGo').onclick=()=>{if(!$('fbTitle').value.trim())return;const k=FB[fbKind];
+  if(toJira()) openMail(mailUrl('Trajet '+k.pre+$('fbTitle').value.trim().slice(0,120),$('fbBody').value.trim()+($('fbDev').checked?'\n\n--\n'+devInfo():'')));
+  else window.open(fbUrl(),'_blank','noopener')};
+fbDest();drawFb();
 
 /* a link to a folded section opens it */
 function openHash(){const d=location.hash&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView({block:'start'})}}

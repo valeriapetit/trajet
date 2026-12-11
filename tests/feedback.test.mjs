@@ -93,8 +93,45 @@ test('Very long reports are trimmed to fit in a GitHub link', async () => {
   await ctx.close();
 });
 
-test('Email link stays hidden while no email is set', async () => {
+test('while no Jira help desk is set, reports go to GitHub and privacy says so', async () => {
   const { page, ctx } = await open();
-  assert.equal(await page.locator('#fbMail').isHidden(), true);
+  assert.equal(await page.locator('#fbGo').innerText(), 'Continue on GitHub');
+  assert.match(await page.locator('#privReports').textContent(), /GitHub/);
+  await ctx.close();
+});
+
+test('once the Jira help desk is set, reports go only there as a pre-filled email', async () => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const errors = [], opened = [];
+  page.on('pageerror', e => errors.push(e.message));
+  // serve the app with a help desk address filled in (encoded the way the code comment says)
+  const code = Buffer.from('support@trajet-alpha.atlassian.net'.split('').reverse().join('')).toString('base64');
+  await page.route(u => u.href.startsWith(base), async r => {
+    const html = (await readFile(ROOT + 'index.html', 'utf8')).replace("jira:''", `jira:'${code}'`);
+    r.fulfill({ body: html, contentType: 'text/html' });
+  });
+  await page.route(u => !u.href.startsWith(base) && !u.href.startsWith('mailto:'), r => r.abort());
+  await page.exposeFunction('__open', u => opened.push(u));
+  await page.addInitScript(() => { window.open = u => { window.__open(u); return null; }; });
+  await page.goto(base);
+  await page.locator('#feedback > summary').click();
+  assert.equal(await page.locator('#fbGo').innerText(), 'Send report');
+  assert.match(await page.locator('#fbNote').innerText(), /private Jira help desk/);
+  assert.match(await page.locator('#privReports').textContent(), /Nothing goes to GitHub/);
+  assert.equal((await page.content()).includes('support@trajet-alpha'), false, 'address not in the page as plain text');
+  await page.locator('#fbTitle').fill('Map is blank');
+  await page.locator('#fbBody').fill('x'.repeat(3000));
+  const mails = [];
+  await page.exposeFunction('__mail', u => mails.push(u));
+  await page.evaluate(() => { window.__trajetMail = u => window.__mail(u); });
+  await page.locator('#fbGo').click(); await page.waitForTimeout(50);
+  const href = mails[0];
+  assert.deepEqual(opened, [], 'nothing opened on GitHub');
+  assert.ok(href && href.startsWith('mailto:support@trajet-alpha.atlassian.net?'), `mailto link (${String(href).slice(0, 60)})`);
+  const u = new URL(href);
+  assert.equal(u.searchParams.get('subject'), 'Trajet [Bug] Map is blank');
+  assert.ok(u.searchParams.get('body').length < 1900, 'body capped');
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
