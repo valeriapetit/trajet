@@ -223,11 +223,6 @@ h1{font-weight:700;letter-spacing:-.025em}
 <div id="ptr" class="ptr" aria-hidden="true"></div>
 <div id="out"></div>
 
-<details class="set"><summary>Canada Post address search (optional)</summary>
-  <p id="cpState"></p>
-  <div class="krow"><input type="text" id="cpKey" placeholder="AA11-AA11-AA11-AA11" autocomplete="off" spellcheck="false" aria-label="AddressComplete key"><button class="chip" id="cpSave">Save</button></div>
-  <p>Paste an AddressComplete key from canadapost.ca/addresscomplete. It's stored only on this device. In the key's settings, limit it to your site's address and set a daily limit — anyone can see a key used in a web page.</p>
-</details>
 <section class="tip" id="tip">
   <div class="tiph"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="22" r="3.2" fill="#f58025"/><circle cx="24" cy="19" r="3.2" fill="#00a650"/><circle cx="21" cy="27" r="3.2" fill="#ffd200"/></svg>
   <div><h2>Tip jar</h2><p>I code Trajet in my spare time to fix the little things in my life that annoy me, and I share it as a simple service for people who'd rather not rely on big tech. It's free and ad-free, and I plan to keep it that way as long as it runs on open-source tools and costs me nothing but my time. If it got you there on time, chip in for my next metro fare. Happy to help you get home!</p></div></div>
@@ -267,12 +262,11 @@ h1{font-weight:700;letter-spacing:-.025em}
   <summary><h2>Your privacy</h2></summary>
   <p>I don't collect your data: no accounts, no ads, no tracking, no analytics, and nothing passes through a server of mine. Here's exactly what goes where.</p>
   <ul>
-    <li><b>Stays on your phone:</b> saved places, your last few searched places, your last destination, settings (walking speed, boarding buffers), your "where to stand" tips and, if you add one, your Canada Post key. I never see them; clear this site's data to erase them.</li>
+    <li><b>Stays on your phone:</b> saved places, your last few searched places, your last destination, settings (walking speed, boarding buffers), your "where to stand" tips. I never see them; clear this site's data to erase them.</li>
     <li><b>Worked out on your phone:</b> walking directions, transfer times, "where to stand" and the rush-hour hint are built from the route you already got. Nothing extra is sent for them.</li>
     <li><b>Your location</b> is read only if you allow it. It's sent as your starting point to the trip planner, and as a "near me" hint to the address services below so nearby results come first.</li>
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points, the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
-    <li><b>Canada Post</b>, only if you add your own key: what you type, your "near me" hint and your key.</li>
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
   </ul>
@@ -294,7 +288,6 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li><b>Place search:</b> <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> by komoot (open source, Apache 2.0).</li>
     <li><b>Map &amp; place data:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, ODbL.</li>
     <li><b>Tips:</b> PayPal and Interac e-Transfer® are trademarks of their owners; Trajet isn't affiliated with them.</li>
-    <li><b>Optional:</b> Canada Post AddressComplete™, when you add your own key.</li>
   </ul>
   <p>Personal, non-commercial project. Times are estimates — always check the platform.</p>
   </details>
@@ -364,29 +357,8 @@ function showRecent(inp,setter){
   if(!recent.length) return;
   list=recent.map(r=>({...r,recent:true}));active={inp,setter,q:''};sel=-1;paint();
 }
-const CP='https://ws1.postescanada-canadapost.ca/AddressComplete/Interactive';
-let cpKey=store.get('cpKey','');
-async function cpFind(q,lastId){
-  const p=new URLSearchParams({Key:cpKey,SearchTerm:q,Country:'CAN',LanguagePreference:'fr',MaxSuggestions:'7'});
-  if(lastId) p.set('LastId',lastId);
-  if(here) p.set('Origin',`${here.lat},${here.lon}`);
-  const r=await fetch(`${CP}/Find/v2.10/json3.ws?${p}`);const d=await r.json();
-  const it=d.Items||[];
-  if(it[0]&&it[0].Error!==undefined) throw new Error('Canada Post: '+(it[0].Description||'error '+it[0].Error));
-  return it.map(x=>({cp:true,id:x.Id,next:x.Next,name:x.Text,sub:(x.Description||'')+(x.Next==='Find'?' ›':'')}));
-}
-async function cpResolve(id){
-  const r=await fetch(`${CP}/Retrieve/v2.11/json3.ws?${new URLSearchParams({Key:cpKey,Id:id})}`);const d=await r.json();
-  const it=d.Items||[];
-  if(!it.length||it[0].Error!==undefined) throw new Error('Canada Post: '+(it[0]?.Description||'no result'));
-  const a=it.find(x=>x.Language==='FRE')||it[0];
-  const full=[a.Line1,a.City,a.ProvinceCode,a.PostalCode].filter(Boolean).join(', ');
-  const b=here||MTL;
-  let g=await (await fetch(`${API}/v1/geocode?text=${encodeURIComponent(full)}&placeBias=${b.lat},${b.lon}&language=fr`)).json();
-  if(!g?.length) g=await (await fetch(`${API}/v1/geocode?text=${encodeURIComponent([a.Line1,a.City].join(' '))}&placeBias=${b.lat},${b.lon}`)).json();
-  if(!g?.length) throw new Error('Found the address but could not place it on the map.');
-  return {lat:g[0].lat,lon:g[0].lon,name:a.Line1||a.Label,sub:[a.City,a.PostalCode].filter(Boolean).join(' ')};
-}
+/* KAN-10: the Canada Post option is gone; wipe a key an older version may have saved. */
+try{localStorage.removeItem('cpKey')}catch{}
 /* KAN-10 helpers: plain-letter matching, Montreal spellings, distance and de-duplication. */
 const plain=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 function tidy(q){
@@ -399,10 +371,14 @@ function tidy(q){
 const isPostal=q=>/^[a-z]\d[a-z] ?\d[a-z]\d$/i.test(q.trim());
 function km(a,b){const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;
   const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const FAR_KM=80;   /* greater Montreal, Laval, the South and North Shores */
+/* KAN-10: only places that STM, exo, REM and the other ARTM networks reach. A box around the ARTM
+   territory and exo's train lines: Saint-Jérôme, Rigaud/Hudson, Candiac, Mont-Saint-Hilaire, Mascouche. */
+const SERVED={s:45.20,n:45.90,w:-74.40,e:-73.05};
+const served=x=>x.lat>=SERVED.s&&x.lat<=SERVED.n&&x.lon>=SERVED.w&&x.lon<=SERVED.e;
+const OUTSIDE='That place is outside the area served by STM, exo, REM and ARTM, so Trajet can\'t plan a trip there.';
 function rank(q,A,O,P){
-  const b=here||MTL, nq=plain(q), num=/^\d/.test(nq);
-  const near=x=>x.lat==null||km(b,x)<=FAR_KM;
+  const nq=plain(q), num=/^\d/.test(nq);
+  const near=x=>x.lat==null||served(x);
   O=O.filter(near);P=P.filter(near);
   const stations=O.filter(m=>m.type==='STOP'&&!num&&plain(m.name).includes(nq.split(' ')[0]));
   const others=O.filter(m=>!stations.includes(m)&&(!A.length||m.type!=='ADDRESS'));
@@ -429,7 +405,7 @@ const AQ='https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/Adr
 const split=t=>{const i=String(t).indexOf(',');return i<0?{name:t,sub:''}:{name:t.slice(0,i),sub:t.slice(i+1).trim()}};
 async function aqFind(q){
   const b=here||MTL;
-  const p=new URLSearchParams({text:q,maxSuggestions:'6',location:`${b.lon},${b.lat}`,f:'json'});
+  const p=new URLSearchParams({text:q,maxSuggestions:'6',location:`${b.lon},${b.lat}`,searchExtent:`${SERVED.w},${SERVED.s},${SERVED.e},${SERVED.n}`,f:'json'});
   const r=await fetch(`${AQ}/suggest?${p}`);if(!r.ok) throw 0;
   const d=await r.json();if(d.error) throw 0;
   return (d.suggestions||[]).filter(x=>!x.isCollection).map(x=>({aq:true,key:x.magicKey,text:x.text,...split(x.text)}));
@@ -438,34 +414,29 @@ async function aqResolve(it){
   const p=new URLSearchParams({SingleLine:it.text,magicKey:it.key,outSR:'4326',outFields:'City,ZIP',maxLocations:'1',f:'json'});
   const d=await (await fetch(`${AQ}/findAddressCandidates?${p}`)).json();
   const c=d.candidates?.[0];if(!c) throw new Error('Could not place that address on the map.');
+  if(!served({lat:c.location.y,lon:c.location.x})) throw new Error(OUTSIDE);
   return {lat:c.location.y,lon:c.location.x,name:it.name,sub:[c.attributes?.City,c.attributes?.ZIP].filter(Boolean).join(' ')||it.sub};
 }
 async function photonFind(q){
   const b=here||MTL;
-  const p=new URLSearchParams({q,lat:b.lat,lon:b.lon,limit:'6',lang:'fr'});
+  const p=new URLSearchParams({q,lat:b.lat,lon:b.lon,limit:'8',lang:'fr',bbox:`${SERVED.w},${SERVED.s},${SERVED.e},${SERVED.n}`});
   const r=await fetch(`https://photon.komoot.io/api/?${p}`);if(!r.ok) throw 0;
   const d=await r.json();
   return (d.features||[]).map(f=>{const o=f.properties||{};const street=[o.housenumber,o.street].filter(Boolean).join(' ');
     return {ph:true,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],name:o.name||street,sub:[o.name&&street?street:'',o.city||o.county,o.postcode].filter(Boolean).join(' · ')}});
 }
 let qid=0;
-async function geocode(q,inp,setter,lastId){
+async function geocode(q,inp,setter){
   const my=++qid; const raw=q; q=tidy(q);
-  /* KAN-10: all sources at once. Addresses: Canada Post (if key) or Adresses Québec. Places and
-     stations: Transitous and Photon. Then one merged list: no duplicates, nothing far from Montreal,
-     metro and REM stations first when you type a name, addresses first when you type a number. */
-  const addr=async()=>{
-    if(cpKey){try{const r=await cpFind(q,lastId);if(r.length)return r}catch(e){msg(e.message+' — using Adresses Québec.',true)}}
-    if(lastId) return [];
-    return aqFind(q);
-  };
-  const none=Promise.resolve([]);
-  const [ad,osm,ph]=await Promise.allSettled([addr(),lastId?none:osmFind(q),lastId?none:photonFind(q)]);
+  /* KAN-10: all sources at once. Addresses: Adresses Québec. Places and stations: Transitous and
+     Photon. Then one merged list: no duplicates, only places the transit networks serve, metro and
+     REM stations first when you type a name, addresses first when you type a number. */
+  const [ad,osm,ph]=await Promise.allSettled([aqFind(q),osmFind(q),photonFind(q)]);
   if(my!==qid) return;
   const ok=r=>r.status==='fulfilled'?r.value:[];
   let A=ok(ad);
   if(isPostal(q)) A=A.slice(0,6);
-  list=lastId?A:rank(q,A,ok(osm),ok(ph));
+  list=rank(q,A,ok(osm),ok(ph));
   if(!list.length&&[ad,osm,ph].every(r=>r.status==='rejected')) msg('Address search unavailable right now.',true);
   q=raw;
   active={inp,setter,q};sel=-1;paint();
@@ -473,22 +444,18 @@ async function geocode(q,inp,setter,lastId){
 function paint(){
   const u=$('sugg');
   if(!list.length){u.innerHTML='<li><small>No match</small></li>';u.hidden=false;return}
-  u.innerHTML=list.map((p,i)=>`<li data-i="${i}" class="${i===sel?'on':''}">${p.recent?'<span class="cpb rc">🕘</span>':p.type==='STOP'?'<span class="cpb st">🚇</span>':p.cp?'<span class="cpb">CP</span>':p.aq?'<span class="cpb aq">QC</span>':p.ph?'<span class="cpb ph">OSM</span>':''}${esc(p.name)}<small>${esc(p.sub)}</small></li>`).join('');
+  u.innerHTML=list.map((p,i)=>`<li data-i="${i}" class="${i===sel?'on':''}">${p.recent?'<span class="cpb rc">🕘</span>':p.type==='STOP'?'<span class="cpb st">🚇</span>':p.aq?'<span class="cpb aq">QC</span>':p.ph?'<span class="cpb ph">OSM</span>':''}${esc(p.name)}<small>${esc(p.sub)}</small></li>`).join('');
   const r=active.inp.getBoundingClientRect(),f=$('form').getBoundingClientRect();
   u.style.top=(r.bottom-f.top+4)+'px';u.hidden=false;
 }
 async function pick(i){
   let p=list[i];if(!p)return;
-  if(p.cp&&p.next==='Find'){geocode(active.q,active.inp,active.setter,p.id);return}
-  if(p.cp||p.aq){hide();active.inp.value=p.name;msg('Locating address…');try{p=p.cp?await cpResolve(p.id):await aqResolve(p);msg('Ready.')}catch(e){msg(e.message||'Could not locate that address.',true);return}}
+  if(p.aq){hide();active.inp.value=p.name;msg('Locating address…');try{p=await aqResolve(p);msg('Ready.')}catch(e){msg(e.message||'Could not locate that address.',true);return}}
   if(p.recent){p={...p};delete p.recent}
   active.inp.value=p.name;active.setter(p);hide();remember(p);if(active.inp===$('to'))store.set('lastTo',p);
 }
 function hide(){$('sugg').hidden=true}
 $('sugg').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
-function drawKey(){$('cpState').textContent=cpKey?'On — Canada Post addresses are used':'Off — using Adresses Québec (free) for addresses';$('cpKey').value=cpKey}
-$('cpSave').onclick=()=>{cpKey=$('cpKey').value.trim();store.set('cpKey',cpKey);drawKey();msg(cpKey?'Canada Post key saved on this device.':'Canada Post turned off.')};
-drawKey();
 attach($('from'),p=>{from=p||(($('from').value.trim()==='')?here:null)});
 attach($('to'),p=>{to=p});
 
@@ -972,7 +939,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.14';
+const APP_VERSION='alpha 0.15';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
