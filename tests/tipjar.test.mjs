@@ -241,7 +241,8 @@ test('PayPal and Interac sit side by side with the currency note underneath', as
 
 test('tip jar text says it stays free while it costs nothing but time', async () => {
   const { page, ctx } = await open();
-  assert.match(await page.locator('#tip').innerText(), /Hey, I'm not a coder\. I build Trajet in my spare time/);
+  assert.match(await page.locator('#tip').innerText(), /I code Trajet in my spare time[\s\S]*simple service for people who'd rather not rely on big tech/);
+  assert.doesNotMatch(await page.locator('#tip').innerText(), /not a coder/);
   assert.match(await page.locator('#tip').innerText(), /keep it that way as long as it runs on open-source tools and costs me nothing but my time/);
   await ctx.close();
 });
