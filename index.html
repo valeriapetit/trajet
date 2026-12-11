@@ -36,6 +36,7 @@ h1 .logo{width:32px;height:32px;border-radius:8px;box-shadow:0 0 0 1px rgba(255,
 /* the search box (and its suggestion list) sits above everything below it: the glass effect gives each panel its own layer */
 #form{z-index:30}
 #resetBtn{margin-left:auto}
+.share{display:block;margin:4px 0 10px}.share[hidden]{display:none}
 .ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translate(-50%,-60px);z-index:40;padding:8px 14px;border-radius:999px;background:rgba(28,30,36,.9);border:1px solid var(--line);font-size:13px;color:var(--ink);transition:transform .15s ease-out;pointer-events:none}
 .ptr.show{transform:translate(-50%,0)}
 .row{display:flex;align-items:center;gap:8px;padding:4px 6px}
@@ -245,6 +246,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 <section class="ride" id="ride" hidden aria-live="polite"></section>
 <div id="thanks" role="status" hidden><span class="e" aria-hidden="true">🙏</span><span><b>Thank you!</b><small>Every tip helps keep Trajet free.</small></span><button id="thanksX" aria-label="Close">✕</button></div>
 <div id="ptr" class="ptr" aria-hidden="true"></div>
+<button class="chip share" id="shareBtn" hidden>↗ Share this route</button>
 <div id="out"></div>
 
 <section class="tip" id="tip">
@@ -291,6 +293,7 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points (and your stop, if you add one), the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
+    <li><b>Sharing a route:</b> "Share this route" makes a link that holds the destination, and the start and stop if you typed them. It never includes your own location. Trajet doesn't send it anywhere: you pick who gets it, in your own messaging app.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
   </ul>
   <h3 id="privacyTips">Tips</h3>
@@ -347,12 +350,43 @@ function locate(silent){
   if(!silent) msg('Finding you…');
   navigator.geolocation.getCurrentPosition(p=>{
     here={lat:p.coords.latitude,lon:p.coords.longitude,name:'My location'};
-    from=here;$('from').value='';$('from').placeholder='From — My location ✓';
+    if(!silent||!from||from===here){from=here;$('from').value=''}$('from').placeholder='From — My location ✓';
+    if(linkRun){linkRun=false;run()}
     if(!silent) msg(to?'Ready.':'Got you. Where to?');
   },e=>{ if(!silent) msg(e.code===1?'Location permission denied — allow it in Chrome site settings, or type an address.':'Could not get your location — type a starting address.',true)},
   {enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 }
 $('loc').onclick=()=>locate(false);
+/* KAN-32: a shared link (?to=lat,lon,name&from=…&stop=…&stay=30) opens the same trip. Nothing is sent
+   anywhere: the places travel inside the link itself. "My location" is never put in a link. */
+let linkRun=false;
+function readLink(){
+  const q=new URLSearchParams(location.search);if(!q.has('to')) return;
+  const pl=v=>{if(!v)return null;const m=v.match(/^(-?[\d.]+),(-?[\d.]+),(.*)$/s);if(!m)return null;
+    const p={lat:+m[1],lon:+m[2],name:m[3].slice(0,80)||'Shared place'};return isFinite(p.lat)&&isFinite(p.lon)&&served(p)?p:null};
+  const t=pl(q.get('to'));if(!t) return;
+  to=t;$('to').value=t.name;
+  const f=pl(q.get('from'));if(f){from=f;$('from').value=f.name}
+  const st=pl(q.get('stop'));if(st){showStop(true);stop=st;$('stop').value=st.name;stay=[0,15,30,60].includes(+q.get('stay'))?+q.get('stay'):0;drawStay()}
+  history.replaceState(null,'',location.pathname+location.hash);
+  if(f) setTimeout(run,0); else linkRun=true;
+  msg(f?'Opening the shared route…':'Opening the shared route from where you are…');
+}
+function shareLink(){
+  const pt=o=>`${o.lat.toFixed(5)},${o.lon.toFixed(5)},${o.name}`;
+  const q=new URLSearchParams({to:pt(to)});
+  if(from&&from!==here) q.set('from',pt(from));
+  if(stop&&!$('stopRow').hidden){q.set('stop',pt(stop));if(stay)q.set('stay',stay)}
+  return location.origin+location.pathname+'?'+q;
+}
+$('shareBtn').onclick=async()=>{
+  if(!to) return;
+  const url=shareLink(),text=`How to get to ${to.name} with Trajet`;
+  try{
+    if(navigator.share){await navigator.share({title:'Trajet',text,url});return}
+    await navigator.clipboard.writeText(url);msg('Link copied. Paste it in a message to share this route.');
+  }catch(e){if(e?.name!=='AbortError') prompt('Copy this link to share the route:',url)}
+};
 locate(true);
 
 /* ---------- autocomplete ---------- */
@@ -549,6 +583,7 @@ let pressT;
 $('saved').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-i]');if(!b)return;pressT=setTimeout(()=>{saved.splice(+b.dataset.i,1);store.set('saved',saved);drawSaved();msg('Removed.')},650)});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('saved').addEventListener(ev,()=>clearTimeout(pressT)));
 drawSaved();
+readLink();
 
 /* ---------- time ---------- */
 $('mode').onchange=()=>{
@@ -755,7 +790,7 @@ function render(d){
   its=dedupe(its);
   const ok=its.filter(i=>!i.missed).length;
   msg(`${ok} catchable option${ok===1?'':'s'} · ${set.walk} walking · buffers bus ${set.bus}, metro ${set.rail} min · updated ${hm(lastAt)}`);
-  shownIts=its;
+  shownIts=its;$('shareBtn').hidden=false;
   $('out').innerHTML=joke+its.map((it,i)=>{
     const legs=it.legs||[];
     const best=i===0&&!it.missed;
@@ -827,7 +862,7 @@ function startRide(it){
 function endRide(){ride=null;rideAsk=null;store.set('ride',null);drawRide()}
 /* KAN-20: start over: clear the trip, back to "from my location, leave now". Settings and saved places stay. */
 function resetTrip(){
-  to=null;from=null;last=null;shownIts=[];
+  to=null;from=null;last=null;shownIts=[];$('shareBtn').hidden=true;
   $('to').value='';$('from').value='';showStop(false);hide();
   $('mode').value='now';$('time').hidden=true;
   store.set('lastTo',null);endRide();
@@ -1123,7 +1158,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.23';
+const APP_VERSION='alpha 0.24';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
