@@ -46,8 +46,8 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .sep{height:1px;background:var(--line);margin:0 6px 0 32px}
 /* KAN-30: one optional stop on the way */
 .dot.st{border-color:#ff9f0a;border-radius:3px;transform:rotate(45deg) scale(.85)}
-.stay{display:flex;gap:6px;flex-wrap:wrap;padding:2px 6px 10px 32px}.stay .chip{min-height:36px;padding:0 10px;font-size:13px}
-.addstop{display:block;margin:6px 0 0 auto;min-height:36px;padding:0 6px;border:0;background:none;color:var(--mute);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.stay{display:flex;gap:6px;flex-wrap:wrap;padding:2px 6px 10px 32px}.stay .chip{min-height:44px;padding:0 10px;font-size:13px}
+.addstop{display:block;margin:2px 0 0 auto;min-height:44px;padding:0 6px;border:0;background:none;color:var(--mute);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .addstop[hidden]{display:none}
 .pit{color:#ffb37a}
 .ib{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center}
@@ -55,7 +55,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .sugg{list-style:none;margin:0;padding:4px;position:absolute;left:0;right:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px #0004;max-height:50vh;overflow:auto}
 .sugg li{padding:10px 12px;border-radius:10px;cursor:pointer}.sugg li:hover,.sugg li.on{background:var(--line)}.sugg small{display:block;color:var(--mute);font-size:13px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .when{display:flex;gap:8px;align-items:center;margin-bottom:12px}.when select{flex:0 0 auto;width:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
 .when input{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
@@ -79,9 +79,9 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .dir .ta-exit,.dir .ta-up,.dir .ta-down,.dir .ta-elevator{background:rgba(245,128,37,.22);color:#ffb37a}.dir small{margin-left:auto;padding-left:8px;white-space:nowrap}
 .xfer{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin:2px 0}.xfer.q{background:#30a46c22;color:#30a46c}.xfer.l{background:#e5a00022;color:#c78a00}
 .busy{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:4px;color:var(--mute)}
-.stand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.stand b{color:var(--ink)}.stand select{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:14px}.stand a{font-size:13px;color:var(--mute)}.sendtip{background:var(--bg);border-radius:10px;padding:6px 8px}.sendtip .chip{min-height:36px}
+.stand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.stand b{color:var(--ink)}.stand select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:14px}.stand a{font-size:13px;color:var(--mute)}.sendtip{background:var(--bg);border-radius:10px;padding:6px 8px}.sendtip .chip{min-height:44px}
 .ride{background:var(--card);border:1px solid var(--acc);border-radius:16px;padding:14px;margin-top:12px}
-.rh{display:flex;align-items:baseline;gap:8px}.rh b{font:800 17px -apple-system,'SF Pro Display',system-ui,sans-serif}.rh small{color:var(--mute);font-size:12px}.rh button{margin-left:auto;min-width:40px;min-height:40px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
+.rh{display:flex;align-items:baseline;gap:8px}.rh b{font:800 17px -apple-system,'SF Pro Display',system-ui,sans-serif}.rh small{color:var(--mute);font-size:12px}.rh button{margin-left:auto;min-width:44px;min-height:44px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
 .ride .missed{margin-top:8px;width:100%}
 .altnote{margin:12px 8px 8px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:10px;text-align:center}.altnote::before,.altnote::after{content:'';flex:1;height:1px;background:var(--line)}
 .fare{white-space:nowrap;color:var(--mute);text-decoration:underline;text-underline-offset:2px}
@@ -92,7 +92,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .yay{font:800 20px -apple-system,'SF Pro Display',system-ui,sans-serif;text-align:center;margin:6px 0 0}
 .startli{display:block!important;padding-top:10px!important}.startli .btn{min-height:46px;font-size:15px}
 #thanks{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;width:min(92vw,420px);box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px 12px 16px;box-shadow:0 10px 30px #0004}
-#thanks b{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;display:block}#thanks small{color:var(--mute)}#thanks .e{font-size:28px}#thanks button{margin-left:auto;min-width:40px;min-height:40px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
+#thanks b{font:800 18px Archivo,'Arial Narrow',system-ui,sans-serif;display:block}#thanks small{color:var(--mute)}#thanks .e{font-size:28px}#thanks button{margin-left:auto;min-width:44px;min-height:44px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
 #thanks[hidden]{display:none}
 #thanks{background:rgba(26,28,34,.9);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border-color:rgba(255,255,255,.22)}#thanks b{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;letter-spacing:-.01em}
 @media (prefers-reduced-transparency:reduce){#thanks{background:#16191e;-webkit-backdrop-filter:none;backdrop-filter:none}}
@@ -107,10 +107,10 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .saved{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
 .cpb{font:700 10px -apple-system,'SF Pro Display',system-ui,sans-serif;background:#da291c;color:#fff;border-radius:4px;padding:2px 4px;margin-right:6px;vertical-align:2px}
 .cpb.aq{background:#095797}.cpb.ph{background:#7a7f87}.cpb.st{background:#1d6fd8}.cpb.rc{background:rgba(255,255,255,.16)}
-.pnote{display:block;text-align:center;margin:10px 0 0;font-size:13px;color:var(--mute);text-decoration:none;min-height:32px}.pnote svg{color:#30a46c;vertical-align:-2px;margin-right:5px}.pnote u{color:var(--ink)}
+.pnote{display:block;text-align:center;margin:10px 0 0;font-size:13px;color:var(--mute);text-decoration:none;min-height:44px;line-height:44px}.pnote svg{color:#30a46c;vertical-align:-2px;margin-right:5px}.pnote u{color:var(--ink)}
 .privacy{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.privacy h2{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 6px}.privacy p{margin:0 0 8px}.privacy ul{margin:0;padding-left:18px}.privacy li{margin:6px 0}.privacy h3{font:800 15px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:14px 0 4px}.privacy a{color:inherit}
-.walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.walk span{font-size:14px;color:var(--mute);margin-right:2px}.walk .chip{min-height:40px}
-.bufs{margin:0 0 12px;font-size:14px}.bufs summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;color:var(--mute)}.bufs summary span{color:var(--ink);font-weight:600}.bufs p{margin:4px 0 8px;color:var(--mute)}
+.walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.walk span{font-size:14px;color:var(--mute);margin-right:2px}.walk .chip{min-height:44px}
+.bufs{margin:0 0 12px;font-size:14px}.bufs summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;color:var(--mute)}.bufs summary span{color:var(--ink);font-weight:600}.bufs p{margin:4px 0 8px;color:var(--mute)}
 .brow{display:flex;align-items:center;gap:8px;margin:6px 0}.brow label{flex:1}.brow output{min-width:52px;text-align:center;font:700 16px -apple-system,'SF Pro Display',system-ui,sans-serif}
 .fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.fold>summary::-webkit-details-marker{display:none}
 .fold>summary h2{margin:0!important}.fold>summary::after{content:'';flex:none;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
@@ -129,7 +129,7 @@ footer>details>summary{min-height:44px}
 .tip{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .tiph{display:flex;gap:12px;align-items:flex-start}.tiph svg{flex:none;margin-top:2px}.tip h2{font:800 20px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 2px}.tip p{margin:0 0 6px}
 .amts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.amts .chip{min-width:56px;font-weight:600}
-.cust{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:0 12px 0 12px;font-weight:600;font-size:14px}.cust input{width:70px;min-height:38px;border:0;background:transparent;font-size:16px;outline:none}
+.cust{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:0 12px 0 12px;font-weight:600;font-size:14px}.cust input{width:70px;min-height:42px;border:0;background:transparent;font-size:16px;outline:none}
 .pay{display:grid;grid-template-columns:1fr 1fr;gap:8px}.paynote{margin:6px 2px 0!important;font-size:11px;line-height:1.35;color:var(--mute);text-align:center}
 .pbtn{min-height:48px;border-radius:12px;border:0;background:#ffc439;color:#111;font:700 15px -apple-system,'SF Pro Display',system-ui,sans-serif;cursor:pointer}.pbtn.alt{background:var(--ink);color:var(--bg)}.pbtn:disabled{opacity:.55;cursor:default}.pbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .etp{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.etp code{user-select:all;-webkit-user-select:all;flex:1;display:flex;align-items:center;padding:0 12px;min-height:44px;background:var(--bg);border-radius:12px;font-size:14px;overflow-wrap:anywhere;padding-block:8px}
@@ -193,6 +193,10 @@ h1{font-weight:700;letter-spacing:-.025em}
 .k-arr .rl::before{bottom:auto;height:8px}.k-arr .rl::after{border-radius:3.5px;background:#fff;border:0;width:13px;height:13px;left:5px}
 @media (prefers-reduced-transparency:reduce){.box,.trip,.ride,.privacy,.fb,.tip,.roadlink,.sugg{background:#16191e;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-contrast:more){:root{--line:rgba(255,255,255,.4);--mute:rgba(235,235,245,.85)}}
+/* Apple HIG: every control answers the moment it's pressed; the stop box grows out of the link that opened it */
+.chip,.ib,.pbtn,.addstop{transition:transform .1s ease-out}.chip:active,.ib:active,.pbtn:active,.addstop:active{transform:scale(.96)}
+#stopRow:not([hidden]){animation:grow .22s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
+@keyframes grow{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1119,7 +1123,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.20';
+const APP_VERSION='alpha 0.22';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
