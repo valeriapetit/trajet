@@ -89,6 +89,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .fold>summary:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}.fold[open]>summary{margin-bottom:6px}
 .roadlink{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:14px}.roadlink b{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;display:block;color:var(--ink)}.roadlink span{color:var(--mute)}.roadlink i{font-style:normal;font-size:22px;color:var(--mute)}
 footer>details>summary{min-height:44px}
+.ver{margin:10px 0 0;font-size:12px;opacity:.8}
 .fb{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.fb h2{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 6px}.fb p{margin:0 0 8px}
 .fb .chips{margin:10px 0}.fb label.f{display:block;font-weight:600;margin:10px 0 4px}
 .fb input[type=text],.fb textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
@@ -239,7 +240,7 @@ h1 i b{width:9px;height:9px;background:#f5f5f7!important;box-shadow:0 0 0 2px va
   <input type="text" id="fbTitle" maxlength="120" autocomplete="off">
   <label class="f" for="fbBody" id="fbBodyL">Details</label>
   <textarea id="fbBody" maxlength="4000" placeholder=""></textarea>
-  <label class="ck"><input type="checkbox" id="fbDev"><span>Add my browser, screen size and Trajet version (no location, no addresses)</span></label>
+  <label class="ck"><input type="checkbox" id="fbDev"><span>Add my browser and screen size (no location, no addresses)</span></label>
   <pre id="fbDevTxt" hidden></pre>
   <button class="btn" id="fbGo">Continue on GitHub</button>
   <p class="small" id="fbNote">Opens a pre-filled report on GitHub in a new tab. Nothing is sent until you press Submit there, and reports on GitHub are public, so leave out personal details.</p>
@@ -255,7 +256,7 @@ h1 i b{width:9px;height:9px;background:#f5f5f7!important;box-shadow:0 0 0 2px va
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points, the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and, as a backup, <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
     <li><b>Canada Post</b>, only if you add your own key: what you type, your "near me" hint and your key.</li>
-    <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote, plus device info (browser, screen size, Trajet version) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
+    <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
   </ul>
   <h3 id="privacyTips">Tips</h3>
@@ -275,6 +276,7 @@ h1 i b{width:9px;height:9px;background:#f5f5f7!important;box-shadow:0 0 0 2px va
   <p>Personal, non-commercial project. Times are estimates — always check the platform.</p>
   </details>
   <p id="madeBy">Trajet: original idea, design and code by Valeria Petit. Open source under the <a href="LICENSE" data-gh="blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>. Making your own version? Please keep this credit (see <a href="NOTICE.md" data-gh="blob/main/NOTICE.md" target="_blank" rel="noopener">fork notice</a>).</p>
+  <p id="ver" class="ver">Trajet <span id="verNum"></span></p>
 </footer>
 </div>
 
@@ -740,7 +742,7 @@ $('out').addEventListener('click',e=>{
   if(u){e.preventDefault();delete myStand[u.dataset.unstand];store.set('stand',myStand);reRender()}
   if(sh){e.preventDefault();const [st,line,dir,goal]=sh.dataset.share.split('|'),t=myStand[sh.dataset.share];
     if(toJira()) openMail(mailUrl(`Trajet [Stand] ${st} · line ${line} → ${dir}`,`Where to stand tip\nStation where I get off: ${st}\nLine: ${line}\nDirection: ${dir}\nFor: ${goal}\nStand: ${POS[t?.pos]||''}\nExit name (optional): `));
-    else window.open(`https://github.com/${FEEDBACK.repo}/issues/new?${new URLSearchParams({template:'stand_tip.yml',title:`[Stand] ${st} · line ${line} → ${dir}`,station:st,line,direction:dir,goal,position:POS[t?.pos]||''})}`,'_blank','noopener');
+    else window.open(`https://github.com/${FEEDBACK.repo}/issues/new?${new URLSearchParams({template:'stand_tip.yml',title:`[Stand] ${st} · line ${line} → ${dir}`,station:st,line,direction:dir,goal,position:POS[t?.pos]||'',version:APP_VERSION})}`,'_blank','noopener');
     if(t){t.sent=true;store.set('stand',myStand);reRender()}}
 });
 /* keep open trips open when re-drawing */
@@ -822,7 +824,10 @@ const FEEDBACK={repoCode:'dGVqYXJ0L3RpdGVwYWlyZWxhdg==',jira:''};
 FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join('');return /^[\w.-]+\/[\w.-]+$/.test(r)?r:''}catch{return ''}})();
 /* license and fork-notice links: the copies served next to this page work without JS; with JS they point at GitHub */
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
-const APP_VERSION='alpha 0.1';
+/* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
+   Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
+const APP_VERSION='alpha 0.6';
+$('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
   bug:{tpl:'bug_report.yml',title:'What went wrong, in a few words',body:'What did you do, what did you expect, and what happened instead?',ph:'e.g. Searched from Berri-UQAM to the airport at 8:10, the 747 bus was missing',pre:'[Bug] '},
@@ -842,21 +847,21 @@ const toJira=()=>!!fbMail();
 /* opens the mail app (tests can watch this through window.__trajetMail) */
 const openMail=u=>{(window.__trajetMail||(x=>{location.href=x}))(u)};
 /* a pre-filled email to the help desk; mail apps choke on very long links, so the body is capped */
-const mailUrl=(subject,body)=>`mailto:${fbMail()}?${new URLSearchParams({subject,body:body.length>1800?body.slice(0,1800)+'… (cut, add the rest in your email)':body}).toString().replace(/\+/g,'%20')}`;
+const mailUrl=(subject,body)=>`mailto:${fbMail()}?${new URLSearchParams({subject,body:(body.length>1800?body.slice(0,1800)+'… (cut, add the rest in your email)':body)+`\n\nTrajet version: ${APP_VERSION}`}).toString().replace(/\+/g,'%20')}`;
 function fbDest(){
   $('fbGo').textContent=toJira()?'Send report':'Continue on GitHub';
   $('fbNote').textContent=toJira()
     ?"Opens your email app with the report filled in, addressed to my private Jira help desk. It isn't public. Your email address comes with it so I can reply."
     :'Opens a pre-filled report on GitHub in a new tab. Nothing is sent until you press Submit there, and reports on GitHub are public, so leave out personal details.';
   $('privReports').innerHTML=toJira()
-    ?'<b>Bug reports, ideas and "where to stand" tips</b> go to my private <b>Jira</b> help desk (Atlassian), only as an email you send yourself from your own mail app. It contains what you wrote, your email address, and device info (browser, screen size, Trajet version) only if you tick that box; you see it before sending. Nothing goes to GitHub.'
-    :'<b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they\'re public. They contain what you wrote, plus device info (browser, screen size, Trajet version) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.';
+    ?'<b>Bug reports, ideas and "where to stand" tips</b> go to my private <b>Jira</b> help desk (Atlassian), only as an email you send yourself from your own mail app. It contains what you wrote, your email address, the Trajet version, and device info (browser, screen size) only if you tick that box; you see it before sending. Nothing goes to GitHub.'
+    :'<b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they\'re public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.';
 }
 /* GitHub rejects very long URLs: trim the details until the encoded link fits */
 const URL_MAX=7500;
 function fbUrl(){
   const k=FB[fbKind];
-  const build=d=>{const p=new URLSearchParams({template:k.tpl,title:k.pre+$('fbTitle').value.trim().slice(0,120),details:d});
+  const build=d=>{const p=new URLSearchParams({template:k.tpl,title:k.pre+$('fbTitle').value.trim().slice(0,120),details:d,version:APP_VERSION});
     if($('fbDev').checked) p.set('device',devInfo());
     return `https://github.com/${FEEDBACK.repo}/issues/new?${p}`};
   let d=$('fbBody').value.trim(),u=build(d);

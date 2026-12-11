@@ -117,6 +117,7 @@ test('share opens the stand-tip form pre-filled; change removes the tip', async 
   assert.equal(u.searchParams.get('template'), 'stand_tip.yml');
   assert.equal(u.searchParams.get('station'), 'lionel groulx');
   assert.equal(u.searchParams.get('position'), 'Front of the train');
+  assert.match(u.searchParams.get('version'), /^alpha \d+\.\d+$/);
   await page.locator('[data-unstand]').click();
   assert.equal(await page.locator('.trip').first().locator('select[data-stand]').count(), 2);
   await ctx.close();

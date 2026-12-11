@@ -13,6 +13,11 @@ body:
       description: What you did, what you expected, and what happened instead. Stops, lines and times help a lot.
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Trajet version
+      description: Filled in by the app (shown at the bottom of the page).
   - type: textarea
     id: device
     attributes:

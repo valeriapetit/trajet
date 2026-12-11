@@ -28,3 +28,8 @@ body:
   - type: input
     id: exit
     attributes: { label: Exit name, if it's for an exit (optional) }
+  - type: input
+    id: version
+    attributes:
+      label: Trajet version
+      description: Filled in by the app (shown at the bottom of the page).
