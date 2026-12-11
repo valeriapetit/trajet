@@ -16,6 +16,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Turn-by-turn walking (left / right, stairs, elevators) and the street you come up on when leaving the metro, from OpenStreetMap
 - How long each transfer really takes ("Quick transfer · under 1 min" vs "Long transfer · 5 min · 2 level changes")
 - Where to stand on the platform for your exit or transfer: save your own tips, share them to be added for everyone
+- "On your way": tap Start this trip to see which part of the trip you should be on now. At the end it asks if you made it: reroute if not, confetti if yes
 - A "rush hour · usually busy" hint at typical weekday peak times (a rule of thumb, not live crowding)
 - Saved places, kept only on your phone
 

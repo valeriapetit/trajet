@@ -1,0 +1,123 @@
+// "On your way": progress along a started trip, the end-of-trip question, reroute and confetti.  Run:  npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { NOW, PLAN } from './fixture.mjs';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+let server, base, browser;
+before(async () => {
+  server = http.createServer(async (_, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile(ROOT + 'index.html')));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+async function startTrip({ reducedMotion = 'no-preference' } = {}) {
+  const ctx = await browser.newContext({ timezoneId: 'America/Toronto', reducedMotion, geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
+  const page = await ctx.newPage();
+  const errors = [], plans = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install({ time: new Date(NOW.getTime() - 10 * 60000) });   // 7:50, before "leave by"
+  await page.addInitScript(() => localStorage.setItem('lastTo', JSON.stringify({ lat: 45.48, lon: -73.58, name: 'Atwater Market' })));
+  await page.route('**/*', r => {
+    const u = r.request().url();
+    if (u.startsWith(base)) return r.continue();
+    if (/\/api\/v\d+\/plan/.test(u)) { plans.push(u); return r.fulfill({ json: PLAN }); }
+    return r.abort();
+  });
+  await page.goto(base);
+  await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
+  await page.locator('#goBtn').click();
+  await page.locator('.trip').first().click();
+  await page.locator('[data-start="0"]').click();
+  return { page, ctx, errors, plans };
+}
+const card = p => p.locator('#ride');
+const at = async (p, hhmm) => { await p.clock.fastForward(new Date(`2026-12-15T${hhmm}:00-05:00`) - await p.evaluate(() => Date.now())); };
+
+test('starting a trip shows the card with "leave by" before you go', async () => {
+  const { page, ctx, errors } = await startTrip();
+  assert.equal(await card(page).isVisible(), true);
+  const t = await card(page).innerText();
+  assert.match(t, /On your way/);
+  assert.match(t, /estimate/i);
+  assert.match(t, /Leave by 7:59|Leave by 07:59|Now: Walk to/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('highlights the current part of the trip as time passes', async () => {
+  const { page, ctx } = await startTrip();
+  await at(page, '08:05');
+  assert.match(await card(page).innerText(), /Now: Walk to Papineau/);
+  assert.equal(await card(page).locator('.rstrip b.on').evaluate(e => [...e.parentNode.children].indexOf(e)), 0);
+  await at(page, '08:13');
+  assert.match(await card(page).innerText(), /Now: Ride 1 → Angrignon · get off at Berri-UQAM/);
+  assert.match(await card(page).innerText(), /Next: Transfer to 2 at Berri-UQAM/);
+  assert.equal(await card(page).locator('.rstrip b.on').evaluate(e => [...e.parentNode.children].indexOf(e)), 1);
+  assert.equal(await card(page).locator('.rstrip b.done').count(), 1);
+  await at(page, '08:25');
+  assert.match(await card(page).innerText(), /Now: Ride 2 → Côte-Vertu/);
+  await ctx.close();
+});
+
+test('the trip survives closing and reopening the app', async () => {
+  const { page, ctx } = await startTrip();
+  await at(page, '08:13');
+  await page.reload();
+  assert.match(await card(page).innerText(), /Now: Ride 1/);
+  await ctx.close();
+});
+
+test('at the end it asks; "yes" throws confetti and congratulates', async () => {
+  const { page, ctx, errors } = await startTrip();
+  await at(page, '08:41');
+  assert.match(await card(page).innerText(), /Did you make it\?/);
+  await page.locator('[data-ride="yes"]').click();
+  assert.equal(await page.locator('#confetti').count(), 1, 'confetti on screen');
+  assert.match(await card(page).innerText(), /Congrats, you made it on time, I hope\./);
+  await page.clock.runFor(4000);
+  assert.equal(await page.locator('#confetti').count(), 0, 'confetti cleans itself up');
+  await page.locator('#ride [data-ride="close"]').last().click();
+  assert.equal(await card(page).isHidden(), true);
+  assert.equal(await page.evaluate(() => localStorage.getItem('ride')), 'null');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('with reduced motion there is no confetti, only the message', async () => {
+  const { page, ctx } = await startTrip({ reducedMotion: 'reduce' });
+  await at(page, '08:41');
+  await page.locator('[data-ride="yes"]').click();
+  assert.equal(await page.locator('#confetti').count(), 0);
+  assert.match(await card(page).innerText(), /Congrats, you made it on time, I hope\./);
+  await ctx.close();
+});
+
+test('"not yet" offers a reroute, which plans again from where you are now', async () => {
+  const { page, ctx, plans } = await startTrip();
+  await at(page, '08:41');
+  await page.locator('[data-ride="no"]').click();
+  assert.match(await card(page).innerText(), /Reroute from here/);
+  const before = plans.length;
+  await page.locator('[data-ride="reroute"]').click();
+  await page.waitForFunction(n => document.querySelectorAll('.trip').length && true, before);
+  await page.waitForTimeout(200);
+  assert.equal(plans.length, before + 1, 'asked the router again');
+  const u = new URL(plans.at(-1));
+  assert.equal(u.searchParams.get('fromPlace'), '45.52,-73.56');
+  assert.equal(u.searchParams.has('time'), false, 'leaves now');
+  assert.equal(await card(page).isHidden(), true);
+  await ctx.close();
+});
+
+test('tapping "Start this trip" does not fold the trip', async () => {
+  const { page, ctx } = await startTrip();
+  assert.equal(await page.locator('.trip').first().locator('.steps').isVisible(), true);
+  await ctx.close();
+});

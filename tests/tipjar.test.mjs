@@ -176,24 +176,39 @@ test('Clearing a custom amount re-selects the chip that was chosen before', asyn
   await ctx.close();
 });
 
-test('PayPal stays disabled and labelled "soon" while no link is set', async () => {
-  const { page, ctx } = await open();
-  assert.equal(await page.locator('#payPP').isDisabled(), true);
-  assert.match(await text(page, '#payPP'), /soon/i);
-  await ctx.close();
-});
-
-test('PayPal link uses a clean amount once a link is set', async () => {
+test('PayPal is live and opens paypal.me/<handle>/<amount>CAD only when tapped', async () => {
   const { page, ctx } = await open();
   const opened = [];
   await page.exposeFunction('__open', u => opened.push(u));
-  await page.evaluate(() => { window.open = u => window.__open(u); });
-  await page.evaluate(() => window.__trajetTip.set({ paypal: 'https://paypal.me/someone/' }));
+  await page.evaluate(() => { window.open = u => { window.__open(u); return null; }; });
+  assert.equal(await page.locator('#payPP').isDisabled(), false);
+  assert.match(await page.locator('#payPP').innerText(), /PayPal 3\$/);
+  assert.deepEqual(opened, [], 'nothing opened before a tap');
+  await page.locator('#payPP').click(); await page.waitForTimeout(50);
   await page.locator('#amtC').fill('2.555');
-  assert.match(await text(page, '#payPP'), /PayPal 2,56\$/);
-  await page.locator('#payPP').click();
-  await page.waitForTimeout(50);
-  assert.deepEqual(opened, ['https://paypal.me/someone/2.56CAD']);
+  assert.match(await page.locator('#payPP').innerText(), /PayPal 2,56\$/);
+  await page.locator('#payPP').click(); await page.waitForTimeout(50);
+  assert.deepEqual(opened, ['https://paypal.me/valeriapetit/3CAD', 'https://paypal.me/valeriapetit/2.56CAD']);
+  await ctx.close();
+});
+
+test('the PayPal handle and paypal.me link are not in the served HTML', async () => {
+  const html = await (await fetch(base)).text();
+  assert.equal(/paypal\.me\/[a-z0-9]/i.test(html), false, 'no paypal.me/<handle> link');
+  // The same name is also the GitHub account in the repo links; strip those, then the handle must be gone.
+  const rest = html.replace(/github\.com\/valeriapetit\//gi, '').replace(/'valeriapetit\/trajet'/g, '');
+  assert.equal(/valeriapetit/i.test(rest), false, 'handle only appears encoded');
+  assert.ok(html.includes("paypalCode:'dGl0ZXBhaXJlbGF2'"), 'stored encoded');
+});
+
+test('a missing or broken PayPal code turns the button off ("soon")', async () => {
+  const { page, ctx, errors } = await open();
+  for (const code of ['', '%%bad%%', btoa('moc.liam@sey')]) {   // last one decodes to an email, not a handle
+    await page.evaluate(c => window.__trajetTip.set({ paypalCode: c }), code);
+    assert.equal(await page.locator('#payPP').isDisabled(), true, `off for ${JSON.stringify(code)}`);
+    assert.match(await page.locator('#payPP').innerText(), /soon/i);
+  }
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
 
