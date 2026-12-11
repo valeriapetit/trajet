@@ -64,10 +64,10 @@ test('"How it works" link and #privacy / #feedback links open their section', as
 test('roadmap lives on its own page, linked from the app and back', async () => {
   const { page, ctx, errors } = await open();
   assert.equal(await page.locator('#roadmap').count(), 0, 'not on the main page');
-  assert.equal(await page.locator('a.roadlink').isVisible(), false, 'tucked in a closed menu, not up front');
+  assert.equal(await page.locator('a.roadlink[href="roadmap.html"]').isVisible(), false, 'tucked in a closed menu, not up front');
   await page.locator('#roadfold > summary').click();
   assert.match(await page.locator('#roadfold').innerText(), /alpha: it works, but it's still very much in early testing/);
-  await page.locator('a.roadlink').click();
+  await page.locator('a.roadlink[href="roadmap.html"]').click();
   await page.waitForURL(/roadmap\.html$/);
   assert.match(await page.locator('#roadmap').innerText(), /iPhone app/);
   assert.match(await page.locator('#roadmap .now').innerText(), /We're in alpha\. Trajet works, but it's still very much in early testing/);
@@ -94,7 +94,7 @@ test('privacy names every outside service the app can talk to', async () => {
 });
 
 test('app icon, home-screen icon, manifest and link preview are all served', async () => {
-  for (const page of ['', 'roadmap.html']) {
+  for (const page of ['', 'roadmap.html', 'faq.html']) {
     const html = await (await fetch(base + page)).text();
     const refs = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"|property="og:image" content="([^"]+)"/g)].map(m => m[1] || m[2]);
     assert.ok(refs.length >= 4, `${page || 'index'} links its icons`);
@@ -161,5 +161,22 @@ test('KAN-14: privacy names the web host and links its privacy policy', async ()
   await page.locator('#privacy > summary').click();
   assert.match(await page.locator('#hostLine').innerText(), /hosted by GitHub Pages/);
   assert.match(await page.locator('#hostLine a').getAttribute('href'), /^https:\/\/docs\.github\.com\/.*privacy/);
+  await ctx.close();
+});
+
+test('KAN-33: Help & FAQ page: linked from the app, has every section, links back, keeps the credits', async () => {
+  const { page, ctx } = await open();
+  await page.locator('#faqlink').click();
+  await page.waitForURL(/faq\.html$/);
+  for (const id of ['features', 'progress', 'report', 'idea', 'privacy', 'credits']) assert.equal(await page.locator('#' + id).count(), 1, id);
+  assert.equal(await page.locator('nav.toc a').count(), 6);
+  const t = await page.locator('body').innerText();
+  assert.match(t, /We're in alpha\./);
+  for (const c of ['Transitous', 'MOTIS', 'Adresses Québec', 'CC BY 4.0', 'Photon', 'OpenStreetMap', 'MIT license']) assert.ok(t.includes(c), c);
+  assert.match(t, /Add a stop/); assert.match(t, /Share this route/);
+  const small = await page.evaluate(() => [...document.querySelectorAll('nav.toc a,a.back')].filter(e => e.getBoundingClientRect().height < 44).length);
+  assert.equal(small, 0, 'tap targets at least 44 px');
+  await page.locator('a.back').click();
+  await page.locator('#goBtn').waitFor();
   await ctx.close();
 });
