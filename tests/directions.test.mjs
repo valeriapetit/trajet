@@ -333,36 +333,26 @@ test('KAN-29: two real routes: each shown once, no note', async () => {
   await ctx.close();
 });
 
-function withStops(stops) {
-  const p = structuredClone(PLAN), legs = p.itineraries[0].legs.filter(l => l.mode !== 'WALK');
-  legs.forEach((l, i) => { l.from = { ...l.from, ...stops[i][0] }; l.to = { ...l.to, ...stops[i][1] }; });
+function withAgencies(names) {
+  const p = structuredClone(PLAN);
+  p.itineraries[0].legs.filter(l => l.mode !== 'WALK').forEach((l, i) => { l.agencyName = names[i % names.length]; });
   return p;
 }
-const Z_PAPINEAU = { lat: 45.5237, lon: -73.5525 }, Z_BERRI = { lat: 45.5152, lon: -73.5611 }, Z_LIONEL = { lat: 45.4827, lon: -73.5795 },
-  Z_MONTMORENCY = { lat: 45.5585, lon: -73.7215 }, Z_LONGUEUIL = { lat: 45.5246, lon: -73.5218 }, Z_JEAN_DRAPEAU = { lat: 45.5122, lon: -73.5332 },
-  Z_DEUX_MONTAGNES = { lat: 45.5345, lon: -73.9035 };
 
-test('KAN-25: each route shows an estimated fare by zone', async () => {
+test('KAN-25: each route links to the official fare page of its agency', async () => {
   const cases = [
-    [[[Z_PAPINEAU, Z_BERRI], [Z_BERRI, Z_LIONEL]], /≈ \$3\.75/],                 // all in Montreal: zone A
-    [[[Z_JEAN_DRAPEAU, Z_BERRI], [Z_BERRI, Z_LIONEL]], /≈ \$3\.75/],             // Parc Jean-Drapeau is Montreal
-    [[[Z_LONGUEUIL, Z_BERRI], [Z_BERRI, Z_LIONEL]], /≈ \$5\.00/],                // Longueuil: AB
-    [[[Z_MONTMORENCY, Z_BERRI], [Z_BERRI, Z_LIONEL]], /≈ \$5\.00/],              // Laval: AB
-    [[[Z_DEUX_MONTAGNES, Z_BERRI], [Z_BERRI, Z_LIONEL]], /≈ \$7\.00/],           // north shore: ABC
+    [['Société de transport de Montréal'], 'STM', 'https://www.stm.info/en/fares'],
+    [['exo'], 'exo', 'https://exo.quebec/en/fares/metropolitan-fares'],
+    [['Réseau express métropolitain'], 'ARTM', 'https://www.artm.quebec/en/fare-schedule/'],
+    [['Société de transport de Montréal', 'exo'], 'ARTM', 'https://www.artm.quebec/en/fare-schedule/'],   // mixed: regional fares
   ];
-  for (const [stops, want] of cases) {
-    const { page, ctx } = await openTrip({ plan: withStops(stops), now: BEFORE });
-    const fare = await page.locator('.trip').first().locator('.fare').innerText();
-    assert.match(fare, want, JSON.stringify(stops[0][0]));
-    assert.match(await page.locator('.trip').first().locator('.fare').getAttribute('title'), /ARTM fare schedule of July 1, 2026/);
+  for (const [agencies, name, url] of cases) {
+    const { page, ctx } = await openTrip({ plan: withAgencies(agencies), now: BEFORE });
+    const a = page.locator('.trip').first().locator('a.fare');
+    assert.equal(await a.innerText(), `🎫 Fares · ${name}`, agencies.join('+'));
+    assert.equal(await a.getAttribute('href'), url);
+    assert.equal(await a.getAttribute('target'), '_blank');
+    assert.equal(await page.locator('.trip').first().innerText().then(t => /\$\d/.test(t)), false, 'no computed price');
     await ctx.close();
   }
-});
-
-test('KAN-25: the 747 airport bus says it has its own fare', async () => {
-  const p = structuredClone(PLAN);
-  p.itineraries[0].legs.find(l => l.mode !== 'WALK').routeShortName = '747';
-  const { page, ctx } = await openTrip({ plan: p, now: BEFORE });
-  assert.match(await page.locator('.trip').first().locator('.fare').innerText(), /747 airport fare/);
-  await ctx.close();
 });

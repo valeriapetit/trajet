@@ -21,6 +21,7 @@ h1 i{display:inline-flex;gap:3px}h1 i b{width:10px;height:10px;border-radius:50%
 .alpha{font:700 11px system-ui,sans-serif;text-transform:lowercase;background:#f58025;color:#111;border-radius:6px;padding:3px 7px;margin-left:2px;letter-spacing:.02em}
 .roadlink{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:14px}.roadlink b{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;display:block}.roadlink span{color:var(--mute)}.roadlink i{font-style:normal;font-size:22px;color:var(--mute)}
 .road{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.road h2{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 6px}.road ol{margin:8px 0 0;padding:0;list-style:none;position:relative}
+.alphanote{display:block;margin:6px 0 8px;padding:8px 10px;border-radius:12px;background:rgba(245,128,37,.14);border:1px solid rgba(245,128,37,.35);color:var(--ink,#fff)}.road li .alphanote b{display:inline;color:#ffb37a}.road li span.alphanote{color:var(--ink)}
 .road li{position:relative;padding:0 0 14px 26px}.road li::before{content:'';position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute);background:var(--card)}.road li::after{content:'';position:absolute;left:10px;top:20px;bottom:0;width:2px;background:var(--line)}.road li:last-child::after{display:none}.road li.now::before{border-color:var(--acc);background:var(--acc)}.road li b{display:block}.road li span{color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 a{color:inherit}.back{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--mute);text-decoration:none}.back:hover{color:var(--ink)}
@@ -51,7 +52,7 @@ h1 i b{width:9px;height:9px;background:#f5f5f7!important;box-shadow:0 0 0 2px va
   <h2>Roadmap</h2>
   <p>Trajet grows one step at a time, and stays free and open source.</p>
   <ol>
-    <li class="now"><b>Now: rock-solid for Montreal and greater Montreal</b><span>Walking speed, boarding buffers, turn-by-turn walking, transfer times, where to stand, trip progress, better address search, in-app bug reports.</span></li>
+    <li class="now"><b>Now: rock-solid for Montreal and greater Montreal</b><span class="alphanote"><b>We're in alpha.</b> Trajet works, but it's still very much in early testing: expect rough edges, and please tell me when something's off.</span><span>Walking speed, boarding buffers, turn-by-turn walking, transfer times, where to stand, trip progress, better address search, in-app bug reports.</span></li>
     <li><b>iPhone app</b><span>A free or very low-cost iOS app, with a lock-screen countdown that tells you when to leave.</span></li>
     <li><b>Other cities in Quebec</b><span>Wherever transit agencies publish open data.</span></li>
     <li><b>Metropolitan cities across Canada</b></li>
