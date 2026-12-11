@@ -291,3 +291,16 @@ test('KAN-21: pulling down from the top re-checks the routes (installed app)', a
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('KAN-26: each walking step has a drawn arrow matching the turn', async () => {
+  const { page, ctx } = await openTrip();
+  const steps = page.locator('.trip').first().locator('.dir li');
+  const kinds = await steps.evaluateAll(ls => ls.map(l => [l.querySelector('.ta')?.className || '', l.innerText.trim()]));
+  const left = kinds.find(([, t]) => /Turn left/.test(t));
+  assert.ok(left && /ta-left/.test(left[0]) && left[0], JSON.stringify(kinds));
+  const down = kinds.find(([, t]) => /Stairs down/.test(t));
+  assert.ok(down && /ta-down/.test(down[0]), JSON.stringify(kinds));
+  assert.ok(kinds.every(([c]) => c.includes('ta')), 'every step has an arrow');
+  assert.equal(await steps.first().locator('svg path').count(), 1);
+  await ctx.close();
+});
