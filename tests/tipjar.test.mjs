@@ -195,9 +195,8 @@ test('PayPal is live and opens paypal.me/<handle>/<amount>CAD only when tapped',
 test('the PayPal handle and paypal.me link are not in the served HTML', async () => {
   const html = await (await fetch(base)).text();
   assert.equal(/paypal\.me\/[a-z0-9]/i.test(html), false, 'no paypal.me/<handle> link');
-  // The same name is also the GitHub account in the repo links; strip those, then the handle must be gone.
-  const rest = html.replace(/github\.com\/valeriapetit\//gi, '').replace(/'valeriapetit\/trajet'/g, '');
-  assert.equal(/valeriapetit/i.test(rest), false, 'handle only appears encoded');
+  // The same name is the GitHub username: it must not appear in plain text anywhere in the page either.
+  assert.equal(/valeriapetit/i.test(html), false, 'username/handle only appears encoded');
   assert.ok(html.includes("paypalCode:'dGl0ZXBhaXJlbGF2'"), 'stored encoded');
 });
 
@@ -289,5 +288,12 @@ test('no thank-you if they never tapped a tip button', async () => {
   const { page, ctx } = await open();
   await leave(page); await page.waitForTimeout(50); await back(page);
   assert.equal(await page.locator('#thanks').isHidden(), true);
+  await ctx.close();
+});
+
+test('license and fork-notice links still reach GitHub, built from the encoded repo', async () => {
+  const { page, ctx } = await open();
+  const hrefs = await page.locator('#madeBy a').evaluateAll(as => as.map(a => a.href));
+  assert.deepEqual(hrefs, ['https://github.com/valeriapetit/trajet/blob/main/LICENSE', 'https://github.com/valeriapetit/trajet/blob/main/NOTICE.md']);
   await ctx.close();
 });

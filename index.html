@@ -211,7 +211,7 @@ footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 
   </ul>
   <p>Personal, non-commercial project. Times are estimates — always check the platform.</p>
   </details>
-  <p id="madeBy">Trajet: original idea, design and code by Valeria Petit. Open source under the <a href="https://github.com/valeriapetit/trajet/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>. Making your own version? Please keep this credit (see <a href="https://github.com/valeriapetit/trajet/blob/main/NOTICE.md" target="_blank" rel="noopener">fork notice</a>).</p>
+  <p id="madeBy">Trajet: original idea, design and code by Valeria Petit. Open source under the <a href="LICENSE" data-gh="blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>. Making your own version? Please keep this credit (see <a href="NOTICE.md" data-gh="blob/main/NOTICE.md" target="_blank" rel="noopener">fork notice</a>).</p>
 </footer>
 </div>
 
@@ -736,7 +736,11 @@ drawTip();
          address: btoa('address'.split('').reverse().join('')). Once set, reports and tips go ONLY there,
          as a pre-filled email from the person's own mail app: private, no GitHub account needed.
    While jira is '', reports open as pre-filled GitHub issues (public) and a GitHub Action copies them to Jira. */
-const FEEDBACK={repo:'valeriapetit/trajet',jira:''};
+/* repo path stored like the tip handles (base64 of the reversed text) so the GitHub username isn't plain text in the page */
+const FEEDBACK={repoCode:'dGVqYXJ0L3RpdGVwYWlyZWxhdg==',jira:''};
+FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join('');return /^[\w.-]+\/[\w.-]+$/.test(r)?r:''}catch{return ''}})();
+/* license and fork-notice links: the copies served next to this page work without JS; with JS they point at GitHub */
+if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 const APP_VERSION='alpha 0.1';
 let fbKind='bug';
 const FB={
