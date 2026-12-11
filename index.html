@@ -67,12 +67,16 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .bul{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 7px;border-radius:7px;font:700 14px -apple-system,'SF Pro Display',system-ui,sans-serif;white-space:nowrap}
 .bul.m{border-radius:50%;min-width:26px;padding:0}
 .w{color:var(--mute);white-space:nowrap}
-.dir{list-style:none;margin:6px 0 2px;padding:0}.steps .dir li{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:14px}.dir i{font-style:normal;font-weight:700;width:18px;flex:none;text-align:center;color:var(--acc)}.dir small{margin-left:auto;padding-left:8px;white-space:nowrap}
+.dir{list-style:none;margin:6px 0 2px;padding:0}.steps .dir li{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:14px}.dir i{font-style:normal;font-weight:700;width:18px;flex:none;text-align:center;color:var(--acc)}
+.steps .dir li:has(.ta){align-items:center}.dir .ta{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:var(--ink)}
+.dir .ta-left,.dir .ta-sharpLeft,.dir .ta-slightLeft,.dir .ta-uturnLeft,.dir .ta-right,.dir .ta-sharpRight,.dir .ta-slightRight,.dir .ta-uturnRight{background:var(--acc);color:#fff}
+.dir .ta-exit,.dir .ta-up,.dir .ta-down,.dir .ta-elevator{background:rgba(245,128,37,.22);color:#ffb37a}.dir small{margin-left:auto;padding-left:8px;white-space:nowrap}
 .xfer{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin:2px 0}.xfer.q{background:#30a46c22;color:#30a46c}.xfer.l{background:#e5a00022;color:#c78a00}
 .busy{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:4px;color:var(--mute)}
 .stand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.stand b{color:var(--ink)}.stand select{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:14px}.stand a{font-size:13px;color:var(--mute)}.sendtip{background:var(--bg);border-radius:10px;padding:6px 8px}.sendtip .chip{min-height:36px}
 .ride{background:var(--card);border:1px solid var(--acc);border-radius:16px;padding:14px;margin-top:12px}
 .rh{display:flex;align-items:baseline;gap:8px}.rh b{font:800 17px -apple-system,'SF Pro Display',system-ui,sans-serif}.rh small{color:var(--mute);font-size:12px}.rh button{margin-left:auto;min-width:40px;min-height:40px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
+.ride .missed{margin-top:8px;width:100%}
 .rstrip{position:relative;display:flex;gap:3px;height:12px;margin:10px 0 4px}.rstrip b{border-radius:4px;opacity:.28}.rstrip b.done{opacity:.55}.rstrip b.on{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
 .rstrip i{position:absolute;top:-5px;width:4px;height:22px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .6s}
 .rnow{font-size:16px;margin:10px 0 2px}.rnext{font-size:14px;color:var(--mute);margin:2px 0 0}
@@ -738,7 +742,9 @@ function drawRide(){
   box.hidden=false;
   box.innerHTML=`<div class="rh"><b>On your way</b><small>estimate from the timetable</small><button data-ride="close" aria-label="Stop following this trip">✕</button></div>
     <div class="rstrip" aria-hidden="true">${strip}<i style="left:${pos}%"></i></div>
-    <p class="rnow">${nowTxt}</p>${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}`;
+    <p class="rnow">${nowTxt}</p>${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
+    /* KAN-23: missed a bus, a stop or a transfer? One tap: a new route from where you are, leaving now. */
+    `<button class="chip missed" data-ride="reroute" title="Plan a new route from where you are now">↺ I missed it · new route</button>`}`;
 }
 function confetti(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -751,6 +757,7 @@ function confetti(){
     if(t-t0<3200) requestAnimationFrame(f); else c.remove()})(t0);
 }
 function reroute(){
+  msg('Finding a new route from where you are…');
   const go=()=>{from=here;$('from').value='';$('mode').value='now';$('time').hidden=true;endRide();run()};
   if(!navigator.geolocation){go();return}
   msg('Finding you…');
@@ -767,6 +774,25 @@ drawRide();
 const TURN={DEPART:['↑','Head off'],CONTINUE:['↑','Continue'],SLIGHTLY_LEFT:['↖','Keep left'],LEFT:['↰','Turn left'],HARD_LEFT:['↰','Sharp left'],
   SLIGHTLY_RIGHT:['↗','Keep right'],RIGHT:['↱','Turn right'],HARD_RIGHT:['↱','Sharp right'],UTURN_LEFT:['↶','Turn around'],UTURN_RIGHT:['↷','Turn around'],
   CIRCLE_CLOCKWISE:['↻','Roundabout'],CIRCLE_COUNTERCLOCKWISE:['↺','Roundabout'],STAIRS:['⇅','Stairs'],ELEVATOR:['⇅','Elevator']};
+/* KAN-26: a drawn arrow for each kind of step, big enough to read at a glance while walking */
+const ARROW={
+  straight:'M12 20V5M6 11l6-6 6 6',
+  left:'M17 20v-7a3 3 0 0 0-3-3H6M10 6l-4 4 4 4',
+  right:'M7 20v-7a3 3 0 0 1 3-3h8M14 6l4 4-4 4',
+  slightLeft:'M15 20v-6L8 7M8 13V7h6',
+  slightRight:'M9 20v-6l7-7M10 7h6v6',
+  sharpLeft:'M15 4v8l-8 8M7 14v6h6',
+  sharpRight:'M9 4v8l8 8M11 20h6v-6',
+  uturnLeft:'M16 20V9a4 4 0 0 0-8 0v10M4 15l4 4 4-4',
+  uturnRight:'M8 20V9a4 4 0 0 1 8 0v10M12 15l4 4 4-4',
+  round:'M12 21v-7M12 14a4 4 0 1 0-4-4M8 10H4M6 8l-2 2 2 2',
+  up:'M3 20h5v-5h5v-5h5V5h3M14 5h4v4',
+  down:'M3 5h5v5h5v5h5v5h3M14 20h4v-4',
+  elevator:'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 10l3-3 3 3M9 14l3 3 3-3',
+  exit:'M12 21V9M7 14l5-5 5 5M4 4h16'};
+const TURN_ARROW={DEPART:'straight',CONTINUE:'straight',SLIGHTLY_LEFT:'slightLeft',LEFT:'left',HARD_LEFT:'sharpLeft',SLIGHTLY_RIGHT:'slightRight',
+  RIGHT:'right',HARD_RIGHT:'sharpRight',UTURN_LEFT:'uturnLeft',UTURN_RIGHT:'uturnRight',CIRCLE_CLOCKWISE:'round',CIRCLE_COUNTERCLOCKWISE:'round',STAIRS:'up',ELEVATOR:'elevator'};
+const arrow=k=>`<i class="ta ta-${k}" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${ARROW[k]||ARROW.straight}"/></svg></i>`;
 const lvl=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
 /* the router's paths come as Google-encoded polylines (precision 6 on /v2+, 7 on /v1) */
 function decodePl(pl){
@@ -803,17 +829,17 @@ function walkSteps(l,prev){
   const lines=dirLines(l);if(!lines.length) return '';
   const fromMetro=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const items=lines.map((x,i)=>{
-    let [ic,txt]=TURN[x.d];
+    let [,txt]=TURN[x.d],ic=TURN_ARROW[x.d];
     if(x.level){
       const how=x.elev?'Elevator':x.d==='STAIRS'?'Stairs':'Go';
-      if(x.level.exit){const onto=x.street||lines[i+1]?.street;ic='⇡';txt=`${fromMetro?'Exit':'Up'} to the street${onto?` onto <b>${esc(onto)}</b>`:''}`;return `<li><i>${ic}</i><span>${txt}</span></li>`}
-      txt=`${how} ${x.level.up?'up':'down'}`;ic=x.level.up?'⇡':'⇣';
+      if(x.level.exit){const onto=x.street||lines[i+1]?.street;txt=`${fromMetro?'Exit':'Up'} to the street${onto?` onto <b>${esc(onto)}</b>`:''}`;return `<li>${arrow('exit')}<span>${txt}</span></li>`}
+      txt=`${how} ${x.level.up?'up':'down'}`;ic=x.elev?'elevator':x.level.up?'up':'down';
     } else if(x.d==='DEPART'&&i===0) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
     const on=x.street&&!x.level?` ${x.d==='CONTINUE'||x.d==='DEPART'?'on':'onto'} <b>${esc(x.street)}</b>`:'';
-    return `<li><i>${ic}</i><span>${txt}${on}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
+    return `<li>${arrow(ic)}<span>${txt}${on}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
   });
   const MAX=15,more=items.length-MAX;
-  return `<ol class="dir">${items.slice(0,MAX).join('')}${more>0?`<li><i>…</i><span>${more} more small turns</span></li>`:''}</ol>`;
+  return `<ol class="dir">${items.slice(0,MAX).join('')}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}</ol>`;
 }
 /* transfer effort from the router's real walking time between the two platforms/stops */
 function xferTag(l){
@@ -968,7 +994,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.16';
+const APP_VERSION='alpha 0.17';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
@@ -1060,7 +1086,8 @@ addEventListener('hashchange',openHash);openHash();
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]'),d=a&&document.getElementById(a.getAttribute('href').slice(1));if(d&&d.tagName==='DETAILS')d.open=true});
 
 /* ---------- hosting info: fill in once you pick a host ---------- */
-const HOST={name:'',policy:''}; /* e.g. {name:'Netlify', policy:'https://www.netlify.com/privacy/'} */
+/* KAN-14: the site is served by GitHub Pages */
+const HOST={name:'GitHub Pages',policy:'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement'};
 $('hostLine').innerHTML=HOST.name
   ?`this site is hosted by ${esc(HOST.name)}. Like any web host, they may keep basic visit logs (such as IP address, time and browser type) to run and protect the service. I don't use those logs to track you. <a href="${esc(HOST.policy)}" target="_blank" rel="noopener">${esc(HOST.name)} privacy policy</a>.`
   :'hosting provider to be confirmed. Like any web host, it may keep basic visit logs; this section will link to its privacy policy.';

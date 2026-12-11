@@ -151,3 +151,11 @@ test('KAN-18: the destination suggestions pop over the rest of the page', async 
   assert.ok(hits.every(Boolean), `covered at ${hits.map((h, i) => h ? '' : i).filter(String)}`);
   await ctx.close();
 });
+
+test('KAN-14: privacy names the web host and links its privacy policy', async () => {
+  const { page, ctx } = await open();
+  await page.locator('#privacy > summary').click();
+  assert.match(await page.locator('#hostLine').innerText(), /hosted by GitHub Pages/);
+  assert.match(await page.locator('#hostLine a').getAttribute('href'), /^https:\/\/docs\.github\.com\/.*privacy/);
+  await ctx.close();
+});

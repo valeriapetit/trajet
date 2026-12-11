@@ -121,3 +121,27 @@ test('tapping "Start this trip" does not fold the trip', async () => {
   assert.equal(await page.locator('.trip').first().locator('.steps').isVisible(), true);
   await ctx.close();
 });
+
+test('KAN-23: "I missed it" during the trip plans a new route from here, leaving now', async () => {
+  const { page, ctx, plans, errors } = await startTrip();
+  await at(page, '08:13');
+  const btn = card(page).locator('.missed');
+  assert.match(await btn.innerText(), /I missed it/);
+  const before = plans.length;
+  await btn.click();
+  await page.waitForTimeout(500);
+  assert.ok(plans.length > before, 'planned again');
+  assert.equal(await card(page).isVisible(), false, 'old trip closed');
+  assert.equal(await page.locator('#mode').inputValue(), 'now');
+  const q = new URL(plans.at(-1)).searchParams;
+  assert.match(q.get('fromPlace') || '', /45\.52/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('KAN-23: no "I missed it" once the trip is over (the end question offers a reroute instead)', async () => {
+  const { page, ctx } = await startTrip();
+  await at(page, '08:50');
+  assert.equal(await card(page).locator('.missed').count(), 0);
+  await ctx.close();
+});
