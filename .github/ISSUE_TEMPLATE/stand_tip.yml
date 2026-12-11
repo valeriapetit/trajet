@@ -1,0 +1,30 @@
+name: Where to stand tip
+description: Share where to stand on the platform for a quick exit or transfer
+title: "[Stand] "
+labels: ["stand-tip"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks! Tips are checked before they're added to the app for everyone.
+  - type: input
+    id: station
+    attributes: { label: Station where you get off }
+    validations: { required: true }
+  - type: input
+    id: line
+    attributes: { label: Line you're on (e.g. 1 / green) }
+    validations: { required: true }
+  - type: input
+    id: direction
+    attributes: { label: Direction (end of the line, e.g. Honoré-Beaugrand) }
+    validations: { required: true }
+  - type: input
+    id: goal
+    attributes: { label: "What you do there: exit, or transfer to which line" }
+  - type: input
+    id: position
+    attributes: { label: Where to stand (front / middle / back, car number if you know it) }
+    validations: { required: true }
+  - type: input
+    id: exit
+    attributes: { label: Exit name, if it's for an exit (optional) }
