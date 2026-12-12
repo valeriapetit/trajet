@@ -626,7 +626,9 @@ async function photonFind(q){
   const r=await fetch(`https://photon.komoot.io/api/?${p}`);if(!r.ok) throw 0;
   const d=await r.json();
   return (d.features||[]).filter(f=>!f.properties?.countrycode||f.properties.countrycode==='CA').map(f=>{const o=f.properties||{};const street=[o.housenumber,o.street].filter(Boolean).join(' ');
-    return {ph:true,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],name:o.name||street,sub:[o.name&&street?street:'',o.city||o.county,o.postcode].filter(Boolean).join(' · '),
+    /* stress test batch 8: OpenStreetMap bus stops ("Newman / No 6900") are stops, not places like the mall */
+    const stopish=(o.osm_key==='highway'&&o.osm_value==='bus_stop')||(o.osm_key==='public_transport'&&/platform|stop_position/.test(o.osm_value||''));
+    return {ph:true,...(stopish?{type:'STOP',bus:true}:{}),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],name:o.name||street,sub:[o.name&&street?street:'',o.city||o.county,o.postcode].filter(Boolean).join(' · '),
       osm:o.name&&/^[NWR]$/.test(o.osm_type)&&o.osm_id&&!/^(highway|place|railway|public_transport|boundary|building)$/.test(o.osm_key)?o.osm_type+o.osm_id:undefined}});
 }
 let qid=0;
@@ -920,9 +922,11 @@ async function placeInfo(id){
   const c=store.get('doors',{}),hit=c[id];
   if(hit&&Date.now()-hit.t<30*864e5) return hit;
   const kind={N:'node',W:'way',R:'relation'}[id[0]],n=id.slice(1);if(!kind||!/^\d+$/.test(n)) return null;
-  const q=kind==='node'?`[out:json][timeout:8];node(id:${n});out tags;`
-    :`[out:json][timeout:8];${kind}(id:${n})->.p;.p out tags;(way(r.p);way.p;)->.w;.p map_to_area->.a;(node(w.w)[entrance];node(w.w)[barrier~"^(gate|entrance)$"];node(area.a)[entrance];);out 80;`;
-  const j=await Promise.race([opFetch(q),new Promise(f=>setTimeout(()=>f(null),6000))]);if(!j) return null;
+  /* stress test batch 8: no area lookup (some servers can't do it); entrances on the place's outline or within 15 m
+     of it (gates in a fence), or for a place mapped as a single point, main entrances within 150 m */
+  const q=kind==='node'?`[out:json][timeout:8];node(id:${n})->.p;.p out tags;node(around.p:150)[entrance=main];out 20;`
+    :`[out:json][timeout:8];${kind}(id:${n})->.p;.p out tags;(way(r.p);way.p;)->.w;(node(w.w)[entrance];node(w.w)[barrier~"^(gate|entrance)$"];node(around.w:15)[entrance];);out 80;`;
+  const j=await Promise.race([opTry(q,'entrances'),new Promise(f=>setTimeout(()=>f(null),9000))]);if(!j) return null;
   const els=j.elements||[],t=(els.find(e=>e.type===kind&&String(e.id)===n)||{}).tags||{};
   const e=els.filter(x=>x.type==='node'&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)).filter(x=>{const g=x.tags||{};
     if(/^(private|no|delivery|permit)$/.test(g.access||'')&&!/^(yes|designated|permissive)$/.test(g.foot||'')) return false;
@@ -1183,20 +1187,38 @@ const OVERPASS_ALL=[OVERPASS,'https://overpass.private.coffee/api/interpreter','
 if(store.get('opv',0)<2){for(const k of ['exits','acc','wnames','ents','winfo','sites','doors'])try{localStorage.removeItem(k)}catch{};store.set('opv',2)}
 let opChain=Promise.resolve(),opRetries=0,opRetryT=0;
 const opBad=j=>!j||typeof j!=='object'||/runtime error|timed out|out of memory|rate_limited/i.test(String(j.remark||''));
-function opFetch(q){
-  const go=async()=>{
-    for(const url of OVERPASS_ALL){
-      for(let k=0;k<2;k++){
-        try{
-          const r=await fetch(url,{method:'POST',body:new URLSearchParams({data:q})});
-          if(r.ok){const j=await r.json().catch(()=>null);if(!opBad(j)) return j;break}
-          if(r.status!==429) break;
-        }catch{break}
-        await new Promise(f=>setTimeout(f,1500));
-      }
+/* stress test batch 8: a server that is down can hang. Each request waits at most 7 s, a server that failed is
+   skipped for 5 minutes, and the last one that answered is asked first. ?debug=1 shows each attempt on the page. */
+const opDown={};let opGood=null;const OPLOG=[];
+const DEBUG=/[?&]debug=1\b/.test(location.search);
+function opLog(e){OPLOG.push(e);if(OPLOG.length>60)OPLOG.shift();if(DEBUG){let d=$('opdebug');if(!d){d=document.createElement('pre');d.id='opdebug';d.style.cssText='white-space:pre-wrap;font:11px ui-monospace,monospace;color:#9aa;padding:8px 16px';document.body.appendChild(d)}
+  d.textContent='Map lookups (debug)\n'+OPLOG.map(x=>`${x.at} ${x.host} ${x.what} ${x.ms} ms ${x.out}`).join('\n')}}
+async function opTry(q,what='lookup'){
+  const now=Date.now(),order=[...OVERPASS_ALL].sort((a,b)=>(a===opGood?-1:0)-(b===opGood?-1:0));
+  let list=order.filter(u=>!(opDown[u]>now));if(!list.length) list=order;
+  for(const url of list){
+    for(let k=0;k<2;k++){
+      const t0=Date.now(),ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),7000);let out='';
+      try{
+        const r=await fetch(url,{method:'POST',body:new URLSearchParams({data:q}),signal:ctl.signal});
+        if(r.ok){const j=await r.json().catch(()=>null);
+          if(!opBad(j)){clearTimeout(tm);opGood=url;delete opDown[url];opLog({at:new Date().toTimeString().slice(0,8),host:new URL(url).host,what,ms:Date.now()-t0,out:`ok (${(j.elements||[]).length})`});return j}
+          out='error answer: '+String(j?.remark||'not JSON').slice(0,60)}
+        else out='HTTP '+r.status;
+      }catch(e){out=e?.name==='AbortError'?'no answer in 7 s':'blocked or offline'}
+      clearTimeout(tm);opLog({at:new Date().toTimeString().slice(0,8),host:new URL(url).host,what,ms:Date.now()-t0,out});
+      if(!/HTTP 429/.test(out)) break;
+      await new Promise(f=>setTimeout(f,1500));
     }
-    if(opRetries<3&&!opRetryT){opRetries++;opRetryT=setTimeout(()=>{opRetryT=0;if(last)reRender()},30000)}
-    return null;
+    opDown[url]=Date.now()+5*60e3;
+  }
+  return null;
+}
+function opFetch(q,what){
+  const go=async()=>{
+    const j=await opTry(q,what);
+    if(!j&&opRetries<3&&!opRetryT){opRetries++;opRetryT=setTimeout(()=>{opRetryT=0;if(last)reRender()},30000)}
+    return j;
   };
   const p=opChain.then(go,go);opChain=p.catch(()=>{});return p;
 }
@@ -1421,7 +1443,7 @@ async function fillWays(){
     const w=els.find(e=>e.type==='way'&&e.id===id),g=w?.geometry||[];
     const t=w?.tags||{},len=g.reduce((s,p,i)=>i?s+metres(p,g[i-1]):s,0);
     const gate=gates.some(n=>g.some(p=>Math.abs(p.lat-n.lat)<1e-7&&Math.abs(p.lon-n.lon)<1e-7));
-    const keep={};for(const k of ['highway','service','access','foot','ownership','fee'])if(t[k])keep[k]=t[k];
+    const keep={};for(const k of ['highway','footway','service','access','foot','ownership','fee'])if(t[k])keep[k]=t[k];
     c[id]={g:keep,len:Math.round(len),gate,t:Date.now()};
     if(offLimits(c[id])||keep.highway==='steps') hit=true;
   }
@@ -1551,7 +1573,10 @@ function dirLines(l,cut,final){
   /* stress test batch 4: a walk to a place ends on the public sidewalk. Trailing steps on a driveway, a parking lot,
      private or customers-only paths, or an unmapped straight line over 20 m to a point inside the block, are cut. */
   let trim=null;const mapped=raw.some(x=>x.way);
-  for(const x of raw){x.wi=wayInfo(x.way);if(x.d==='STAIRS'&&x.wi?.g?.highway==='steps'&&x.wi.len&&x.wi.len<x.m-10)x.stairM=x.wi.len}
+  for(const x of raw){x.wi=wayInfo(x.way);if(x.d==='STAIRS'&&x.wi?.g?.highway==='steps'&&x.wi.len&&x.wi.len<x.m-10)x.stairM=x.wi.len;
+    /* stress test batch 8: a crosswalk carries the name of the street it crosses ("Avenue Laurier Est" 12 m before
+       170 m of Rue Rivard). You cross that street, you don't walk along it: no name. */
+    if(x.wi?.g?.footway==='crossing'&&x.m<40) x.street=''}
   if(final&&mapped){
     let m=0;const why=new Set();
     /* stress test batch 6 (Jardin botanique): only some paths inside paid grounds say "customers"; the paths after
@@ -1595,11 +1620,14 @@ function dirLines(l,cut,final){
       const lastTurn=x===raw[raw.length-1]&&x.street&&realTurn;
       /* stress test batch 7 (Parc → 419 Saint-Roch): 8 m of steps became "Stairs 85 m" with the paths after them.
          A path after stairs is its own line. */
-      if(p.d==='STAIRS'&&x.m>=10){out.push({...x,d:'CONTINUE',pts:x.pts.slice()});continue}
-      if(x.street===p.street||(x.m<20&&!lastTurn)||(!x.street&&!(x.m>=30&&realTurn))){p.m+=x.m;p.pts=p.pts.concat(x.pts);continue}
+      if(p.d==='STAIRS'){out.push({...x,d:'CONTINUE',nm:x.street?x.m:0,pts:x.pts.slice()});continue}
+      if(x.street===p.street||(x.m<20&&!lastTurn)||(!x.street&&!(x.m>=30&&realTurn))){p.m+=x.m;if(x.street&&x.street===p.street)p.nm=(p.nm||0)+x.m;p.pts=p.pts.concat(x.pts);continue}
     }
-    out.push({...x,pts:x.pts.slice()});
+    out.push({...x,nm:x.street?x.m:0,pts:x.pts.slice()});
   }
+  /* stress test batch 8 (Laurier → Casgrain): 12 m named, then 140 m of unnamed sidewalk on another street, read
+     "Avenue Laurier Est 150 m". A line keeps its street name only if most of it is on that street. */
+  for(const x of out) if(x.street&&!x.level&&x.nm!=null&&x.m-x.nm>=60&&x.nm<x.m*0.4) x.street='';
   tidyLines(out);
   out.trim=trim;out.warn=warn;
   out.forEach((x,i)=>{
@@ -1865,7 +1893,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.59';
+const APP_VERSION='alpha 0.60';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

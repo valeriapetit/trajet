@@ -24,7 +24,7 @@ after(async () => { await browser?.close(); server?.close(); });
 
 import { NOW, PLAN } from './fixture.mjs';
 
-async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' }, nominatim = null, nominatimCalls = [], mirror = null, init = null } = {}) {
+async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' }, nominatim = null, nominatimCalls = [], mirror = null, init = null, query = '' } = {}) {
   const ctx = await browser.newContext({ hasTouch: touch, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], planUrls = [];
@@ -45,7 +45,7 @@ async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touc
     return r.abort();
   });
   await page.addInitScript(() => { window.__posts = []; window.__trajetPost = (u, o) => { window.__posts.push([u, o.body.toString()]); return Promise.resolve(); }; });
-  await page.goto(app ? base : base + '?gh=1');
+  await page.goto((app ? base : base + '?gh=1') + (query ? (app ? '?' : '&') + query : ''));
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
   await page.locator('#goBtn').click();
   await page.locator('.trip').first().waitFor();
@@ -1098,5 +1098,64 @@ test('the last walking line has no ", continue to <place>" (Valéria, batch 7)',
   const { page, ctx } = await openTrip();
   const t = await stepsText(page);
   assert.doesNotMatch(t, /continue to/i, t);
+  await ctx.close();
+});
+
+/* stress test batch 8 */
+test('a server that fails is skipped for a while; the one that answered is asked first; ?debug=1 shows the attempts', async () => {
+  const main = [], back = [];
+  const nodes = [{ lat: 45.5560, lon: -73.5630, tags: { entrance: 'main' } }];
+  const { page, ctx, planUrls } = await openTrip({ toPlace: garden, query: 'debug=1',
+    overpass: r => { main.push(1); return r.fulfill({ status: 503, body: 'upstream connect error' }); },
+    mirror: r => { back.push(1); return doorsReply(nodes)(r); } });
+  assert.equal(new URL(planUrls[0]).searchParams.get('toPlace'), '45.556,-73.563');
+  await page.waitForTimeout(500);
+  const before = main.length;
+  await page.locator('#goBtn').click(); await page.waitForTimeout(800);
+  assert.equal(main.length, before, 'the failing server is not asked again right away');
+  const log = await page.locator('#opdebug').innerText();
+  assert.match(log, /overpass-api\.de entrances \d+ ms HTTP 503/);
+  assert.match(log, /overpass\.private\.coffee entrances \d+ ms ok/);
+  await ctx.close();
+});
+test('entrances: no area lookup; a place mapped as one point gets the main entrance near it', async () => {
+  const calls = [];
+  const mall = { lat: 45.4475, lon: -73.6030, name: 'Carrefour Angrignon', osm: 'N777' };
+  const reply = route => { const q = new URLSearchParams(route.request().postData() || '').get('data') || ''; calls.push(q);
+    return route.fulfill({ json: { elements: q.includes('node(id:777)') ? [{ type: 'node', id: 777, tags: { shop: 'mall' } }, { type: 'node', id: 12479316470, lat: 45.4469, lon: -73.6041, tags: { entrance: 'main', 'addr:housenumber': '7077', 'addr:street': 'Boulevard Newman' } }] : [] } }); };
+  const { page, ctx, planUrls } = await openTrip({ toPlace: mall, overpass: reply });
+  assert.equal(new URL(planUrls[0]).searchParams.get('toPlace'), '45.4469,-73.6041');
+  assert.match(await page.locator('.trip').first().locator('li.k-arr').innerText(), /main entrance, 7077 Boulevard Newman/);
+  assert.ok(!calls.some(q => q.includes('map_to_area')));
+  await ctx.close();
+  const c2 = [];
+  const r2 = await openTrip({ toPlace: garden, overpass: doorsReply([]), overpassCalls: c2 });
+  assert.ok(c2.some(q => { const d = new URLSearchParams(q).get('data') || ''; return d.includes('relation(id:5555)') && d.includes('around.w:15') && !d.includes('map_to_area'); }));
+  await r2.ctx.close();
+});
+test('a short named crossing does not name the long sidewalk after it (Laurier → Casgrain)', async () => {
+  const steps = [{ ...st('DEPART', 'Avenue Laurier Est', 12, [at2(0, 0), at2(12, 0)]), osmWay: 970044158 },
+    { ...st('CONTINUE', '', 170, [at2(12, 0), at2(182, 0)]), osmWay: 970044155 },
+    { ...st('LEFT', 'Avenue Maguire', 180, [at2(182, 0), at2(182, -180)]), osmWay: 1 }];
+  const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps) });
+  const items = await dirItems(page);
+  assert.doesNotMatch(items[0], /Laurier/, items.join(' | '));
+  assert.match(items[0], /180 m/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  // and once the path tags are known, a crosswalk keeps no name at all
+  const o = { elements: [wayEl(970044158, { highway: 'footway', footway: 'crossing' }, [at2(0, 0), at2(12, 0)]), wayEl(970044155, { highway: 'footway', footway: 'sidewalk' }, [at2(12, 0), at2(182, 0)])] };
+  const steps2 = [{ ...st('DEPART', 'Avenue Laurier Est', 30, [at2(0, 0), at2(30, 0)]), osmWay: 970044158 }, ...steps.slice(1)];
+  const r = await openTrip({ plan: walkPlan(steps2), overpass: o });
+  await r.page.waitForTimeout(800);
+  assert.doesNotMatch((await dirItems(r.page)).join(' | '), /Laurier/);
+  await r.ctx.close();
+});
+test('nothing is folded into a "Stairs" line (8 m of steps, then 3 m and 34 m of path)', async () => {
+  const steps = [st('DEPART', 'Rue Durocher', 47, [at2(0, 0), at2(47, 0)]), st('STAIRS', '', 8, [at2(47, 0), at2(55, 0)]),
+    st('CONTINUE', '', 3, [at2(55, 0), at2(58, 0)]), st('CONTINUE', '', 34, [at2(58, 0), at2(92, 0)])];
+  const { page, ctx } = await openTrip({ plan: walkPlan(steps) });
+  const items = await dirItems(page), stairs = items.find(t => /Stairs/.test(t));
+  assert.doesNotMatch(stairs, /\d+ m/, items.join(' | '));
   await ctx.close();
 });
