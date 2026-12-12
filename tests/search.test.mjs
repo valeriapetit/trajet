@@ -299,3 +299,14 @@ test('"Jardin botanique": the garden comes before Rue du Jardin house numbers', 
   assert.match(r[0], /Jardin botanique de Montréal/, r.join(' | '));
   await ctx.close();
 });
+
+test('"Carrefour Angrignon": the mall before bus stops of the same name', async () => {
+  const stop = (lat) => ({ type: 'STOP', name: 'Carrefour Angrignon', lat, lon: -73.6020, modes: ['BUS'] });
+  const { page, ctx } = await open({ osm: () => [stop(45.4460), stop(45.4465), stop(45.4470)],
+    photon: () => [feat('Carrefour Angrignon', 45.4475, -73.6030, { osm_type: 'W', osm_id: 7, osm_key: 'shop' })] });
+  await type(page, 'Carrefour Angrignon');
+  const r = await rows(page);
+  assert.doesNotMatch(r[0], /🚏/, r.join(' | '));
+  assert.match(r[0], /Carrefour Angrignon/);
+  await ctx.close();
+});

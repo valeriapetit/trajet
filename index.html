@@ -560,7 +560,8 @@ function rank(q,A,O,P,alias='',ref=null){
     const station=x.type==='STOP', addr=!!x.aq||x.type==='ADDRESS', place=!station&&!addr;
     let s=m*2;
     if(num) s+=addr?0.6:place?0.1:0;
-    else s+=station&&m===1?0.6:place?0.3:0;
+    /* stress test batch 7: "Carrefour Angrignon" listed 3 bus stops of that name before the mall */
+    else s+=station&&m===1&&!x.bus?0.6:place?0.3:0;
     if(words(x.name)[0]===words(alias||q)[0]) s+=0.15;
     /* stress test batch 6: "Jardin botanique" listed only Rue du Jardin house numbers. With no number typed,
        named places come before street addresses */
@@ -921,7 +922,7 @@ async function placeInfo(id){
   const kind={N:'node',W:'way',R:'relation'}[id[0]],n=id.slice(1);if(!kind||!/^\d+$/.test(n)) return null;
   const q=kind==='node'?`[out:json][timeout:8];node(id:${n});out tags;`
     :`[out:json][timeout:8];${kind}(id:${n})->.p;.p out tags;(way(r.p);way.p;)->.w;.p map_to_area->.a;(node(w.w)[entrance];node(w.w)[barrier~"^(gate|entrance)$"];node(area.a)[entrance];);out 80;`;
-  const j=await Promise.race([opFetch(q),new Promise(f=>setTimeout(()=>f(null),4000))]);if(!j) return null;
+  const j=await Promise.race([opFetch(q),new Promise(f=>setTimeout(()=>f(null),6000))]);if(!j) return null;
   const els=j.elements||[],t=(els.find(e=>e.type===kind&&String(e.id)===n)||{}).tags||{};
   const e=els.filter(x=>x.type==='node'&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)).filter(x=>{const g=x.tags||{};
     if(/^(private|no|delivery|permit)$/.test(g.access||'')&&!/^(yes|designated|permissive)$/.test(g.foot||'')) return false;
@@ -1174,20 +1175,27 @@ drawRide();
    metro entrance at the exact spot where the walking path reaches the street. Only that spot's
    coordinates are sent (never your location), and answers are kept on the phone for 30 days. */
 const OVERPASS='https://overpass-api.de/api/interpreter';
-/* stress test batch 3: the free Overpass service turns away requests sent at the same time (429), and
-   exits, elevators, street names and station exits were all asked at once, so names went missing.
-   One request at a time, and a busy answer is retried twice. Resolves to the answer's JSON, or null. */
-let opChain=Promise.resolve();
+/* stress test batch 7: the public Overpass servers fail now and then ("upstream connect error", or an answer that
+   says "runtime error" with no data). Then the next server is asked; if all fail, the phone tries again quietly
+   30 s later. A failed answer is never kept as "nothing there". */
+const OVERPASS_ALL=[OVERPASS,'https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+/* answers kept during an outage may say "nothing there": drop them once */
+if(store.get('opv',0)<2){for(const k of ['exits','acc','wnames','ents','winfo','sites','doors'])try{localStorage.removeItem(k)}catch{};store.set('opv',2)}
+let opChain=Promise.resolve(),opRetries=0,opRetryT=0;
+const opBad=j=>!j||typeof j!=='object'||/runtime error|timed out|out of memory|rate_limited/i.test(String(j.remark||''));
 function opFetch(q){
   const go=async()=>{
-    for(let k=0;k<3;k++){
-      try{
-        const r=await fetch(OVERPASS,{method:'POST',body:new URLSearchParams({data:q})});
-        if(r.ok) return await r.json();
-        if(r.status!==429&&r.status!==504) return null;
-      }catch{return null}
-      await new Promise(f=>setTimeout(f,[1500,4000][k]||0));
+    for(const url of OVERPASS_ALL){
+      for(let k=0;k<2;k++){
+        try{
+          const r=await fetch(url,{method:'POST',body:new URLSearchParams({data:q})});
+          if(r.ok){const j=await r.json().catch(()=>null);if(!opBad(j)) return j;break}
+          if(r.status!==429) break;
+        }catch{break}
+        await new Promise(f=>setTimeout(f,1500));
+      }
     }
+    if(opRetries<3&&!opRetryT){opRetries++;opRetryT=setTimeout(()=>{opRetryT=0;if(last)reRender()},30000)}
     return null;
   };
   const p=opChain.then(go,go);opChain=p.catch(()=>{});return p;
@@ -1585,6 +1593,9 @@ function dirLines(l,cut,final){
       const pg=ends(p.pts),xg=ends(x.pts),ang=pg&&xg?Math.abs(((xg.s-pg.e)%360+540)%360-180):null;
       const realTurn=ang!=null?ang>=60:/LEFT|RIGHT/.test(x.d)&&!/SLIGHTLY/.test(x.d);
       const lastTurn=x===raw[raw.length-1]&&x.street&&realTurn;
+      /* stress test batch 7 (Parc → 419 Saint-Roch): 8 m of steps became "Stairs 85 m" with the paths after them.
+         A path after stairs is its own line. */
+      if(p.d==='STAIRS'&&x.m>=10){out.push({...x,d:'CONTINUE',pts:x.pts.slice()});continue}
       if(x.street===p.street||(x.m<20&&!lastTurn)||(!x.street&&!(x.m>=30&&realTurn))){p.m+=x.m;p.pts=p.pts.concat(x.pts);continue}
     }
     out.push({...x,pts:x.pts.slice()});
@@ -1852,7 +1863,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.57';
+const APP_VERSION='alpha 0.58';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

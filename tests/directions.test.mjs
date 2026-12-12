@@ -24,7 +24,7 @@ after(async () => { await browser?.close(); server?.close(); });
 
 import { NOW, PLAN } from './fixture.mjs';
 
-async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' }, nominatim = null, nominatimCalls = [] } = {}) {
+async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' }, nominatim = null, nominatimCalls = [], mirror = null, init = null } = {}) {
   const ctx = await browser.newContext({ hasTouch: touch, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], planUrls = [];
@@ -34,11 +34,13 @@ async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touc
     localStorage.setItem('lastTo', JSON.stringify(to));
     if (tips) localStorage.setItem('stand', JSON.stringify(tips));
   }, [toPlace, tips]);
+  if (init) await page.addInitScript(init);
   await page.route('**/*', r => {
     const u = r.request().url();
     if (u.startsWith(base)) return r.continue();
     if (/\/api\/v\d+\/plan/.test(u)) { planUrls.push(u); return r.fulfill({ json: plan }); }
     if (overpass && u.includes('overpass-api.de')) { overpassCalls.push(r.request().postData() || ''); return typeof overpass === 'function' ? overpass(r) : r.fulfill({ json: overpass }); }
+    if (mirror && u.includes('overpass.private.coffee')) return mirror(r);
     if (nominatim && u.includes('nominatim.openstreetmap.org')) { nominatimCalls.push({ u, t: Date.now(), ref: r.request().headers().referer || '' }); return r.fulfill({ json: nominatim(new URL(u)) }); }
     return r.abort();
   });
@@ -1053,6 +1055,41 @@ test('one tap under a transfer reports that it took longer, with the trip detail
   assert.match(await page.locator('.trip').first().locator('.xask').first().innerText(), /Thanks, noted/, 'still thanked after a refresh');
   assert.equal((await page.evaluate(() => window.__posts)).length, 1, 'sent once');
   assert.match(await page.locator('#privReports').textContent(), /Took longer \/ Took less/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* stress test batch 7: both public Overpass servers were failing, so names and entrances silently went missing */
+test('when Overpass answers "runtime error", a backup server is asked, and the failure is not kept', async () => {
+  const nodes = [{ lat: 45.5560, lon: -73.5630, tags: { entrance: 'main' } }];
+  const broken = r => r.fulfill({ json: { version: 0.6, remark: 'runtime error: open64: 2 No such file or directory /osm3s_osm_base', elements: [] } });
+  const { page, ctx, errors, planUrls } = await openTrip({ toPlace: garden, overpass: broken, mirror: doorsReply(nodes, { fee: 'yes' }) });
+  assert.equal(new URL(planUrls[0]).searchParams.get('toPlace'), '45.556,-73.563', 'the backup server found the main entrance');
+  assert.match(await page.locator('.trip').first().locator('li.k-arr').innerText(), /main entrance[\s\S]*Entry is ticketed/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  // all servers failing: the trip still works, and nothing is kept as "no entrance"
+  const r = await openTrip({ toPlace: garden, overpass: broken, mirror: broken });
+  assert.equal(new URL(r.planUrls[0]).searchParams.get('toPlace'), '45.56,-73.565');
+  assert.equal(await r.page.evaluate(() => localStorage.getItem('doors')), null);
+  await r.ctx.close();
+});
+test('answers kept during the outage are dropped once, so entrances are looked up again', async () => {
+  const nodes = [{ lat: 45.5560, lon: -73.5630, tags: { entrance: 'main' } }];
+  const init = () => { if (!localStorage.getItem('opv')) localStorage.setItem('doors', JSON.stringify({ R5555: { e: [], fee: false, t: Date.now() } })); };
+  const { ctx, planUrls } = await openTrip({ toPlace: garden, overpass: doorsReply(nodes), init });
+  assert.equal(new URL(planUrls[0]).searchParams.get('toPlace'), '45.556,-73.563');
+  await ctx.close();
+});
+test('a "Stairs" line is only the stairs, not the paths after them (Parc → 419 Saint-Roch)', async () => {
+  const steps = [{ ...st('DEPART', 'Rue Durocher', 47, [at2(0, 0), at2(47, 0)]), osmWay: 1328226852 },
+    { ...st('STAIRS', '', 8, [at2(47, 0), at2(55, 0)]), osmWay: 1327932158 },
+    { ...st('CONTINUE', '', 37, [at2(55, 0), at2(92, 0)]), osmWay: 708113207 },
+    { ...st('CONTINUE', '', 47, [at2(92, 0), at2(139, 0)]), osmWay: 0 }];
+  const { page, ctx, errors } = await openTrip({ plan: lastWalk(steps, [...at2(139, 0), '419 Rue Saint-Roch']) });
+  const text = (await dirItems(page)).join(' | ');
+  assert.doesNotMatch(text, /Stairs[^|]*\d{2} m/, text);
+  assert.match(text, /Stairs/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
