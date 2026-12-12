@@ -394,3 +394,21 @@ test('KAN-38: the first arrow points the compass way you set off', async () => {
   assert.match(await stepsText(page), /Head northeast on\s+Rue A[\s\S]*Turn right onto\s+Rue B/);
   await ctx.close();
 });
+
+test('KAN-38: her Villa-Maria walk: every step says "continue" and has no path of its own, the turns come from the walk\'s path', async () => {
+  const p = walkPlan([
+    { ...st('CONTINUE', '', 300, []), polyline: { points: '', precision: 6, length: 0 } },
+    { ...st('CONTINUE', 'Rue de Terrebonne', 170, []), polyline: { points: '', precision: 6, length: 0 } },
+    { ...st('CONTINUE', 'Chemin de la Côte-Saint-Luc', 270, []), polyline: { points: '', precision: 6, length: 0 } },
+    { ...st('CONTINUE', 'Boulevard Décarie', 270, []), polyline: { points: '', precision: 6, length: 0 } }]);
+  p.itineraries[0].legs[0].legGeometry = encodePl([at2(0, 0), at2(150, 0), at2(300, 0), at2(300, -170), at2(570, -170), at2(570, -440)]);
+  const { page, ctx, errors } = await openTrip({ plan: p });
+  const t = await stepsText(page);
+  assert.match(t, /Head north\s+300 m/);
+  assert.match(t, /Turn left onto\s+Rue de Terrebonne/);
+  assert.match(t, /Turn right onto\s+Chemin de la Côte-Saint-Luc/);
+  assert.match(t, /Turn left onto\s+Boulevard Décarie/);
+  assert.doesNotMatch(t, /Continue/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
