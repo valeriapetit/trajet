@@ -35,6 +35,7 @@ async function open({ clipboard = true } = {}) {
   page.on('pageerror', e => errors.push(e.message));
   await page.route(u => !u.href.startsWith(base), r => r.abort());
   await page.goto(base);
+  await page.locator('#tipOpen').click();   // the tip jar opens in its own sheet
   return { page, ctx, errors };
 }
 const text = (p, sel) => p.locator(sel).innerText();
@@ -233,7 +234,7 @@ test('PayPal and Interac sit side by side with the currency note underneath', as
   const note = await page.locator('#payNote').boundingBox();
   assert.ok(Math.abs(pp.y - et.y) < 2 && pp.x < et.x, 'same row, PayPal first');
   assert.ok(note.y >= Math.max(pp.y + pp.height, et.y + et.height), 'note below both buttons');
-  assert.match(await page.locator('#payNote').innerText(), /PayPal is mostly for other currencies.*Interac e.Transfer is recommended/s);
+  assert.match(await page.locator('#payNote').innerText(), /In Canada\? Interac e.Transfer is best.*PayPal is for other currencies/s);
   const size = await page.locator('#payNote').evaluate(e => parseFloat(getComputedStyle(e).fontSize));
   assert.ok(size <= 12, `tiny type (${size}px)`);
   await ctx.close();
@@ -241,9 +242,11 @@ test('PayPal and Interac sit side by side with the currency note underneath', as
 
 test('tip jar text says it stays free while it costs nothing but time', async () => {
   const { page, ctx } = await open();
-  assert.match(await page.locator('#tip').innerText(), /I code Trajet in my spare time[\s\S]*simple service for people who'd rather not rely on big tech/);
-  assert.doesNotMatch(await page.locator('#tip').innerText(), /not a coder/);
-  assert.match(await page.locator('#tip').innerText(), /keep it that way as long as it runs on open-source tools and costs me nothing but my time/);
+  const t = await page.locator('#tip').innerText();
+  assert.match(t, /spare time: free, ad-free, no big tech/);
+  assert.doesNotMatch(t, /not a coder/);
+  assert.match(t, /stays free as long as it costs me nothing but time/);
+  assert.ok(t.length < 520, `short copy (${t.length} chars)`);
   await ctx.close();
 });
 
@@ -259,6 +262,7 @@ test('coming back after tapping PayPal shows a thank-you with 🙏, once', async
   await page.goto(base);
   await page.evaluate(() => { window.open = () => null; });
   assert.equal(await page.locator('#thanks').isHidden(), true);
+  await page.locator('#tipOpen').click();
   await page.locator('#payPP').click();
   await leave(page); await page.clock.fastForward(60000); await back(page);
   assert.equal(await page.locator('#thanks').isVisible(), true);
@@ -275,6 +279,7 @@ test('copying the e-Transfer address then coming back also thanks; a quick blink
   await page.clock.install({ time: new Date('2026-12-15T12:00:00-05:00') });
   await page.route(u => !u.href.startsWith(base), r => r.abort());
   await page.goto(base);
+  await page.locator('#tipOpen').click();
   await page.locator('#payET').click(); await page.locator('#cpMail').click(); await page.locator('#cpMail').click();
   await page.waitForFunction(() => /Copied/.test(document.getElementById('cpMail').innerText));
   await leave(page); await page.clock.fastForward(1000); await back(page);
@@ -297,5 +302,21 @@ test('license and fork-notice links still reach GitHub, built from the encoded r
   const { page, ctx } = await open();
   const hrefs = await page.locator('#madeBy a').evaluateAll(as => as.map(a => a.href));
   assert.deepEqual(hrefs, ['https://github.com/valeriapetit/trajet/blob/main/LICENSE', 'https://github.com/valeriapetit/trajet/blob/main/NOTICE.md']);
+  await ctx.close();
+});
+
+test('the tip jar is in its own sheet: closed at first, opens from the header, closes with ✕, Escape or a tap outside', async () => {
+  const { page, ctx, errors } = await open();
+  assert.equal(await page.locator('#tipSheet').isVisible(), true);
+  await page.locator('#tipClose').click();
+  assert.equal(await page.locator('#tipSheet').isVisible(), false);
+  assert.equal(await page.locator('#payET').isVisible(), false, 'not on the main screen any more');
+  await page.locator('#tipOpen').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#tipSheet').isVisible(), false);
+  await page.locator('#tipOpen').click();
+  await page.mouse.click(10, 10);
+  assert.equal(await page.locator('#tipSheet').isVisible(), false);
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
