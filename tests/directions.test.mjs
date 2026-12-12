@@ -24,7 +24,7 @@ after(async () => { await browser?.close(); server?.close(); });
 
 import { NOW, PLAN } from './fixture.mjs';
 
-async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' } } = {}) {
+async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' }, nominatim = null, nominatimCalls = [] } = {}) {
   const ctx = await browser.newContext({ hasTouch: touch, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], planUrls = [];
@@ -39,6 +39,7 @@ async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touc
     if (u.startsWith(base)) return r.continue();
     if (/\/api\/v\d+\/plan/.test(u)) { planUrls.push(u); return r.fulfill({ json: plan }); }
     if (overpass && u.includes('overpass-api.de')) { overpassCalls.push(r.request().postData() || ''); return typeof overpass === 'function' ? overpass(r) : r.fulfill({ json: overpass }); }
+    if (nominatim && u.includes('nominatim.openstreetmap.org')) { nominatimCalls.push({ u, t: Date.now(), ref: r.request().headers().referer || '' }); return r.fulfill({ json: nominatim(new URL(u)) }); }
     return r.abort();
   });
   await page.addInitScript(() => { window.__posts = []; window.__trajetPost = (u, o) => { window.__posts.push([u, o.body.toString()]); return Promise.resolve(); }; });
@@ -898,5 +899,38 @@ test('no website link for social-media pages, bad addresses, or plain addresses'
   assert.equal(await page.locator('a.tosite').count(), 0);
   const site = /^\[out:json\]\[timeout:15\];(node|way|relation)\(id:\d+\);out tags;$/;
   assert.ok(!calls.some(c => site.test(new URLSearchParams(c).get('data') || '')), 'no website lookup without a place ID');
+  await ctx.close();
+});
+
+/* Valéria said yes: if Overpass can't name a stretch (busy or nothing found), Nominatim is asked, one request a
+   second, and only if its street runs the same way as the walk (a corner must not give the cross street). */
+test('unnamed stretches fall back to Nominatim, one request a second, never the cross street', async () => {
+  const P = [[0, 0], [0, -70], [140, -70], [140, -330], [420, -330], [475, -330], [475, -510], [491, -510]];
+  const names = [['DEPART', 'Boulevard Saint-Joseph Est'], ['RIGHT', 'Rue Rivard'], ['LEFT', 'Avenue Laurier Est'], ['RIGHT', ''], ['CONTINUE', 'Avenue Henri-Julien'], ['LEFT', ''], ['RIGHT', 'Avenue Casgrain']];
+  const steps = names.map(([d, n], k) => st(d, n, Math.round(Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1])), [at2(...P[k]), at2(...P[k + 1])]));
+  const line = (a, b) => ({ type: 'LineString', coordinates: [a, b].map(([la, lo]) => [lo, la]) });
+  const near = (u, q) => Math.abs(+u.searchParams.get('lat') - q[0]) < 2e-4 && Math.abs(+u.searchParams.get('lon') - q[1]) < 2e-4;
+  const calls = [];
+  const nominatim = u => near(u, at2(280, -330))
+    ? { category: 'highway', type: 'residential', name: 'Avenue Henri-Julien', geojson: line(at2(100, -330), at2(600, -330)) }
+    : { category: 'highway', type: 'residential', name: 'Rue Gilford', geojson: line(at2(300, -420), at2(700, -420)) };  // crosses Maguire: refused
+  const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps), overpass: r => r.fulfill({ status: 500, body: '' }), nominatim, nominatimCalls: calls });
+  await page.locator('.trip').first().locator('.steps:has-text("Henri-Julien")').waitFor({ state: 'attached' });
+  await page.waitForTimeout(1500);
+  const text = (await page.locator('.trip').first().locator('ol.dir').first().locator('li').allInnerTexts()).join(' | ');
+  assert.match(text, /turn right onto Avenue Henri-Julien/, text);
+  assert.doesNotMatch(text, /Gilford/, 'the cross street at a corner is never used');
+  assert.equal(calls.length, 2, calls.map(c => c.u).join(' '));
+  assert.ok(calls[1].t - calls[0].t >= 1000, `one request a second (${calls[1].t - calls[0].t} ms)`);
+  for (const c of calls) {
+    const u = new URL(c.u);
+    assert.equal(u.searchParams.get('zoom'), '17');
+    assert.ok(!u.searchParams.get('lat').startsWith('45.52'), 'never the phone\'s own location');
+    assert.ok(c.ref.startsWith('http'), 'the page is named in the Referer, as the usage policy asks');
+  }
+  await page.locator('#goBtn').click(); await page.waitForTimeout(1500);
+  assert.equal(calls.length, 2, 'answers kept on the phone, not asked again');
+  assert.match(await page.locator('body').textContent(), /same map point goes to Nominatim/, 'the privacy section says so');
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
