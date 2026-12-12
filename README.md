@@ -27,6 +27,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Metro exit names (KAN-26): when a walk leaves a metro station, the phone asks OpenStreetMap (Overpass) for the entrance at that exact point and shows "Exit: <name>". Only that point is sent, never your location; answers are kept on the phone for 30 days
 - Walking steps say where to go next (KAN-39): "Turn left onto Rue A, continue to Rue B", and the last step names where the walk ends (the station, your stop or your destination)
 - Stair icons read left to right (up climbs to the top right, down goes to the bottom right); ♿ next to stations that have elevators (from OpenStreetMap); the Help & FAQ page has a legend of every icon
+- Walking streets without a name: when the trip planner sends a stretch with no street name, the phone asks OpenStreetMap which street it is (only that map point, kept 30 days). The last line says which side of the street you arrive on.
 - Crash reports: if the app breaks, one tap sends a crash report (error, version, device type, last buttons tapped; never places, locations or typed text) to the Jira board through the same Jotform form as bug reports. The same crash is offered once a day per phone
 - Tip jar in its own sheet, opened from the "Tip jar" button at the top, with shorter text. The first screen is spaced out, with a "More" arrow inviting people to scroll
 - Help & FAQ page (faq.html): every feature explained in plain words, progress, how to report a bug or ask for a feature, privacy and credits
@@ -69,7 +70,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.41") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.42") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```
@@ -78,6 +79,8 @@ npm test
 ```
 They cover the tip jar (amounts, the Interac e-Transfer button, show/copy of the address)
 and the report form.
+
+Walking directions have a standing real-world check too: see [TESTING.md](TESTING.md).
 
 ## License and credit
 [MIT](LICENSE) © 2026 Valeria Petit: original idea, design and code.

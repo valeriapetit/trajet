@@ -478,9 +478,9 @@ test('KAN-39: a noisy walk reads like a person would say it: only the real stree
 /* Valéria's test case: Station Laurier → 5333 Avenue Casgrain, a walk that zigzagged through
    sidewalk and crossing jogs (rebuilt from her list: west, then north and west like a staircase) */
 test('KAN-39: the Laurier → Casgrain walk reads as a few real street changes, not a zigzag', async () => {
-  const pts = [[0, 0], [0, -70], [30, -70], [30, -85], [125, -85], [125, -140], [133, -140], [133, -230], [173, -230], [173, -290], [333, -290], [333, -300], [373, -300], [381, -306], [396, -306], [396, -380]];
+  const pts = [[0, 0], [0, -70], [30, -70], [30, -85], [125, -85], [125, -140], [133, -140], [133, -230], [173, -230], [173, -290], [333, -290], [333, -300], [373, -300], [373, -480], [389, -480]];
   const names = [['DEPART', 'Boulevard Saint-Joseph Est'], ['RIGHT', 'Rue Rivard'], ['LEFT', 'Rue Chapais'], ['RIGHT', 'Rue Rivard'], ['LEFT', 'Avenue Laurier Est'], ['RIGHT', 'Rue Saint-Denis'], ['LEFT', 'Avenue Laurier Est'],
-    ['RIGHT', ''], ['LEFT', ''], ['RIGHT', ''], ['LEFT', 'Rue Boucher'], ['RIGHT', 'Avenue Henri-Julien'], ['SLIGHTLY_LEFT', ''], ['SLIGHTLY_RIGHT', ''], ['LEFT', 'Avenue Casgrain']];
+    ['RIGHT', ''], ['LEFT', ''], ['RIGHT', ''], ['LEFT', 'Rue Boucher'], ['RIGHT', 'Avenue Henri-Julien'], ['LEFT', ''], ['RIGHT', 'Avenue Casgrain']];
   const steps = names.map(([d, n], k) => { const a = at2(...pts[k]), b = at2(...pts[k + 1]);
     return st(d, n, Math.round(Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1])), [a, b]); });
   const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps) });
@@ -492,9 +492,49 @@ test('KAN-39: the Laurier → Casgrain walk reads as a few real street changes, 
   assert.match(text, /Turn right onto Rue Rivard/);
   assert.match(text, /Turn left onto Avenue Laurier Est/);
   assert.match(text, /Avenue Henri-Julien/);
-  assert.match(text, /Turn left onto Avenue Casgrain/);
+  assert.match(text, /Turn right onto Avenue Casgrain/, 'Google: the last turn is RIGHT onto Casgrain (16 m), not folded away');
   assert.deepEqual(errors, []);
   console.log('# Laurier → Casgrain:', text.replace(/\n/g, ' '));
+  await ctx.close();
+});
+
+/* Google's route 2 for the same trip (checked by a browser helper on 0.39): Laurier 260 m, right onto
+   Henri-Julien 280 m, left onto Maguire 190 m, right onto Casgrain 16 m, address on the right.
+   The router sends Henri-Julien's first 280 m and Maguire with no name: the phone asks OpenStreetMap. */
+test('KAN-39: unnamed stretches get their street name from OpenStreetMap; the end says which side the address is on', async () => {
+  const P = [[0, 0], [0, -70], [140, -70], [140, -330], [420, -330], [475, -330], [475, -510], [491, -510]];
+  const names = [['DEPART', 'Boulevard Saint-Joseph Est'], ['RIGHT', 'Rue Rivard'], ['LEFT', 'Avenue Laurier Est'], ['RIGHT', ''], ['CONTINUE', 'Avenue Henri-Julien'], ['LEFT', ''], ['RIGHT', 'Avenue Casgrain']];
+  const steps = names.map(([d, n], k) => st(d, n, Math.round(Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1])), [at2(...P[k]), at2(...P[k + 1])]));
+  const DEST = at2(491, -495);                                   // 15 m east of the end: on the right, walking north
+  const plan = walkPlan(steps), L = plan.itineraries[0].legs;
+  plan.itineraries[0].legs = [{ ...L[0], to: { name: '5333 Avenue Casgrain', lat: DEST[0], lon: DEST[1] } }];
+  const way = (name, a, b) => ({ type: 'way', tags: { highway: 'residential', name }, geometry: [a, b].map(([la, lo]) => ({ lat: la, lon: lo })) });
+  const overpass = { elements: [
+    way('Avenue Henri-Julien', at2(100, -330), at2(600, -330)),
+    way('Avenue Maguire', at2(475, -200), at2(475, -700)),
+    way('Rue Gilford', at2(280, -200), at2(280, -500))] };   // crosses the middle of the Henri-Julien stretch: wrong way, ignored
+  const calls = [];
+  const { page, ctx, errors } = await openTrip({ plan, overpass, overpassCalls: calls });
+  await page.locator('.trip').first().locator('.steps:has-text("Maguire")').waitFor({ state: 'attached' });
+  await page.locator('.trip').first().locator('.steps').evaluate(e => { e.hidden = false; });
+  const items = await page.locator('.trip').first().locator('ol.dir').first().locator('li').allInnerTexts();
+  const text = items.join(' | ');
+  assert.match(text, /Turn right onto Avenue Henri-Julien, continue to Avenue Maguire\s+340 m/, text);
+  assert.equal((text.match(/Henri-Julien/g) || []).length, 2, 'one Henri-Julien line (+ the "continue to" before it), not a repeat: ' + text);
+  assert.match(text, /Turn left onto Avenue Maguire, continue to Avenue Casgrain\s+180 m/);
+  assert.match(text, /Turn right onto Avenue Casgrain/);
+  assert.match(items[items.length - 1], /5333 Avenue Casgrain is on your right/);
+  assert.doesNotMatch(text, /Gilford/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fit = await page.locator('ol.dir').first().evaluate(e => e.scrollWidth <= e.clientWidth + 1);
+  assert.ok(fit, 'on a phone, the distances stay inside the card');
+  assert.ok(!decodeURIComponent(calls.join('')).includes('45.52,'), 'never the phone\'s own location');
+  const asked = () => calls.filter(c => decodeURIComponent(c).includes('highway')).length, n = asked();
+  assert.equal(n, 1, 'all unnamed stretches asked in one request');
+  await page.locator('#goBtn').click(); await page.waitForTimeout(400);
+  assert.equal(asked(), n, 'street names remembered on the phone, not asked again');
+  assert.deepEqual(errors, []);
+  console.log('# Google route 2:', text.replace(/\n/g, ' '));
   await ctx.close();
 });
 
