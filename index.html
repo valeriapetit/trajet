@@ -299,7 +299,7 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li><b>Worked out on your phone:</b> walking directions, transfer times, "where to stand" and the rush-hour hint are built from the route you already got. Nothing extra is sent for them.</li>
     <li><b>Your location</b> is read only if you allow it. It's sent as your starting point to the trip planner, and as a "near me" hint to the address services below so nearby results come first.</li>
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points (and your stop, if you add one), the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
-    <li><b>Metro exits, elevators and street names: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></b> (through the Overpass service) receives only the map points of the stations on your route and of the spot where your walk leaves a metro station, to look up exit names and which stations have elevators (♿), and the map point in the middle of any walking stretch the trip planner sends without a street name, to name that street. Never your own location. Answers are kept on your phone for 30 days.</li>
+    <li><b>Metro exits, elevators and street names: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></b> (through the Overpass service) receives only the map points of the stations on your route and of the spot where your walk leaves a metro station, to look up exit names and which stations have elevators (♿), the map point in the middle of any walking stretch the trip planner sends without a street name, to name that street, and the map IDs of the paths your walk uses, to warn about stairs and private or ticketed grounds. Never your own location. Answers are kept on your phone for 30 days.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
     <li id="privCrash"><b>Crash reports:</b> if Trajet breaks, it offers to send me a crash report. Only if you tap Send, it goes to my private form on <b>Jotform</b>, which files it in my private <b>Jira</b> tracker. It holds the error, the Trajet version, browser and screen size, the part of the app that was open and the names of the last buttons you tapped. Never what you typed, your places, your location or your trip: emails, phone numbers and map coordinates are removed from the error before it is sent.</li>
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
@@ -932,7 +932,7 @@ function render(d){
       <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(with ${BUF(f)} min to spare at the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0,!!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(shownTo)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
     </div>`;
   }).join('');
-  fillExits();fillAccess();fillStreets();fillEntrances();
+  fillExits();fillAccess();fillStreets();fillEntrances();fillWays();
 }
 /* straight-line distance × 1.3 for street detours, at the chosen walking speed (no extra request) */
 function walkEstimate(){
@@ -1256,6 +1256,43 @@ function exitCut(l,station){
   if(!best||best.d<60||(start&&metres(start,best.e)<40)) return null;
   return best;
 }
+/* ---------- stress test batch 4: private or paid grounds, and real stair lengths ---------- */
+/* The router says which OpenStreetMap path each step uses (osmWay). The phone asks OpenStreetMap for those paths'
+   tags, all at once, kept 30 days: is it a driveway or parking lot, private, customers only, with a gate, or stairs
+   (and how long the stairs really are). Only path IDs are sent, never your location. */
+const wiPending=new Set();
+function wayInfo(id){
+  if(!id) return null;
+  const hit=store.get('winfo',{})[id];
+  if(hit&&Date.now()-hit.t<30*864e5) return hit;
+  if(wiPending.size<80) wiPending.add(id);
+  return undefined;
+}
+async function fillWays(){
+  if(!wiPending.size) return;
+  const ids=[...wiPending];wiPending.clear();
+  const q=`[out:json][timeout:15];way(id:${ids.join(',')});out tags geom;node(w)[barrier~"^(gate|lift_gate|swing_gate|turnstile)$"];out;`;
+  const j=await opFetch(q);if(!j) return;
+  const els=j.elements||[],gates=els.filter(e=>e.type==='node'),c=store.get('winfo',{});let hit=false;
+  for(const id of ids){
+    const w=els.find(e=>e.type==='way'&&e.id===id),g=w?.geometry||[];
+    const t=w?.tags||{},len=g.reduce((s,p,i)=>i?s+metres(p,g[i-1]):s,0);
+    const gate=gates.some(n=>g.some(p=>Math.abs(p.lat-n.lat)<1e-7&&Math.abs(p.lon-n.lon)<1e-7));
+    const keep={};for(const k of ['highway','service','access','foot','ownership','fee'])if(t[k])keep[k]=t[k];
+    c[id]={g:keep,len:Math.round(len),gate,t:Date.now()};
+    if(offLimits(c[id])||keep.highway==='steps') hit=true;
+  }
+  const keys=Object.keys(c);while(keys.length>800)delete c[keys.shift()];store.set('winfo',c);
+  if(hit&&last) reRender();
+}
+/* why a path isn't a public way to walk to a door: 'customers' (ticketed or customers only), 'private', 'lot' */
+function offLimits(w){
+  if(!w) return null;const t=w.g||{},footOk=/^(yes|designated|permissive)$/.test(t.foot||'');
+  if(/^customers$/.test(t.access||'')||t.fee==='yes') return 'customers';
+  if(!footOk&&(/^(private|no|permit|delivery|destination_private)$/.test(t.access||'')||t.ownership==='private'||w.gate)) return 'private';
+  if(/^(driveway|parking_aisle)$/.test(t.service||'')||t.highway==='parking_aisle') return 'lot';
+  return null;
+}
 /* ---------- walking directions (from OpenStreetMap, via the router) ---------- */
 const TURN={DEPART:['↑','Head off'],CONTINUE:['↑','Continue'],SLIGHTLY_LEFT:['↖','Keep left'],LEFT:['↰','Turn left'],HARD_LEFT:['↰','Sharp left'],
   SLIGHTLY_RIGHT:['↗','Keep right'],RIGHT:['↱','Turn right'],HARD_RIGHT:['↱','Sharp right'],UTURN_LEFT:['↶','Turn around'],UTURN_RIGHT:['↷','Turn around'],
@@ -1351,7 +1388,7 @@ function tidyLines(L){
   }
   return L;
 }
-function dirLines(l,cut){
+function dirLines(l,cut,final){
   const raw=[],paths=stepPaths(l);
   if(cut) raw.push({d:'STAIRS',street:'',m:0,level:{up:true,exit:true,enter:false},elev:false,pts:[],exName:cut.e.n||'',ex:null,alt:true});
   for(const [j,s] of (l.steps||[]).entries()){
@@ -1365,8 +1402,22 @@ function dirLines(l,cut){
       const len=q=>q.reduce((t,p,k)=>k?t+metres(p,q[k-1]):0,0),full=len(pts),rest=[P,...pts.slice(cut.i)];
       if(full>0) m=m*len(rest)/full;pts=rest;dd='DEPART';
     }
-    raw.push({d:dd,street,m,level,elev:d==='ELEVATOR',pts,exName:String(s.exit||'').trim(),ex:level?.exit&&pts.length?pts[pts.length-1]:null});
+    raw.push({way:Number(s.osmWay)||0,d:dd,street,m,level,elev:d==='ELEVATOR',pts,exName:String(s.exit||'').trim(),ex:level?.exit&&pts.length?pts[pts.length-1]:null});
   }
+  /* stress test batch 4: a walk to a place ends on the public sidewalk. Trailing steps on a driveway, a parking lot,
+     private or customers-only paths, or an unmapped straight line over 20 m to a point inside the block, are cut. */
+  let trim=null;const mapped=raw.some(x=>x.way);
+  for(const x of raw){x.wi=wayInfo(x.way);if(x.d==='STAIRS'&&x.wi?.g?.highway==='steps'&&x.wi.len&&x.wi.len<x.m-10)x.stairM=x.wi.len}
+  if(final&&mapped){
+    let m=0;const why=new Set();
+    while(raw.length>1){
+      const x=raw[raw.length-1];if(x.level) break;
+      const k=x.way?offLimits(x.wi):(x.m>20?'line':null);
+      if(!k) break;why.add(k);m+=x.m;raw.pop();
+    }
+    if(m) trim={m,why:why.has('customers')?'customers':why.has('private')?'private':'lot'};
+  }
+  const warn=raw.some(x=>x.way&&/customers|private/.test(offLimits(x.wi)||''));
   /* stress test batch 4 (Rue Maguire): a separately mapped sidewalk comes as several short unnamed pieces
      (sidewalk, crossing, sidewalk…), each too short to look up. Join unnamed pieces going the same way first. */
   for(let i=1;i<raw.length;i++){
@@ -1391,6 +1442,7 @@ function dirLines(l,cut){
     out.push({...x,pts:x.pts.slice()});
   }
   tidyLines(out);
+  out.trim=trim;out.warn=warn;
   out.forEach((x,i)=>{
     if(i===0||(x.d==='DEPART'&&out[i-1].level)){
       /* stress test V3: a first step without its own path still gets a compass way, from the rest of the walk */
@@ -1424,7 +1476,7 @@ function destSide(l,lines){
 function walkSteps(l,prev,next,dest){
   const metroIn=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const cut=metroIn&&!(next&&isT(next))?exitCut(l,prev.to):null;
-  const lines=dirLines(l,cut);if(!lines.length) return '';
+  const lines=dirLines(l,cut,!(next&&isT(next)));if(!lines.length) return '';
   const side=next&&isT(next)?'':destSide(l,lines);
   const fromMetro=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const items=lines.map((x,i)=>{
@@ -1434,7 +1486,7 @@ function walkSteps(l,prev,next,dest){
       if(x.level.exit){const onto=x.street||lines[i+1]?.street;txt=`${fromMetro?'Exit':'Up'} to the street${onto?` onto <b>${esc(onto)}</b>`:''}`;const ex=x.ex?` data-ex="${x.ex.lat.toFixed(6)},${x.ex.lon.toFixed(6)}" data-st="${esc(prev?.to?.name||'')}"`:'',known=x.exName?`<small class="exn">Exit: ${esc(x.exName)}</small>`:'<small class="exn" hidden></small>';
         return `<li${x.exName?'':ex}>${arrow('exit')}<span>${txt}${known}</span></li>`}
       txt=`${how} ${x.level.up?'up':'down'}${x.n>1?` · ${x.n} levels`:''}`;ic=x.elev?'elevator':x.level.up?'up':'down';
-    } else if(i>0&&x.d==='DEPART'&&lines[i-1].level) txt=x.head?`Head ${x.head}`:'Head off';
+    } else if(x.d==='STAIRS'&&x.stairM) txt=`Path with about ${walkDist(x.stairM)} of stairs`; else if(i>0&&x.d==='DEPART'&&lines[i-1].level) txt=x.head?`Head ${x.head}`:'Head off';
     else if(i===0&&(x.d==='DEPART'||x.d==='CONTINUE')) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
     let on=x.street&&!x.level?` ${i===0||x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
     /* Valéria (stress test batch 4): anchor each turn on the street you're on, "From Rue Maguire, turn right onto
@@ -1457,8 +1509,12 @@ function walkSteps(l,prev,next,dest){
   const under=(l.steps||[]).filter(s=>lvl(s.fromLevel)<0&&lvl(s.toLevel)<0&&!/STAIRS|ELEVATOR/.test(s.relativeDirection)).reduce((t,s)=>t+(s.distance||0),0);
   const xferWalk=prev&&next&&isT(prev)&&isT(next);   /* a transfer inside a station is not the RÉSO */
   const reso=under>=150&&!xferWalk?`<li class="dwarn">${arrow('warn')}<span>About ${walkDist(under)} of this walk is indoors, in the underground city (RÉSO). Follow the signs; some passages close at night.</span></li>`:'';
+  /* stress test batch 4: private or ticketed grounds */
+  const tr=lines.trim;
+  const offl=tr?`<li class="dwarn">${arrow('warn')}<span>${tr.why==='customers'?`Ticketed or customers-only grounds start here (the last ${walkDist(tr.m)}). Use the public entrance.`:`The place is set back from the street: the way in crosses a private lot or driveway, so the directions stop on the sidewalk.`}</span></li>`:'';
+  const midw=lines.warn?`<li class="dwarn">${arrow('warn')}<span>Part of this walk is on a private or customers-only path. It may be closed.</span></li>`:'';
   const there=side?`<li class="dside">${arrow('pin')}<span>${lastStop(l,next,dest).replace(/^your destination$/,'Your destination')} is on your <b>${side}</b></span></li>`:'';
-  return `<ol class="dir">${reso}${items.slice(0,MAX).join('')}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}${there}</ol>`;
+  return `<ol class="dir">${reso}${midw}${items.slice(0,MAX).join('')}${offl}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}${there}</ol>`;
 }
 /* transfer effort from the router's real walking time between the two platforms/stops */
 function xferTag(l){
@@ -1626,7 +1682,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.51';
+const APP_VERSION='alpha 0.52';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
