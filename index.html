@@ -1115,11 +1115,12 @@ function heading(pts){const d=headDeg(pts);return d==null?'':COMPASS[Math.round(
 function ends(pts){
   if(pts.length<2) return null;
   const a=pts[0],z=pts[pts.length-1];
-  const b=pts.find(p=>metres(p,a)>=8)||z,y=[...pts].reverse().find(p=>metres(p,z)>=8)||a;
+  const far=(arr,o)=>arr.find(p=>metres(p,o)>=25)||arr.find(p=>metres(p,o)>=8);
+  const b=far(pts,a)||z,y=far([...pts].reverse(),z)||a;
   return metres(a,b)<2||metres(y,z)<2?null:{s:bearing(a,b),e:bearing(y,z)};
 }
 const turnOf=deg=>{const a=((deg%360)+540)%360-180,m=Math.abs(a),L=a<0;
-  return m<25?'CONTINUE':m<60?(L?'SLIGHTLY_LEFT':'SLIGHTLY_RIGHT'):m<135?(L?'LEFT':'RIGHT'):m<165?(L?'HARD_LEFT':'HARD_RIGHT'):(L?'UTURN_LEFT':'UTURN_RIGHT')};
+  return m<30?'CONTINUE':m<60?(L?'SLIGHTLY_LEFT':'SLIGHTLY_RIGHT'):m<135?(L?'LEFT':'RIGHT'):m<165?(L?'HARD_LEFT':'HARD_RIGHT'):(L?'UTURN_LEFT':'UTURN_RIGHT')};
 const MEASURED=/^(CONTINUE|SLIGHTLY_|LEFT|RIGHT|HARD_|UTURN_)/;
 /* how far to walk, rounded for reading at a glance */
 const walkDist=m=>m<100?`${Math.max(5,Math.round(m/5)*5)} m`:m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(1)} km`;
@@ -1139,20 +1140,32 @@ function stepPaths(l){
     const d1=d0+(s?.distance||0)*k,pts=[at(d0)];for(let i=0;i<g.length;i++)if(cum[i]>d0&&cum[i]<d1)pts.push(g[i]);pts.push(at(d1));d0=d1;return pts});
 }
 function dirLines(l){
-  const out=[],paths=stepPaths(l);
+  const raw=[],paths=stepPaths(l);
   for(const [j,s] of (l.steps||[]).entries()){
-    let d=s?.relativeDirection;if(!TURN[d]) continue;
+    const d=s?.relativeDirection;if(!TURN[d]) continue;
     const a=lvl(s.fromLevel),b=lvl(s.toLevel),m=s.distance||0,street=(s.streetName||'').trim();
-    const level=a!=null&&b!=null&&a!==b?{up:b>a,exit:a<0&&b>=0,enter:a>=0&&b<0}:null;
-    const p=out[out.length-1],pts=paths[j]||[],g=ends(pts);
-    /* measured turn, when both steps have a usable path on the map */
-    if(p&&!level&&!p.level&&g&&p.g&&MEASURED.test(d)) d=turnOf(g.s-p.g.e);
-    if(p&&!level&&!p.level&&((d==='CONTINUE'&&(street===p.street||!street))||(m<5&&!/HARD|UTURN/.test(d)))){
-      p.m+=m;if(pts.length){p.pts=p.pts.concat(pts);p.g=ends(p.pts)||p.g}continue}
-    const hd=out.length?null:headDeg(pts);
-    out.push({d,street,m,level,elev:d==='ELEVATOR',head:hd==null?'':COMPASS[Math.round(hd/45)%8],hd,pts,g,
-      exName:String(s.exit||'').trim(),ex:level?.exit&&pts.length?pts[pts.length-1]:null});
+    const level=a!=null&&b!=null&&a!==b?{up:b>a,exit:a<0&&b>=0,enter:a>=0&&b<0}:null,pts=paths[j]||[];
+    raw.push({d,street,m,level,elev:d==='ELEVATOR',pts,exName:String(s.exit||'').trim(),ex:level?.exit&&pts.length?pts[pts.length-1]:null});
   }
+  /* KAN-39: keep it simple, like a person would say it: one line per real street change.
+     Bends on the same street, sidewalk bits, crossings and short unnamed links fold into the line before.
+     An unnamed path stays only if it is long and really turns (else you'd miss a turn). */
+  const out=[];
+  for(const x of raw){
+    const p=out[out.length-1];
+    if(p&&!x.level&&!p.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(x.d)){
+      const pg=ends(p.pts),xg=ends(x.pts),ang=pg&&xg?Math.abs(((xg.s-pg.e)%360+540)%360-180):null;
+      const realTurn=ang!=null?ang>=60:/LEFT|RIGHT/.test(x.d)&&!/SLIGHTLY/.test(x.d);
+      if(x.street===p.street||x.m<20||(!x.street&&!(x.m>=30&&realTurn))){p.m+=x.m;p.pts=p.pts.concat(x.pts);continue}
+    }
+    out.push({...x,pts:x.pts.slice()});
+  }
+  out.forEach((x,i)=>{
+    if(i===0){const hd=headDeg(x.pts);x.hd=hd;x.head=hd==null?'':COMPASS[Math.round(hd/45)%8];return}
+    const p=out[i-1],pg=ends(p.pts),xg=ends(x.pts);x.head='';
+    /* the turn is measured on the map; the router's own label is the fallback */
+    if(!x.level&&!p.level&&pg&&xg&&MEASURED.test(x.d)) x.d=turnOf(xg.s-pg.e);
+  });
   return out;
 }
 /* where a walk ends, for "continue to …": a station or stop by name, else the destination */
@@ -1350,7 +1363,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.38';
+const APP_VERSION='alpha 0.39';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
