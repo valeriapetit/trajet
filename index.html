@@ -100,7 +100,8 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .dir{list-style:none;margin:6px 0 2px;padding:0}.steps .dir li{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:14px}.dir i{font-style:normal;font-weight:700;width:18px;flex:none;text-align:center;color:var(--acc)}
 .steps .dir li:has(.ta){align-items:center}.dir .ta{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:var(--ink)}
 .dir .ta-left,.dir .ta-sharpLeft,.dir .ta-slightLeft,.dir .ta-uturnLeft,.dir .ta-right,.dir .ta-sharpRight,.dir .ta-slightRight,.dir .ta-uturnRight{background:var(--acc);color:#fff}
-.dir .ta-exit,.dir .ta-up,.dir .ta-down,.dir .ta-elevator{background:rgba(245,128,37,.22);color:#ffb37a}.dir small{margin-left:auto;padding-left:8px;white-space:nowrap}.dir li>span{flex:1;min-width:0;overflow-wrap:break-word}
+.dir .ta-warn,.dir .ta-exit,.dir .ta-up,.dir .ta-down,.dir .ta-elevator{background:rgba(245,128,37,.22);color:#ffb37a}.dir small{margin-left:auto;padding-left:8px;white-space:nowrap}.dir li>span{flex:1;min-width:0;overflow-wrap:break-word}
+.dir .dwarn span{color:#ffb37a}
 .xfer{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin:2px 0}.xfer.q{background:#30a46c22;color:#30a46c}.xfer.l{background:#e5a00022;color:#c78a00}
 .busy{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:4px;color:var(--mute)}
 .stand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.stand b{color:var(--ink)}.stand select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:14px}.stand a{font-size:13px;color:var(--mute)}.sendtip{background:var(--bg);border-radius:10px;padding:6px 8px}.sendtip .chip{min-height:44px}
@@ -428,7 +429,7 @@ let saved=store.get('saved',[]);
 
 const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};
 const hm=d=>new Date(d).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-const mins=s=>{const m=Math.round(s/60);return m<60?`${m}<small> min</small>`:`${Math.floor(m/60)}<small> h </small>${m%60}<small> min</small>`};
+const mins=s=>{const m=Math.round(s/60);if(m<1)return `&lt;1<small> min</small>`;return m<60?`${m}<small> min</small>`:`${Math.floor(m/60)}<small> h </small>${m%60}<small> min</small>`};
 if(to) $('to').value=to.name;
 
 /* ---------- location ---------- */
@@ -813,7 +814,14 @@ const isBus=l=>['BUS','COACH','TROLLEYBUS'].includes(l.mode)||l.routeType===3;
 const BUF=l=>isBus(l)?set.bus:set.rail; /* minutes to reach the stop/platform, user-adjustable */
 const isT=l=>!['WALK','BIKE','CAR','RENTAL','PITSTOP'].includes(l.mode);
 const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+/* stress test batch 3 (C2): some stops come in ALL CAPS ("STATION HENRI-BOURASSA"); write them like a sign */
+const SMALL=new Set(['de','du','des','la','le','les','et','d','l','à','au','aux']);
+function niceName(n){
+  if(typeof n!=='string'||n==='START'||n==='END'||!/[A-ZÀ-Ý]{3}/.test(n)||n!==n.toUpperCase()) return n;
+  let k=0;return n.toLowerCase().replace(/[\p{L}]+/gu,w=>(k++&&SMALL.has(w))?w:w[0].toUpperCase()+w.slice(1));
+}
 function prep(it){
+  for(const l of it.legs||[]){for(const p of [l.from,l.to,...(l.intermediateStops||[])])if(p&&p.name)p.name=niceName(p.name);if(l.headsign)l.headsign=niceName(l.headsign)}
   const legs=it.legs||[];const fi=legs.findIndex(isT);
   if(fi<0) return {...it,leaveBy:new Date(it.startTime),door:it.duration,first:null,walkS:it.duration,walkM:legs[0]?.distance};
   const first=legs[fi];
@@ -897,7 +905,9 @@ function render(d){
     const inMin=Math.round((it.leaveBy-Date.now())/60000);
     const when=it.missed?'Too late to catch':inMin<=0?'<b class="now">Leave now</b>':`Leave by <b>${hm(it.leaveBy)}</b> · in ${inMin} min`;
     const f=it.first;
-    const near=f?`<div class="go"><b>${Math.max(1,Math.round(it.walkS/60))} min walk</b>${it.walkM?` (${Math.round(it.walkM/10)*10} m)`:''} to ${esc(f.from?.name)} + ${BUF(f)} min buffer</div>
+    /* stress test batch 3: starting at the stop itself said "1 min walk (0 m)" */
+    const atStop=it.walkS<45||(it.walkM>0&&it.walkM<20);
+    const near=f?`<div class="go">${atStop?`<b>Start at ${esc(f.from?.name)}</b>`:`<b>${Math.max(1,Math.round(it.walkS/60))} min walk</b>${it.walkM?` (${Math.round(it.walkM/10)*10} m)`:''} to ${esc(f.from?.name)}`} + ${BUF(f)} min buffer</div>
       <div class="go">${f.realTime?'<span class="live"></span>':''}${bullet(f)} departs <b>${hm(f.startTime)}</b>${f.headsign?` → ${esc(f.headsign)}`:''}</div>`:'<div class="go">Walk the whole way</div>';
     const walkMin=Math.round(legs.filter(l=>l.mode==='WALK').reduce((s,l)=>s+l.duration,0)/60);
     return `${it._alt?'<p class="altnote">No other reasonable route. Here\'s another departure time instead.</p>':''}<div class="trip${best?' best':''}${it.missed?' gone':''}" data-i="${i}" tabindex="0">
@@ -907,7 +917,7 @@ function render(d){
       <div class="legs">${chips}</div>
       ${near}
       <div class="go">${it.transfers?it.transfers+' transfer'+(it.transfers>1?'s':''):'No transfers'} · ${walkMin} min walking${it.tight?` · <span class="warn">${it.tight} tight transfer${it.tight>1?'s':''}</span>`:''}${(()=>{const f=fare(it);return f?' · '+f:''})()}</div>
-      <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0,!!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(shownTo)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
+      <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(with ${BUF(f)} min to spare at the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0,!!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(shownTo)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
     </div>`;
   }).join('');
   fillExits();fillAccess();fillStreets();fillEntrances();
@@ -1071,6 +1081,24 @@ drawRide();
    metro entrance at the exact spot where the walking path reaches the street. Only that spot's
    coordinates are sent (never your location), and answers are kept on the phone for 30 days. */
 const OVERPASS='https://overpass-api.de/api/interpreter';
+/* stress test batch 3: the free Overpass service turns away requests sent at the same time (429), and
+   exits, elevators, street names and station exits were all asked at once, so names went missing.
+   One request at a time, and a busy answer is retried twice. Resolves to the answer's JSON, or null. */
+let opChain=Promise.resolve();
+function opFetch(q){
+  const go=async()=>{
+    for(let k=0;k<3;k++){
+      try{
+        const r=await fetch(OVERPASS,{method:'POST',body:new URLSearchParams({data:q})});
+        if(r.ok) return await r.json();
+        if(r.status!==429&&r.status!==504) return null;
+      }catch{return null}
+      await new Promise(f=>setTimeout(f,[1500,4000][k]||0));
+    }
+    return null;
+  };
+  const p=opChain.then(go,go);opChain=p.catch(()=>{});return p;
+}
 const exitCache=()=>store.get('exits',{});
 function exitLabel(t,station){
   const nm=String(t.name||'').trim(),ref=String(t.ref||'').trim(),n=norm(nm),st=norm(station||'');
@@ -1080,10 +1108,10 @@ function exitLabel(t,station){
 async function exitName(lat,lon,station){
   const k=`${lat.toFixed(5)},${lon.toFixed(5)}`,c=exitCache();
   if(c[k]&&Date.now()-c[k].t<30*864e5) return c[k].n;
-  const q=`[out:json][timeout:8];node(around:35,${lat},${lon})[railway=subway_entrance];out tags center 5;`;
+  const q=`[out:json][timeout:8];node(around:35,${lat},${lon})[railway=subway_entrance];out 5;`;
   try{
-    const r=await fetch(OVERPASS,{method:'POST',body:new URLSearchParams({data:q})});if(!r.ok) return '';
-    const j=await r.json(),best=(j.elements||[]).filter(e=>e.tags?.railway==='subway_entrance').map(e=>({e,d:metres({lat:e.lat,lon:e.lon},{lat,lon})})).sort((a,b)=>a.d-b.d)[0];
+    const j=await opFetch(q);if(!j) return '';
+    const best=(j.elements||[]).filter(e=>e.tags?.railway==='subway_entrance').map(e=>({e,d:metres({lat:e.lat,lon:e.lon},{lat,lon})})).sort((a,b)=>a.d-b.d)[0];
     const n=best?exitLabel(best.e.tags||{},station):'';
     const all=exitCache();all[k]={n,t:Date.now()};const keys=Object.keys(all);if(keys.length>200)delete all[keys[0]];store.set('exits',all);
     return n;
@@ -1110,10 +1138,10 @@ async function fillAccess(){
   const c=store.get('acc',{}),now=Date.now(),fresh=k=>c[k]&&now-c[k].t<30*864e5;
   const need=[...new Set(els.map(e=>e.dataset.st))].filter(k=>!fresh(k)).slice(0,12);
   if(need.length){
-    const q='[out:json][timeout:8];('+need.map(k=>`node(around:250,${k})[railway=station];`).join('')+');out tags 40;';
+    const q='[out:json][timeout:8];('+need.map(k=>`node(around:250,${k})[railway=station];`).join('')+');out 40;';   /* "out tags" would drop the nodes' coordinates */
     try{
-      const r=await fetch(OVERPASS,{method:'POST',body:new URLSearchParams({data:q})});
-      if(r.ok){const j=await r.json();
+      const j=await opFetch(q);
+      if(j){
         for(const k of need){const [la,lo]=k.split(',').map(Number);
           const st=(j.elements||[]).filter(e=>metres({lat:e.lat,lon:e.lon},{lat:la,lon:lo})<=250).sort((a,b)=>metres({lat:a.lat,lon:a.lon},{lat:la,lon:lo})-metres({lat:b.lat,lon:b.lon},{lat:la,lon:lo}))[0];
           c[k]={a:st?.tags?.wheelchair==='yes',t:now}}
@@ -1146,8 +1174,8 @@ async function fillStreets(){
   const q='[out:json][timeout:8];('+need.map(([,p])=>`way(around:25,${p.lat.toFixed(6)},${p.lon.toFixed(6)})[highway][name];`).join('')+');out tags geom 80;';
   let found=false;
   try{
-    const r=await fetch(OVERPASS,{method:'POST',body:new URLSearchParams({data:q})});if(!r.ok) return;
-    const ways=((await r.json()).elements||[]).filter(e=>e.type==='way'&&e.tags?.name&&Array.isArray(e.geometry));
+    const j=await opFetch(q);if(!j) return;
+    const ways=(j.elements||[]).filter(e=>e.type==='way'&&e.tags?.name&&Array.isArray(e.geometry));
     const c=store.get('wnames',{});
     for(const [k,p] of need){
       let best=null;
@@ -1184,8 +1212,8 @@ async function fillEntrances(){
   const q='[out:json][timeout:8];('+need.map(([,p])=>`node(around:300,${p.lat.toFixed(6)},${p.lon.toFixed(6)})[railway=subway_entrance];`).join('')+');out 60;';
   let more=false;
   try{
-    const r=await fetch(OVERPASS,{method:'POST',body:new URLSearchParams({data:q})});if(!r.ok) return;
-    const els=((await r.json()).elements||[]).filter(e=>e.tags?.railway==='subway_entrance'&&Number.isFinite(e.lat));
+    const j=await opFetch(q);if(!j) return;
+    const els=(j.elements||[]).filter(e=>e.tags?.railway==='subway_entrance'&&Number.isFinite(e.lat));
     const c=store.get('ents',{});
     for(const [k,p] of need){
       const e=els.filter(x=>metres({lat:x.lat,lon:x.lon},p)<=300).map(x=>({lat:x.lat,lon:x.lon,n:exitLabel(x.tags||{},p.name)}));
@@ -1237,6 +1265,7 @@ const ARROW={
   down:'M3 9h5v4h4v4h4v4h5M12 3l7 7M19 5v5h-5',
   elevator:'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 10l3-3 3 3M9 14l3 3 3-3',
   exit:'M12 21V9M7 14l5-5 5 5M4 4h16',
+  warn:'M12 3 2 21h20L12 3zM12 10v5M12 18v.5',
   pin:'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'};
 const TURN_ARROW={DEPART:'straight',CONTINUE:'straight',SLIGHTLY_LEFT:'slightLeft',LEFT:'left',HARD_LEFT:'sharpLeft',SLIGHTLY_RIGHT:'slightRight',
   RIGHT:'right',HARD_RIGHT:'sharpRight',UTURN_LEFT:'uturnLeft',UTURN_RIGHT:'uturnRight',CIRCLE_CLOCKWISE:'round',CIRCLE_COUNTERCLOCKWISE:'round',STAIRS:'up',ELEVATOR:'elevator'};
@@ -1333,6 +1362,8 @@ function dirLines(l,cut){
   const out=[];
   for(const x of raw){
     const p=out[out.length-1];
+    /* stress test batch 3 (D2): flights of stairs one after another, same way, are one line */
+    if(p&&p.level&&x.level&&!p.level.exit&&!x.level.exit&&!x.level.enter&&p.level.up===x.level.up&&p.elev===x.elev&&p.d===x.d){p.n=(p.n||1)+1;p.m+=x.m;p.pts=p.pts.concat(x.pts);continue}
     if(p&&!x.level&&!p.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(x.d)){
       const pg=ends(p.pts),xg=ends(x.pts),ang=pg&&xg?Math.abs(((xg.s-pg.e)%360+540)%360-180):null;
       const realTurn=ang!=null?ang>=60:/LEFT|RIGHT/.test(x.d)&&!/SLIGHTLY/.test(x.d);
@@ -1362,10 +1393,15 @@ function lastStop(l,next,dest){
 function destSide(l,lines){
   const D=l.to,x=lines[lines.length-1];
   if(!x||x.level||!Number.isFinite(D?.lat)||!Number.isFinite(D?.lon)) return '';
-  const pts=x.pts,z=pts[pts.length-1];if(!z||metres(z,D)>80||metres(z,D)<3) return '';
-  const y=[...pts].reverse().find(p=>metres(p,z)>=8);if(!y) return '';
-  const v=enu(z,y),w=enu(D,y),len=Math.hypot(v.x,v.y),cross=(v.x*w.y-v.y*w.x)/len;
-  return Math.abs(cross)<3?'':cross>0?'left':'right';
+  const pts=x.pts,z=pts[pts.length-1];if(!z||metres(z,D)>80) return '';
+  /* stress test batch 3 (X1, H1): the path often ends with a crossing or a spur to the door, which points the
+     wrong way. Use the street stretch before the last 12 m, and say nothing unless the place is clearly to one side. */
+  const back=d=>{let t=0;for(let i=pts.length-1;i>0;i--){const s=metres(pts[i],pts[i-1]);if(t+s>=d){const f=(d-t)/s;return {lat:pts[i].lat+(pts[i-1].lat-pts[i].lat)*f,lon:pts[i].lon+(pts[i-1].lon-pts[i].lon)*f}}t+=s}return null};
+  const tot=pts.reduce((t,p,i)=>i?t+metres(p,pts[i-1]):0,0);
+  const a=back(Math.min(12,tot*0.3)),b=back(Math.min(40,tot));if(!a||!b||metres(a,b)<8) return '';
+  const v=enu(a,b),w=enu(D,a),lv=Math.hypot(v.x,v.y),lw=Math.hypot(w.x,w.y);if(lw<3) return '';
+  const cross=(v.x*w.y-v.y*w.x)/lv,sin=cross/lw;
+  return Math.abs(cross)<4||Math.abs(sin)<0.4?'':cross>0?'left':'right';
 }
 function walkSteps(l,prev,next,dest){
   const metroIn=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
@@ -1379,7 +1415,7 @@ function walkSteps(l,prev,next,dest){
       const how=x.elev?'Elevator':x.d==='STAIRS'?'Stairs':'Go';
       if(x.level.exit){const onto=x.street||lines[i+1]?.street;txt=`${fromMetro?'Exit':'Up'} to the street${onto?` onto <b>${esc(onto)}</b>`:''}`;const ex=x.ex?` data-ex="${x.ex.lat.toFixed(6)},${x.ex.lon.toFixed(6)}" data-st="${esc(prev?.to?.name||'')}"`:'',known=x.exName?`<small class="exn">Exit: ${esc(x.exName)}</small>`:'<small class="exn" hidden></small>';
         return `<li${x.exName?'':ex}>${arrow('exit')}<span>${txt}${known}</span></li>`}
-      txt=`${how} ${x.level.up?'up':'down'}`;ic=x.elev?'elevator':x.level.up?'up':'down';
+      txt=`${how} ${x.level.up?'up':'down'}${x.n>1?` · ${x.n} levels`:''}`;ic=x.elev?'elevator':x.level.up?'up':'down';
     } else if(i>0&&x.d==='DEPART'&&lines[i-1].level) txt=x.head?`Head ${x.head}`:'Head off';
     else if(i===0&&(x.d==='DEPART'||x.d==='CONTINUE')) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
     const on=x.street&&!x.level?` ${i===0||x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
@@ -1392,8 +1428,12 @@ function walkSteps(l,prev,next,dest){
     return `<li>${arrow(ic,rot)}<span>${txt}${on}${until}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
   });
   const MAX=15,more=items.length-MAX;
+  /* stress test batch 3 (D2): a real-world warning when much of the walk is underground (Montreal's RÉSO) */
+  const under=(l.steps||[]).filter(s=>lvl(s.fromLevel)<0&&lvl(s.toLevel)<0&&!/STAIRS|ELEVATOR/.test(s.relativeDirection)).reduce((t,s)=>t+(s.distance||0),0);
+  const xferWalk=prev&&next&&isT(prev)&&isT(next);   /* a transfer inside a station is not the RÉSO */
+  const reso=under>=150&&!xferWalk?`<li class="dwarn">${arrow('warn')}<span>About ${walkDist(under)} of this walk is indoors, in the underground city (RÉSO). Follow the signs; some passages close at night.</span></li>`:'';
   const there=side?`<li class="dside">${arrow('pin')}<span>${lastStop(l,next,dest).replace(/^your destination$/,'Your destination')} is on your <b>${side}</b></span></li>`:'';
-  return `<ol class="dir">${items.slice(0,MAX).join('')}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}${there}</ol>`;
+  return `<ol class="dir">${reso}${items.slice(0,MAX).join('')}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}${there}</ol>`;
 }
 /* transfer effort from the router's real walking time between the two platforms/stops */
 function xferTag(l){
@@ -1561,7 +1601,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.47';
+const APP_VERSION='alpha 0.48';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
