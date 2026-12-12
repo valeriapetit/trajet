@@ -240,3 +240,51 @@ test('"Carré Saint-Louis" also finds Square Saint-Louis', async () => {
   assert.match(r[0], /Square Saint-Louis/, r.join(' | '));
   await ctx.close();
 });
+
+/* Walking stress test, batch 5 */
+test('every suggestion says its town or borough, never just "Canada, Québec"', async () => {
+  const A = n => [{ name: 'Canada', adminLevel: 2 }, { name: 'Québec', adminLevel: 4 }, { name: n, adminLevel: 8 }];
+  const { page, ctx } = await open({ osm: () => [{ type: 'PLACE', name: 'Église Saint-Raphaël-Archange', lat: 45.4960, lon: -73.8900, areas: A("L'Île-Bizard–Sainte-Geneviève") }] });
+  await type(page, 'Église Saint-Raphaël');
+  const r = await rows(page);
+  assert.match(r[0], /L'Île-Bizard–Sainte-Geneviève/);
+  assert.doesNotMatch(r[0], /Canada|Québec/);
+  await ctx.close();
+});
+
+test('of two places with the same name, the one near the start of the trip comes first', async () => {
+  const lvl8 = n => [{ name: n, adminLevel: 8 }];
+  const { page, ctx } = await open({
+    osm: q => /moulin|bizard/i.test(q) ? [{ type: 'PLACE', name: 'Parc du Bizard', lat: 45.4990, lon: -73.8890, areas: lvl8("L'Île-Bizard") }]
+      : [{ type: 'PLACE', name: 'Église Saint-Raphaël-Archange', lat: 45.4980, lon: -73.6290, areas: lvl8('Côte-des-Neiges') },
+         { type: 'PLACE', name: 'Église Saint-Raphaël-Archange', lat: 45.4960, lon: -73.8900, areas: lvl8("L'Île-Bizard") }],
+  });
+  await page.locator('#from').fill('Parc du Bizard'); await page.locator('#sugg li').first().waitFor(); await page.waitForTimeout(400);
+  await page.locator('#sugg li').first().dispatchEvent('mousedown');
+  await type(page, 'Église Saint-Raphaël-Archange');
+  const r = await rows(page);
+  assert.match(r[0], /Île-Bizard/, r.join(' | '));
+  await ctx.close();
+});
+
+test('train stations get a train icon', async () => {
+  const { page, ctx } = await open({ osm: () => [{ type: 'STOP', name: 'Gare Lachine', lat: 45.4400, lon: -73.6720 }, { type: 'STOP', name: 'Lachine', lat: 45.44, lon: -73.67, modes: ['RAIL'] }] });
+  await type(page, 'Lachine');
+  const r = await rows(page);
+  assert.match(r.find(t => /Gare Lachine/.test(t)), /🚆/);
+  assert.ok(!r.some(t => /🚇/.test(t)), r.join(' | '));
+  await ctx.close();
+});
+
+test('a picked landmark keeps its map ID (for its website link); addresses do not', async () => {
+  const { page, ctx } = await open({ photon: q => /mus/i.test(q)
+    ? [feat('Musée des beaux-arts de Montréal', 45.4986, -73.5794, { osm_type: 'W', osm_id: 4321, osm_key: 'tourism' })]
+    : [feat('Rue Sherbrooke Ouest', 45.4986, -73.5794, { osm_type: 'W', osm_id: 99, osm_key: 'highway' })] });
+  await type(page, 'Musée des beaux-arts');
+  await page.locator('#sugg li', { hasText: 'beaux-arts' }).first().dispatchEvent('mousedown');
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('lastTo'))).osm, 'W4321');
+  await type(page, 'Rue Sherbrooke Ouest');
+  await page.locator('#sugg li', { hasText: 'Sherbrooke' }).first().dispatchEvent('mousedown');
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('lastTo'))).osm, undefined);
+  await ctx.close();
+});
