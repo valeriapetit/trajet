@@ -533,7 +533,7 @@ const LANDMARKS={'olympic stadium':'Stade olympique','big o':'Stade olympique','
   'bell centre':'Centre Bell','udem':'Université de Montréal','central station':'Gare Centrale','union station':'Gare Centrale','gare centrale':'Gare Centrale',
   'museum of fine arts':'Musée des beaux-arts de Montréal','mbam':'Musée des beaux-arts de Montréal','jean drapeau':'Parc Jean-Drapeau','la ronde':'La Ronde',
   'notre dame basilica':'Basilique Notre-Dame de Montréal','casino':'Casino de Montréal','place des arts':'Place des Arts','quartier des spectacles':'Quartier des spectacles',
-  'jewish general':'Hôpital général juif','chum':'CHUM','muhc':'Centre universitaire de santé McGill','glen site':'Centre universitaire de santé McGill'};
+  'jewish general':'Hôpital général juif','carre saint louis':'Square Saint-Louis','carre st louis':'Square Saint-Louis','chum':'CHUM','muhc':'Centre universitaire de santé McGill','glen site':'Centre universitaire de santé McGill'};
 function landmark(q){const n=plain(q);if(n.length<3) return '';
   for(const k in LANDMARKS) if(n===k||(n.length>=5&&k.startsWith(n))) return LANDMARKS[k];
   return '';}
@@ -549,7 +549,7 @@ function rank(q,A,O,P,alias=''){
   O=O.filter(near);P=P.filter(near);
   const others=O.filter(m=>!A.length||m.type!=='ADDRESS');
   const seen=[];
-  const dup=x=>seen.some(y=>plain(y.name)===plain(x.name)&&(x.lat==null||y.lat==null?(!x.sub||!y.sub||plain(y.sub).includes(plain(x.sub).split(' ')[0])||plain(x.sub).includes(plain(y.sub).split(' ')[0])):km(x,y)<0.3));
+  const dup=x=>seen.some(y=>plain(y.name)===plain(x.name)&&(x.lat==null||y.lat==null?(!x.sub||!y.sub||plain(y.sub).includes(plain(x.sub).split(' ')[0])||plain(x.sub).includes(plain(y.sub).split(' ')[0])):km(x,y)<(x.type==='STOP'||y.type==='STOP'||x.aq||y.aq?0.3:1)));
   /* KAN-27: one score for every result, whatever service it came from. The name match counts most;
      then stations (when you type a name), addresses (when you type a number), then landmarks. */
   const score=x=>{
@@ -562,9 +562,19 @@ function rank(q,A,O,P,alias=''){
     return s;
   };
   const all=[...A,...others,...P].map((x,i)=>({x,i,s:score(x)})).sort((a,b)=>b.s-a.s||a.i-b.i);
+  /* stress test batch 3: "Collège Ahuntsic" also listed McGill College streets. When something matches every
+     word of a two-word-or-longer search, results that match half of it or less go. */
+  const full=words(alias||q).length>=2&&all.some(({x})=>Math.max(match(q,x.name),alias?match(alias,x.name):0)===1);
   const out=[];
-  for(const {x} of all) if(x&&x.name&&!dup(x)){seen.push(x);out.push(x)}
+  for(const {x} of all) if(x&&x.name&&!dup(x)&&(!full||x.aq||Math.max(match(q,x.name),alias?match(alias,x.name):0)>0.5)){seen.push(x);out.push(x)}
   return out.slice(0,9);
+}
+/* stress test batches 1 and 3: bus stops showed the metro icon. The router says which modes stop there when it
+   can; otherwise a name with an intersection ("Jarry / Parkway", "Station Cadillac (Sherbrooke / Duquesne)") is a bus stop. */
+function busStop(m){
+  const md=Array.isArray(m.modes)?m.modes.map(String):null;
+  if(md&&md.length) return !md.some(x=>/SUBWAY|METRO|RAIL|TRAM|FERRY|SUBURBAN|REGIONAL/.test(x));
+  return /[\/(]/.test(m.name||'');
 }
 async function osmFind(q){
   const b=here||MTL;
@@ -574,7 +584,7 @@ async function osmFind(q){
   return (d||[]).map(m=>{
     const street=[m.houseNumber,m.street].filter(Boolean).join(' ');
     const areas=[...new Set((m.areas||[]).map(a=>a.name))].slice(0,2).join(', ');
-    return {lat:m.lat,lon:m.lon,type:m.type,name:m.name||street,sub:[m.type==='STOP'?'Station / stop':street!==m.name?street:'',areas].filter(Boolean).join(' · ')};
+    return {lat:m.lat,lon:m.lon,type:m.type,bus:m.type==='STOP'&&busStop(m),name:m.name||street,sub:[m.type==='STOP'?'Station / stop':street!==m.name?street:'',areas].filter(Boolean).join(' · ')};
   });
 }
 const AQ='https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/Adresse_Geocodage/GeocodeServer';
@@ -595,7 +605,7 @@ async function aqResolve(it){
 }
 async function photonFind(q){
   const b=here||MTL;
-  const p=new URLSearchParams({q,lat:b.lat,lon:b.lon,limit:'8',lang:'fr',bbox:`${SERVED.w},${SERVED.s},${SERVED.e},${SERVED.n}`});
+  const p=new URLSearchParams({q,lat:b.lat,lon:b.lon,limit:'15',lang:'fr',bbox:`${SERVED.w},${SERVED.s},${SERVED.e},${SERVED.n}`});
   const r=await fetch(`https://photon.komoot.io/api/?${p}`);if(!r.ok) throw 0;
   const d=await r.json();
   return (d.features||[]).filter(f=>!f.properties?.countrycode||f.properties.countrycode==='CA').map(f=>{const o=f.properties||{};const street=[o.housenumber,o.street].filter(Boolean).join(' ');
@@ -609,10 +619,12 @@ async function geocode(q,inp,setter){
      REM stations first when you type a name, addresses first when you type a number. KAN-27/28:
      best name match first, so landmarks aren't pushed out by street names. */
   const alias=landmark(q);
-  const [ad,osm,ph,lm]=await Promise.allSettled([aqFind(q),osmFind(q),photonFind(q),alias?photonFind(alias):Promise.resolve([])]);
+  /* stress test batch 3: "419 Saint-Roch" found only Saint-Roch-de-Richelieu; Montreal addresses need the street type */
+  const nm=q.match(/^(\d+[a-z]?)\s+(.+)$/i),rue=nm&&!/^(rue|avenue|av|boulevard|boul|chemin|ch|place|pl|c[oô]te|mont[ée]e|rang|route|square|terrasse|croissant|all[ée]e|impasse|promenade|parc|autoroute|carr[ée])\b/i.test(nm[2])?`${nm[1]} rue ${nm[2]}`:'';
+  const [ad,osm,ph,lm,ad2]=await Promise.allSettled([aqFind(q),osmFind(q),photonFind(q),alias?photonFind(alias):Promise.resolve([]),rue?aqFind(rue):Promise.resolve([])]);
   if(my!==qid) return;
   const ok=r=>r.status==='fulfilled'?r.value:[];
-  let A=ok(ad);
+  let A=[...ok(ad2),...ok(ad)].filter((x,i,a)=>a.findIndex(y=>y.text===x.text)===i);
   if(isPostal(q)) A=A.slice(0,6);
   list=rank(q,A,ok(osm),[...ok(lm),...ok(ph)],alias);
   if(!list.length&&[ad,osm,ph].every(r=>r.status==='rejected')) msg('Address search unavailable right now.',true);
@@ -622,7 +634,7 @@ async function geocode(q,inp,setter){
 function paint(){
   const u=$('sugg');
   if(!list.length){u.innerHTML='<li><small>No match</small></li>';u.hidden=false;return}
-  u.innerHTML=list.map((p,i)=>`<li data-i="${i}" class="${i===sel?'on':''}">${p.recent?'<span class="cpb rc">🕘</span>':p.type==='STOP'?'<span class="cpb st">🚇</span>':p.aq?'<span class="cpb aq">QC</span>':p.ph?'<span class="cpb ph">OSM</span>':''}${esc(p.name)}<small>${esc(p.sub)}</small></li>`).join('');
+  u.innerHTML=list.map((p,i)=>`<li data-i="${i}" class="${i===sel?'on':''}">${p.recent?'<span class="cpb rc">🕘</span>':p.type==='STOP'?(p.bus?'<span class="cpb st bus" title="Bus stop">🚏</span>':'<span class="cpb st" title="Station">🚇</span>'):p.aq?'<span class="cpb aq">QC</span>':p.ph?'<span class="cpb ph">OSM</span>':''}${esc(p.name)}<small>${esc(p.sub)}</small></li>`).join('');
   const r=active.inp.getBoundingClientRect(),f=$('form').getBoundingClientRect();
   u.style.top=(r.bottom-f.top+4)+'px';u.hidden=false;
 }
@@ -1601,7 +1613,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.48';
+const APP_VERSION='alpha 0.49';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
