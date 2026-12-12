@@ -1658,7 +1658,9 @@ function walkSteps(l,prev,next,dest){
     /* where the walk ends (a stop or the place); the next street is no longer repeated (Valéria, batch 4) */
     const nx=lines[i+1],end=lastStop(l,next,dest);
     const to=x.level||nx||side?'':end;
-    const until=to?`<span class="tow">${(!x.street&&i===0)||(x.d==='CONTINUE'&&i>0)?' to':', continue to'} ${to}</span>`:'';
+    /* Valéria (stress test batch 7): no ", continue to <place>" on the last line either; the walk's heading already
+       says where it ends ("Walk 10 min to …"), and the side of the street still shows below */
+    const until=to&&!x.street&&i===0?`<span class="tow"> to ${to}</span>`:'';
     /* the first arrow points the compass way you set off (north up, like a map) */
     const rot=i===0&&(x.d==='DEPART'||x.d==='CONTINUE')&&x.head&&!fromMetro?x.hd:null;
     return `<li>${arrow(ic,rot)}<span>${txt}${on}${until}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
@@ -1863,7 +1865,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.58';
+const APP_VERSION='alpha 0.59';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

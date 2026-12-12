@@ -335,7 +335,7 @@ test('KAN-19: walking steps give a compass heading at the start and a distance o
   const t = await stepsText(page);
   assert.match(t, /Head north on\s+Rue Ontario Est/);
   assert.match(t, /[Tt]urn left onto\s+Avenue Papineau\s+240 m/);
-  assert.match(t, /From Rue Notre-Dame Ouest, turn right onto\s+Avenue Atwater, continue to Atwater Market\s+1\.3 km/);
+  assert.match(t, /From Rue Notre-Dame Ouest, turn right onto\s+Avenue Atwater\s+1\.3 km/);
   await ctx.close();
 });
 
@@ -461,7 +461,7 @@ test('KAN-38: a real turn hidden in a "continue" step is shown, and a straight "
     st('RIGHT', 'Rue C', 100, [at2(200, -120), at2(200, -220)])]);   // router: right · map: straight on
   const { page, ctx } = await openTrip({ plan: p });
   const t = await stepsText(page);
-  assert.match(t, /[Tt]urn left onto Rue C, continue to Papineau\s+220 m/, 'the unnamed start of Rue C is part of Rue C');
+  assert.match(t, /[Tt]urn left onto Rue C\s+220 m/, 'the unnamed start of Rue C is part of Rue C');
   await ctx.close();
 });
 
@@ -485,7 +485,7 @@ test('KAN-38: her Villa-Maria walk: every step says "continue" and has no path o
   const t = await stepsText(page);
   assert.match(t, /Head north\s+300 m/);
   assert.match(t, /[Tt]urn left onto Rue de Terrebonne\s+170 m/);
-  assert.match(t, /From Chemin de la Côte-Saint-Luc, turn left onto Boulevard Décarie, continue to Papineau\s+270 m/, 'the last step says where the walk ends');
+  assert.match(t, /From Chemin de la Côte-Saint-Luc, turn left onto Boulevard Décarie\s+270 m/, 'no "continue to" on the last step (Valéria, batch 7)');
   assert.match(t, /[Tt]urn left onto\s+Rue de Terrebonne/);
   assert.match(t, /[Tt]urn right onto\s+Chemin de la Côte-Saint-Luc/);
   assert.match(t, /[Tt]urn left onto\s+Boulevard Décarie/);
@@ -549,7 +549,7 @@ test('KAN-39: a noisy walk reads like a person would say it: only the real stree
   assert.equal(items.length, 3, items.join(' | '));
   assert.match(items[0], /^Head north on Rue A\s/);
   assert.match(items[1], /^From Rue A, turn left onto Rue B\s/);
-  assert.match(items[2], /^From Rue B, turn right onto Rue C, continue to Papineau/);
+  assert.match(items[2], /^From Rue B, turn right onto Rue C\s/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -1091,5 +1091,12 @@ test('a "Stairs" line is only the stairs, not the paths after them (Parc → 419
   assert.doesNotMatch(text, /Stairs[^|]*\d{2} m/, text);
   assert.match(text, /Stairs/);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('the last walking line has no ", continue to <place>" (Valéria, batch 7)', async () => {
+  const { page, ctx } = await openTrip();
+  const t = await stepsText(page);
+  assert.doesNotMatch(t, /continue to/i, t);
   await ctx.close();
 });
