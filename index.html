@@ -876,9 +876,9 @@ function render(d){
     const mv=t=>t?new Date(Date.parse(t)+sh).toISOString():t;
     return {...it,leaveBy:new Date(+it.leaveBy+sh),startTime:mv(it.startTime),endTime:mv(it.endTime),legs:(it.legs||[]).map(l=>({...l,startTime:mv(l.startTime),endTime:mv(l.endTime)}))}});
   its.forEach(it=>it.missed=!arrive&&it.leaveBy<ref-30000);
-  /* stress test batch 1: walking that arrives as early (same minute) ranks first: no wait, no fare */
-  const arr=it=>new Date(it.endTime)-(it._walk?60000:0);
-  its.sort((a,b)=>(a.missed-b.missed)||(arrive?b.leaveBy-a.leaveBy:arr(a)-arr(b)));
+  /* ranked by arrival; walking is "Fastest" only if it truly arrives earlier (Valéria, 12 Dec 2026): a tie goes to transit */
+  const arr=it=>+new Date(it.endTime);
+  its.sort((a,b)=>(a.missed-b.missed)||(arrive?b.leaveBy-a.leaveBy:arr(a)-arr(b)||(a._walk?1:0)-(b._walk?1:0)));
   if(!its.length){msg('No route found. Try another time or address.',true);return}
   /* "just walk it", for fun: unless walking is genuinely the best option (then its own card says so) */
   const firstOk=its.find(i=>!i.missed);
@@ -1561,7 +1561,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.46';
+const APP_VERSION='alpha 0.47';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
