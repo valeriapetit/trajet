@@ -733,19 +733,28 @@ drawSet();
 
 /* ---------- routing ---------- */
 /* step-free: the router's wheelchair walking profile; if the router refuses it, the trip is asked without it */
+/* step-free test (browser helper): the trip planner takes the profile, but Trajet's trips didn't change, so the
+   request was being refused and the usual trip shown without a word. Now: with routed transfers first, then without;
+   if both are refused, the usual trip, and the status line says so. ?debug=1 logs each request. */
+let sfMiss=false;
 async function planSF(p){
   if(!set.sf) return plan(p.toString());
-  const q=new URLSearchParams(p);q.set('pedestrianProfile','WHEELCHAIR');
-  try{return await plan(q.toString())}catch(e){if(e instanceof TypeError) throw e;return plan(p.toString())}
+  for(const extra of [{pedestrianProfile:'WHEELCHAIR',useRoutedTransfers:'true'},{pedestrianProfile:'WHEELCHAIR'}]){
+    const q=new URLSearchParams(p);for(const k in extra)q.set(k,extra[k]);
+    try{const d=await plan(q.toString());sfMiss=false;return d}catch(e){if(e instanceof TypeError) throw e}
+  }
+  const d=await plan(p.toString());sfMiss=true;return d;
 }
 async function plan(qs){
   const paths=planPath?[planPath]:['v6','v5','v4','v3'];
   let lastErr;
   for(const v of paths){
     try{
-      const r=await fetch(`${API}/${v}/plan?${qs}`);
-      if(r.status===404){lastErr='404';continue}
-      if(!r.ok) throw new Error('HTTP '+r.status);
+      const t0=Date.now(),r=await fetch(`${API}/${v}/plan?${qs}`),sf=/pedestrianProfile/.test(qs)?' step-free'+(/useRoutedTransfers/.test(qs)?' +routed':''):'';
+      const plog=out=>{if(DEBUG)opLog({at:new Date().toTimeString().slice(0,8),host:'trip planner',what:v+sf,ms:Date.now()-t0,out})};
+      if(r.status===404){plog('HTTP 404');lastErr='404';continue}
+      if(!r.ok){plog(`HTTP ${r.status} ${(await r.text().catch(()=>'')).slice(0,90)}`);throw new Error('HTTP '+r.status)}
+      plog('ok');
       planPath=v;return await r.json();
     }catch(e){lastErr=e;if(!(e instanceof TypeError))continue;throw e}
   }
@@ -1006,7 +1015,7 @@ function render(d){
   if(!its.length){msg('No route found. Try another time or address.',true);return}
   its=dedupe(its);
   const ok=its.filter(i=>!i.missed).length;
-  msg(`${ok} catchable option${ok===1?'':'s'} · ${set.walk} walking · buffers bus ${set.bus}, metro ${set.rail} min · updated ${hm(lastAt)}`);
+  msg(`${ok} catchable option${ok===1?'':'s'} · ${set.walk} walking${set.sf?(sfMiss?' · ♿ step-free routes unavailable right now, usual routes shown':' · ♿ step-free'):''} · buffers bus ${set.bus}, metro ${set.rail} min · updated ${hm(lastAt)}`);
   shownIts=its;$('shareBtn').hidden=false;
   $('out').innerHTML=joke+its.map((it,i)=>{
     const legs=it.legs||[];
@@ -1030,7 +1039,8 @@ function render(d){
       <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(with ${BUF(f)} min to spare at the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0,!!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(shownTo)}${toSite}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
     </div>`;
   }).join('');
-  fillExits();fillAccess();fillStreets();fillEntrances();fillWays();fillSite();
+  /* step-free test: the 30 s refresh re-asked flaky servers every time; after a failed lookup, wait a minute */
+  if(Date.now()>=opQuiet){fillExits();fillAccess();fillStreets();fillEntrances();fillWays();fillSite();}
 }
 /* straight-line distance × 1.3 for street detours, at the chosen walking speed (no extra request) */
 function walkEstimate(){
@@ -1199,7 +1209,7 @@ const OVERPASS_ALL=[OVERPASS,'https://overpass.private.coffee/api/interpreter','
 /* stress test batch 8 recheck: answers saved by 0.58–0.60 lacked the crosswalk tag, and some servers answered the old
    entrance query with nothing, kept as "no entrance" for 30 days. Dropped once more (opv 3). */
 if(store.get('opv',0)<3){for(const k of ['exits','acc','wnames','ents','winfo','sites','doors'])try{localStorage.removeItem(k)}catch{};store.set('opv',3)}
-let opChain=Promise.resolve(),opRetries=0,opRetryT=0;
+let opChain=Promise.resolve(),opRetries=0,opRetryT=0,opQuiet=0;
 const opBad=j=>!j||typeof j!=='object'||/runtime error|timed out|out of memory|rate_limited/i.test(String(j.remark||''));
 /* stress test batch 8: a server that is down can hang. Each request waits at most 7 s, a server that failed is
    skipped for 5 minutes, and the last one that answered is asked first. ?debug=1 shows each attempt on the page. */
@@ -1234,6 +1244,7 @@ async function opTry(q,what='lookup'){
 function opFetch(q,what){
   const go=async()=>{
     const j=await opTry(q,what);
+    if(!j) opQuiet=Date.now()+60e3;
     if(!j&&opRetries<3&&!opRetryT){opRetries++;opRetryT=setTimeout(()=>{opRetryT=0;if(last)reRender()},30000)}
     return j;
   };
@@ -1923,7 +1934,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.62';
+const APP_VERSION='alpha 0.63';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
