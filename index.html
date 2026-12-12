@@ -1056,7 +1056,7 @@ const ARROW={
   exit:'M12 21V9M7 14l5-5 5 5M4 4h16'};
 const TURN_ARROW={DEPART:'straight',CONTINUE:'straight',SLIGHTLY_LEFT:'slightLeft',LEFT:'left',HARD_LEFT:'sharpLeft',SLIGHTLY_RIGHT:'slightRight',
   RIGHT:'right',HARD_RIGHT:'sharpRight',UTURN_LEFT:'uturnLeft',UTURN_RIGHT:'uturnRight',CIRCLE_CLOCKWISE:'round',CIRCLE_COUNTERCLOCKWISE:'round',STAIRS:'up',ELEVATOR:'elevator'};
-const arrow=k=>`<i class="ta ta-${k}" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${ARROW[k]||ARROW.straight}"/></svg></i>`;
+const arrow=(k,rot)=>`<i class="ta ta-${k}" aria-hidden="true"><svg ${rot!=null?`style="transform:rotate(${Math.round(rot)}deg)" `:''}viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${ARROW[k]||ARROW.straight}"/></svg></i>`;
 const lvl=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
 /* the router's paths come as Google-encoded polylines (precision 6 on /v2+, 7 on /v1) */
 function decodePl(pl){
@@ -1070,22 +1070,36 @@ function decodePl(pl){
 const enu=(p,o)=>({x:(p.lon-o.lon)*111320*Math.cos(o.lat*Math.PI/180),y:(p.lat-o.lat)*110540});
 const metres=(a,b)=>{const v=enu(a,b);return Math.hypot(v.x,v.y)};
 const COMPASS=['north','northeast','east','southeast','south','southwest','west','northwest'];
-function heading(pts){
-  const a=pts[0];const b=pts.find(p=>metres(p,a)>=10);if(!a||!b)return '';
-  const v=enu(b,a),deg=(Math.atan2(v.x,v.y)*180/Math.PI+360)%360;return COMPASS[Math.round(deg/45)%8];
+const bearing=(a,b)=>{const v=enu(b,a);return (Math.atan2(v.x,v.y)*180/Math.PI+360)%360};
+function headDeg(pts){const a=pts[0];const b=pts.find(p=>metres(p,a)>=10);return a&&b?bearing(a,b):null}
+function heading(pts){const d=headDeg(pts);return d==null?'':COMPASS[Math.round(d/45)%8]}
+/* KAN-38: the router's left/right can be off (tiny steps, merged steps), so turns are measured on the
+   map instead: the direction you leave a step in vs. the direction you start the next one */
+function ends(pts){
+  if(pts.length<2) return null;
+  const a=pts[0],z=pts[pts.length-1];
+  const b=pts.find(p=>metres(p,a)>=8)||z,y=[...pts].reverse().find(p=>metres(p,z)>=8)||a;
+  return metres(a,b)<2||metres(y,z)<2?null:{s:bearing(a,b),e:bearing(y,z)};
 }
+const turnOf=deg=>{const a=((deg%360)+540)%360-180,m=Math.abs(a),L=a<0;
+  return m<25?'CONTINUE':m<60?(L?'SLIGHTLY_LEFT':'SLIGHTLY_RIGHT'):m<135?(L?'LEFT':'RIGHT'):m<165?(L?'HARD_LEFT':'HARD_RIGHT'):(L?'UTURN_LEFT':'UTURN_RIGHT')};
+const MEASURED=/^(CONTINUE|SLIGHTLY_|LEFT|RIGHT|HARD_|UTURN_)/;
 /* how far to walk, rounded for reading at a glance */
 const walkDist=m=>m<100?`${Math.max(5,Math.round(m/5)*5)} m`:m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(1)} km`;
 /* one line per decision: merges "continue" on the same street, drops tiny wiggles, keeps level changes */
 function dirLines(l){
   const out=[];
   for(const s of l.steps||[]){
-    const d=s?.relativeDirection;if(!TURN[d]) continue;
+    let d=s?.relativeDirection;if(!TURN[d]) continue;
     const a=lvl(s.fromLevel),b=lvl(s.toLevel),m=s.distance||0,street=(s.streetName||'').trim();
     const level=a!=null&&b!=null&&a!==b?{up:b>a,exit:a<0&&b>=0,enter:a>=0&&b<0}:null;
-    const p=out[out.length-1];
-    if(p&&!level&&!p.level&&((d==='CONTINUE'&&(street===p.street||!street))||(m<5&&!/HARD|UTURN/.test(d)))){p.m+=m;continue}
-    out.push({d,street,m,level,elev:d==='ELEVATOR',head:out.length?'':heading(decodePl(s.polyline))});
+    const p=out[out.length-1],pts=decodePl(s.polyline),g=ends(pts);
+    /* measured turn, when both steps have a usable path on the map */
+    if(p&&!level&&!p.level&&g&&p.g&&MEASURED.test(d)) d=turnOf(g.s-p.g.e);
+    if(p&&!level&&!p.level&&((d==='CONTINUE'&&(street===p.street||!street))||(m<5&&!/HARD|UTURN/.test(d)))){
+      p.m+=m;if(pts.length){p.pts=p.pts.concat(pts);p.g=ends(p.pts)||p.g}continue}
+    const hd=out.length?null:headDeg(pts);
+    out.push({d,street,m,level,elev:d==='ELEVATOR',head:hd==null?'':COMPASS[Math.round(hd/45)%8],hd,pts,g});
   }
   return out;
 }
@@ -1099,8 +1113,10 @@ function walkSteps(l,prev){
       if(x.level.exit){const onto=x.street||lines[i+1]?.street;txt=`${fromMetro?'Exit':'Up'} to the street${onto?` onto <b>${esc(onto)}</b>`:''}`;return `<li>${arrow('exit')}<span>${txt}</span></li>`}
       txt=`${how} ${x.level.up?'up':'down'}`;ic=x.elev?'elevator':x.level.up?'up':'down';
     } else if(x.d==='DEPART'&&i===0) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
-    const on=x.street&&!x.level?` ${x.d==='CONTINUE'||x.d==='DEPART'?'on':'onto'} <b>${esc(x.street)}</b>`:'';
-    return `<li>${arrow(ic)}<span>${txt}${on}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
+    const on=x.street&&!x.level?` ${x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
+    /* the first arrow points the compass way you set off (north up, like a map) */
+    const rot=i===0&&x.d==='DEPART'&&x.head&&!fromMetro?x.hd:null;
+    return `<li>${arrow(ic,rot)}<span>${txt}${on}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
   });
   const MAX=15,more=items.length-MAX;
   return `<ol class="dir">${items.slice(0,MAX).join('')}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}</ol>`;
@@ -1270,7 +1286,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.33';
+const APP_VERSION='alpha 0.34';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

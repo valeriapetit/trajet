@@ -356,3 +356,41 @@ test('KAN-25: each route links to the official fare page of its agency', async (
     await ctx.close();
   }
 });
+
+/* KAN-38: turns measured on the map, not taken blindly from the router */
+const O = [45.5300, -73.5600], mLon = 111320 * Math.cos(O[0] * Math.PI / 180), mLat = 110540;
+const at2 = (n, e) => [O[0] + n / mLat, O[1] + e / mLon];   // metres north / east of O
+const walkPlan = steps => { const p = structuredClone(PLAN); p.itineraries[0].legs[0].steps = steps; return p; };
+const st = (d, street, dist, pts) => ({ ...PLAN.itineraries[0].legs[0].steps[0], relativeDirection: d, streetName: street, distance: dist, polyline: encodePl(pts) });
+
+test('KAN-38: a turn the map shows as right says right, even if the router says left', async () => {
+  const p = walkPlan([st('DEPART', 'Rue A', 200, [at2(0, 0), at2(200, 0)]), st('LEFT', 'Rue B', 150, [at2(200, 0), at2(200, 150)])]);
+  const { page, ctx, errors } = await openTrip({ plan: p });
+  const t = await stepsText(page);
+  assert.match(t, /Head north on\s+Rue A/);
+  assert.match(t, /Turn right onto\s+Rue B/);
+  assert.doesNotMatch(t, /Turn left onto\s+Rue B/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('KAN-38: a real turn hidden in a "continue" step is shown, and a straight "turn" is a continue', async () => {
+  const p = walkPlan([
+    st('DEPART', 'Rue A', 200, [at2(0, 0), at2(200, 0)]),
+    st('CONTINUE', '', 120, [at2(200, 0), at2(200, -120)]),          // router: continue · map: turns left (west)
+    st('RIGHT', 'Rue C', 100, [at2(200, -120), at2(200, -220)])]);   // router: right · map: straight on
+  const { page, ctx } = await openTrip({ plan: p });
+  const t = await stepsText(page);
+  assert.match(t, /Turn left\s+120 m/);
+  assert.match(t, /Continue onto\s+Rue C/);
+  await ctx.close();
+});
+
+test('KAN-38: the first arrow points the compass way you set off', async () => {
+  const p = walkPlan([st('DEPART', 'Rue A', 200, [at2(0, 0), at2(141, 141)]), st('RIGHT', 'Rue B', 100, [at2(141, 141), at2(70, 212)])]);
+  const { page, ctx } = await openTrip({ plan: p });
+  const rot = await page.locator('.trip').first().locator('ol.dir svg').first().getAttribute('style');
+  assert.match(rot || '', /rotate\(4[4-6]deg\)/);
+  assert.match(await stepsText(page), /Head northeast on\s+Rue A[\s\S]*Turn right onto\s+Rue B/);
+  await ctx.close();
+});
