@@ -455,3 +455,23 @@ test('KAN-26: no exit line when OpenStreetMap only knows the station name, or is
     await ctx.close();
   }
 });
+
+test('KAN-39: a noisy walk reads like a person would say it: only the real street changes', async () => {
+  const p = walkPlan([
+    st('DEPART', 'Rue A', 150, [at2(0, 0), at2(150, 0)]),
+    st('LEFT', '', 8, [at2(150, 0), at2(150, -8)]),                  // crossing the street
+    st('RIGHT', 'Rue A', 150, [at2(150, -8), at2(300, -8)]),         // back on Rue A
+    st('SLIGHTLY_RIGHT', 'Rue A', 100, [at2(300, -8), at2(394, 26)]), // gentle bend, same street
+    st('LEFT', 'Rue B', 200, [at2(394, 26), at2(394, -174)]),         // real left
+    st('RIGHT', '', 12, [at2(394, -174), at2(406, -174)]),            // micro jog
+    st('LEFT', 'Rue B', 100, [at2(406, -174), at2(406, -274)]),
+    st('RIGHT', 'Rue C', 150, [at2(406, -274), at2(556, -274)])]);    // real right
+  const { page, ctx, errors } = await openTrip({ plan: p });
+  const items = await page.locator('.trip').first().locator('ol.dir').first().locator('li').allInnerTexts();
+  assert.equal(items.length, 3, items.join(' | '));
+  assert.match(items[0], /Head north on Rue A, continue to Rue B/);
+  assert.match(items[1], /Turn left onto Rue B, continue to Rue C/);
+  assert.match(items[2], /Turn right onto Rue C, continue to Papineau/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
