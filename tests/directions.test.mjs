@@ -38,7 +38,7 @@ async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touc
     const u = r.request().url();
     if (u.startsWith(base)) return r.continue();
     if (/\/api\/v\d+\/plan/.test(u)) { planUrls.push(u); return r.fulfill({ json: plan }); }
-    if (overpass && u.includes('overpass-api.de')) { overpassCalls.push(r.request().postData() || ''); return r.fulfill({ json: overpass }); }
+    if (overpass && u.includes('overpass-api.de')) { overpassCalls.push(r.request().postData() || ''); return typeof overpass === 'function' ? overpass(r) : r.fulfill({ json: overpass }); }
     return r.abort();
   });
   await page.addInitScript(() => { window.__posts = []; window.__trajetPost = (u, o) => { window.__posts.push([u, o.body.toString()]); return Promise.resolve(); }; });
@@ -660,6 +660,88 @@ test('the nearest-exit rule leaves a walk alone when no other exit is along the 
   await ctx.close();
 });
 
+/* Stress test batch 3: street names, exits and elevators went missing live. Overpass turns away
+   requests sent at the same time (429); Trajet sent up to 5 at once and never retried. */
+test('OpenStreetMap lookups go one at a time, and a busy answer is retried', async () => {
+  const P = [[0, 0], [0, -70], [140, -70], [140, -330], [420, -330], [475, -330], [475, -510], [491, -510]];
+  const names = [['DEPART', 'Boulevard Saint-Joseph Est'], ['RIGHT', 'Rue Rivard'], ['LEFT', 'Avenue Laurier Est'], ['RIGHT', ''], ['CONTINUE', 'Avenue Henri-Julien'], ['LEFT', ''], ['RIGHT', 'Avenue Casgrain']];
+  const p = structuredClone(PLAN), L = p.itineraries[0].legs;
+  L[4].steps = names.map(([d, n], k) => st(d, n, Math.round(Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1])), [at2(...P[k]), at2(...P[k + 1])]));
+  L[1].from = { ...L[1].from, lat: 45.5236, lon: -73.5524 };
+  const way = (name, a, b) => ({ type: 'way', tags: { highway: 'residential', name }, geometry: [a, b].map(([la, lo]) => ({ lat: la, lon: lo })) });
+  const json = { elements: [way('Avenue Henri-Julien', at2(100, -330), at2(600, -330)), way('Avenue Maguire', at2(475, -200), at2(475, -700))] };
+  let inflight = 0, most = 0, n = 0;
+  const overpass = async r => {
+    inflight++; most = Math.max(most, inflight); const k = n++;
+    await new Promise(f => setTimeout(f, 150)); inflight--;
+    return k === 0 ? r.fulfill({ status: 429, body: 'busy' }) : r.fulfill({ json });
+  };
+  const { page, ctx, errors } = await openTrip({ plan: p, overpass });
+  await page.locator('.trip').first().locator('.steps:has-text("Avenue Maguire")').waitFor({ state: 'attached', timeout: 15000 });
+  assert.equal(most, 1, 'never two Overpass requests at once');
+  assert.ok(n >= 3, `several lookups, one after the other (${n})`);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* Stress test batch 3 (X1, H1): "on your left" when the place was on the right. The walk ended with a
+   diagonal crossing to the far sidewalk, which the last few metres measured as the way you walk. */
+test('which side: measured on the street, not on a final crossing', async () => {
+  const steps = [st('DEPART', 'Rue Durocher', 150, [at2(0, 0), at2(150, 0)]), st('RIGHT', '', 14, [at2(150, 0), at2(160, 10)])];
+  const D = at2(170, 12);                                       // east of the street: on the right walking north
+  const plan = walkPlan(steps), L = plan.itineraries[0].legs;
+  plan.itineraries[0].legs = [{ ...L[0], to: { name: '419 Rue Saint-Roch', lat: D[0], lon: D[1] } }];
+  const { page, ctx, errors } = await openTrip({ plan });
+  const items = await page.locator('.trip').first().locator('ol.dir').first().locator('li').allInnerTexts();
+  const text = items.join(' | ');
+  assert.doesNotMatch(text, /on your left/, text);
+  assert.match(text, /419 Rue Saint-Roch is on your right/, text);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('which side: nothing said when the place is straight ahead', async () => {
+  const steps = [st('DEPART', 'Rue A', 150, [at2(0, 0), at2(150, 0)])];
+  const D = at2(170, 2);
+  const plan = walkPlan(steps), L = plan.itineraries[0].legs;
+  plan.itineraries[0].legs = [{ ...L[0], to: { name: 'Ahead', lat: D[0], lon: D[1] } }];
+  const { page, ctx } = await openTrip({ plan });
+  assert.equal(await page.locator('.trip').first().locator('li.dside').count(), 0);
+  await ctx.close();
+});
+
+/* Stress test batch 3 (D2, Centre Bell): a confusing stack of stair lines, and no word about the underground city */
+test('flights of stairs the same way are one line; a long underground walk gets a RÉSO warning', async () => {
+  const lv = (x, a, b) => ({ ...x, fromLevel: a, toLevel: b });
+  const steps = [lv(st('DEPART', 'Rue de la Montagne', 50, [at2(0, 0), at2(50, 0)]), 0, 0),
+    lv(st('STAIRS', '', 10, [at2(50, 0), at2(55, 0)]), 0, -1), lv(st('STAIRS', '', 10, [at2(55, 0), at2(60, 0)]), -1, -2), lv(st('STAIRS', '', 10, [at2(60, 0), at2(65, 0)]), -2, -3),
+    lv(st('CONTINUE', 'Couloir', 220, [at2(65, 0), at2(285, 0)]), -3, -3)];
+  const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps) });
+  const items = await page.locator('.trip').first().locator('ol.dir').first().locator('li').allInnerTexts();
+  const text = items.join(' | ');
+  assert.equal((text.match(/Stairs down/g) || []).length, 1, text);
+  assert.match(text, /Stairs down · 3 levels/);
+  assert.match(items[0], /About 220 m of this walk is indoors, in the underground city \(RÉSO\)/, text);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* Stress test batch 3 (C2, item 8, R2): ALL CAPS stop names, "1 min walk (0 m)" when you start at the stop,
+   and "includes 2 min to reach the stop" reading oddly */
+test('stop names in ALL CAPS read like a sign; starting at the stop says so; the buffer is "to spare"', async () => {
+  const p = structuredClone(PLAN), L = p.itineraries[0].legs;
+  L[0].from.name = 'STATION PAPINEAU'; L[1].from.name = 'STATION PAPINEAU'; L[0].to.name = 'STATION PAPINEAU';
+  L[0].duration = 20; L[0].distance = 3;
+  const { page, ctx, errors } = await openTrip({ plan: p });
+  const card = await page.locator('.trip').first().innerText();
+  assert.doesNotMatch(card, /STATION PAPINEAU/);
+  assert.match(card, /Start at Station Papineau \+ \d+ min buffer/, card);
+  assert.doesNotMatch(card, /\(0 m\)/);
+  assert.match(await stepsText(page), /Leave \(with \d+ min to spare at the platform\)/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('elevators: ♿ next to metro stations that OpenStreetMap marks wheelchair=yes, asked once for the whole search', async () => {
   const p = structuredClone(PLAN), L = p.itineraries[0].legs;
   const PAP = [45.5236, -73.5524], BER = [45.5152, -73.5612];
@@ -679,6 +761,7 @@ test('elevators: ♿ next to metro stations that OpenStreetMap marks wheelchair=
   assert.equal(await page.locator('.stn .acc').count() > 0, true, 'still shown after a new search');
   assert.equal(calls.length, n, 'remembered on the phone, not asked again');
   assert.ok(!decodeURIComponent(calls[0]).includes('45.52,'), 'never the phone\'s own location');
+  assert.ok(calls.every(c => !decodeURIComponent(c).includes('out tags 40')), 'asks for coordinates too ("out tags" drops them)');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
