@@ -36,15 +36,15 @@ h1 .logo{width:32px;height:32px;border-radius:8px;box-shadow:0 0 0 1px rgba(255,
 /* the search box (and its suggestion list) sits above everything below it: the glass effect gives each panel its own layer */
 #form{z-index:30}
 #resetBtn{margin-left:auto}
-#focus{position:fixed;inset:0;z-index:70;background:#0a1128;color:#d7ffe4;font-family:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
+#focus{position:fixed;inset:0;z-index:70;background:radial-gradient(60% 40% at 0% 30%,rgba(245,128,37,.16),transparent 70%),radial-gradient(60% 40% at 100% 75%,rgba(0,131,202,.18),transparent 70%),var(--bg);color:var(--ink);font-family:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
 #focus[hidden]{display:none}body.focusing{overflow:hidden}
-#focusX{align-self:flex-end;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(57,255,136,.35);background:transparent;color:#39ff88;font:inherit;font-size:14px;cursor:pointer}
+#focusX{align-self:flex-end;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:var(--rim);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 #focusBody{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
-#focus .fto{margin:0;font-size:14px;color:rgba(215,255,228,.55)}
-#focus .fnow{margin:0;font-size:32px;line-height:1.2;font-weight:700;color:#39ff88;letter-spacing:-.02em}
-#focus .fsmall{margin:0;font-size:20px;color:#d7ffe4}
-#focus .fnext{margin:28px 0 0;padding:14px 16px;border:1px solid rgba(57,255,136,.35);border-radius:14px;font-size:17px;animation:grow .3s ease-out}
-#focus .fnext span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:rgba(215,255,228,.55);margin-bottom:4px}
+#focus .fto{margin:0;font-size:14px;color:var(--mute)}
+#focus .fnow{margin:0;font-size:32px;line-height:1.2;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+#focus .fsmall{margin:0;font-size:20px;color:#30d158}
+#focus .fnext{margin:28px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:24px;background:var(--card);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:var(--rim);font-size:17px;animation:grow .3s ease-out}
+#focus .fnext span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute);margin-bottom:4px}
 .share{display:block;margin:4px 0 10px}.share[hidden]{display:none}
 .ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translate(-50%,-60px);z-index:40;padding:8px 14px;border-radius:999px;background:rgba(28,30,36,.9);border:1px solid var(--line);font-size:13px;color:var(--ink);transition:transform .15s ease-out;pointer-events:none}
 .ptr.show{transform:translate(-50%,0)}
@@ -923,7 +923,7 @@ function drawRide(){
   if(focusOn) drawFocus();
 }
 /* KAN-34: focus view. Full screen, one thing at a time: what to do now and for how long. The next step only
-   shows up in the last 2 minutes before you need it. Look: dark navy, one neon green, monospace. Silent. */
+   shows up in the last 2 minutes before you need it. Look: same colours as the app (dark glass, white, green for time), monospace. Silent. */
 let focusOn=false;
 const plainTxt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
 const forMin=t=>{const m=Math.max(0,Math.round((t-Date.now())/60000));return m<1?'less than a minute':`${m} min`};
@@ -1197,7 +1197,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.28';
+const APP_VERSION='alpha 0.29';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
