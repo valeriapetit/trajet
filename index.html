@@ -65,6 +65,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .sugg{list-style:none;margin:0;padding:4px;position:absolute;left:0;right:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px #0004;max-height:50vh;overflow:auto}
 .sugg li{padding:10px 12px;border-radius:10px;cursor:pointer}.sugg li:hover,.sugg li.on{background:var(--line)}.sugg small{display:block;color:var(--mute);font-size:13px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#crash{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:1000;max-width:520px;margin:0 auto;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(var(--card),var(--card)),var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}#crash[hidden]{display:none}#crash p{margin:0 0 10px;font-size:15px}#crash .crow{display:flex;gap:8px}#crash .crow .chip{flex:1}#crashGo{background:var(--acc);color:#fff;border-color:transparent;font-weight:600}
 .chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .when{display:flex;gap:8px;align-items:center;margin-bottom:12px}.when select{flex:0 0 auto;width:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
@@ -302,6 +303,7 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li><b>Your location</b> is read only if you allow it. It's sent as your starting point to the trip planner, and as a "near me" hint to the address services below so nearby results come first.</li>
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points (and your stop, if you add one), the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
+    <li id="privCrash"><b>Crash reports:</b> if Trajet breaks, it offers to send me a crash report. Only if you tap Send, it goes to my private form on <b>Jotform</b>, which files it in my private <b>Jira</b> tracker. It holds the error, the Trajet version, browser and screen size, the part of the app that was open and the names of the last buttons you tapped. Never what you typed, your places, your location or your trip.</li>
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
     <li><b>Sharing a route:</b> "Share this route" makes a link that holds the destination, and the start and stop if you typed them. It never includes your own location. Trajet doesn't send it anywhere: you pick who gets it, in your own messaging app.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
@@ -339,6 +341,53 @@ h1{font-weight:700;letter-spacing:-.025em}
 
 <!-- Shared "where to stand" tips, reviewed from users' reports. Each: {"key":"station|line|direction|exit or transfer <line>","pos":"front|fmid|mid|bmid|back","car":"optional","exit":"optional exit name","src":"who/when"} -->
 <script type="application/json" id="standData">[]</script>
+<div id="crash" role="alert" hidden><p id="crashTxt">Oups, something broke in Trajet. Send me a crash report so I can fix it?</p><div class="crow"><button class="chip" id="crashGo">Send report</button><button class="chip" id="crashX">Not now</button></div></div>
+<script>
+/* Crash reports: if the app breaks, offer a one-tap report that goes, like bug reports, through the
+   Jotform form into Jira (no secret in the page). Only the error, version, device type, the part of the
+   app that was open and the names of the last buttons tapped: never typed text, places or locations. */
+(()=>{
+const FORM='263438657017059',F={type:'q2_textbox0',msg:'q3_textarea1',ver:'q4_textbox2',dev:'q5_textarea3'};
+const $=id=>document.getElementById(id),trail=[],errs=[];
+const get=()=>{try{return JSON.parse(localStorage.getItem('crashSent'))||{}}catch{return {}}};
+const mark=n=>{trail.push(new Date().toTimeString().slice(0,8)+' '+n);if(trail.length>12)trail.shift()};
+addEventListener('click',e=>{const el=e.target.closest?.('button,a,summary,[data-ride],input[type=checkbox],input[type=radio]');if(!el)return;
+  const d=el.dataset,n=el.id||d.ride||d.k||(d.stay&&'stay '+d.stay)||(el.tagName.toLowerCase()+(el.className?'.'+String(el.className).split(' ')[0]:''));
+  mark('tap '+String(n).slice(0,40))},true);
+/* strip anything that could be personal: query strings, coordinates, emails */
+const scrub=t=>String(t||'').replace(/\?[^\s:)'"]*/g,'').replace(/-?\d{1,3}\.\d{3,}/g,'#').replace(/[^\s@]+@[^\s@]+/g,'@').slice(0,1500);
+const noise=m=>/ResizeObserver|^Script error\.?$|Failed to fetch|NetworkError|Load failed|AbortError|aborted|cancell?ed/i.test(m);
+const ver=()=>$('verNum')?.textContent||'?';
+const where=()=>['form',!$('ride')?.hidden&&'ride',!$('focus')?.hidden&&'focus view',$('out')?.children.length&&'results',$('feedback')?.open&&'report form'].filter(Boolean).join(' + ');
+function caught(msg,stack,src){
+  msg=scrub(msg);if(!msg||noise(msg))return;
+  if(src&&!src.startsWith(location.origin))return;        // browser extensions, not Trajet
+  const sig=(msg+' '+(String(stack).split('\n')[1]||'')).trim().slice(0,200),sent=get(),now=Date.now();
+  if(sent[sig]&&now-sent[sig]<864e5)return;                // this phone already sent this one today
+  if(errs.some(e=>e.sig===sig))return;
+  errs.push({sig,msg,stack:scrub(stack),when:new Date().toISOString(),where:where()});
+  if(errs.length===1){$('crash').hidden=false;$('crashGo').disabled=false;$('crashTxt').textContent='Oups, something broke in Trajet. Send me a crash report so I can fix it?'}
+}
+addEventListener('error',e=>{if(e.error||e.message)caught(e.message,e.error?.stack||'',e.filename)});
+addEventListener('unhandledrejection',e=>{const r=e.reason;caught(r?.message||String(r),r?.stack||'')});
+function report(){
+  return [`Crash in Trajet ${ver()}`,...errs.flatMap((e,i)=>[``,`Error ${i+1}: ${e.msg}`,`When: ${e.when}`,`Open: ${e.where}`,`Stack:`,e.stack||'(none)']),``,`Last taps:`,...(trail.length?trail:['(none)'])].join('\n').slice(0,6000);
+}
+const dev=()=>[`Browser: ${navigator.userAgent}`,`Screen: ${screen.width}×${screen.height} @${devicePixelRatio}x, window ${innerWidth}×${innerHeight}`,`Language: ${navigator.language}`,`Online: ${navigator.onLine?'yes':'no'}`].join('\n');
+addEventListener('DOMContentLoaded',()=>{
+  $('crashX').onclick=()=>{$('crash').hidden=true;errs.length=0};
+  $('crashGo').onclick=async()=>{
+    $('crashGo').disabled=true;
+    const b=new URLSearchParams({formID:FORM,[F.type]:'Crash',[F.msg]:report(),[F.ver]:ver(),[F.dev]:dev()});
+    try{await (window.__trajetPost||fetch)(`https://submit.jotform.com/submit/${FORM}/`,{method:'POST',mode:'no-cors',body:b});
+      const s=get(),now=Date.now();errs.forEach(e=>s[e.sig]=now);for(const k in s)if(now-s[k]>864e5)delete s[k];
+      try{localStorage.setItem('crashSent',JSON.stringify(s))}catch{}
+      errs.length=0;$('crashTxt').textContent='Thanks, sent. I\u2019ll look into it.';setTimeout(()=>{$('crash').hidden=true},2500)}
+    catch{$('crashGo').disabled=false;$('crashTxt').textContent='Couldn\u2019t send (offline?). Try again in a moment.'}
+  };
+});
+})();
+</script>
 <script>
 {
 const API='https://api.transitous.org/api';
@@ -1197,7 +1246,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.30';
+const APP_VERSION='alpha 0.31';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
