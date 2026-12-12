@@ -29,9 +29,10 @@ test('A crash offers a one-tap report that holds no personal details', async () 
   const ctx = await browser.newContext(); const page = await open(ctx);
   assert.equal(await page.locator('#crash').isVisible(), false);
   await page.locator('#feedback > summary').click();
-  await boom(page, 'Cannot read x near 45.501234,-73.567890 for me@example.com');
+  await boom(page, 'Cannot read x near 45.501234,-73.567890 for me@example.com, call 514 555-0199 or +1 (438) 555 0123');
   await page.locator('#crash').waitFor();
   assert.equal(await page.evaluate(() => window.__posts.length), 0, 'nothing is sent before the tap');
+  assert.equal(await page.locator('#crashPriv').innerText(), 'Emails, phone numbers and locations are removed before anything is sent.');
   await page.locator('#crashGo').click();
   await page.waitForFunction(() => window.__posts.length === 1);
   const body = new URLSearchParams((await page.evaluate(() => window.__posts[0]))[1]);
@@ -41,10 +42,10 @@ test('A crash offers a one-tap report that holds no personal details', async () 
   assert.match(all, /Cannot read x/);
   assert.match(all, /tap feedback|tap summary/);
   assert.match(all, /Browser: /);
-  assert.doesNotMatch(all, /45\.501234|73\.567890|example\.com/);
+  assert.doesNotMatch(all, /45\.501234|73\.567890|example\.com|555-0199|555 0123|\(438\)/);
   await page.locator('#crashTxt', { hasText: 'Thanks' }).waitFor();
   // the same crash isn't offered again today on this phone
-  await page.reload(); await boom(page, 'Cannot read x near 45.501234,-73.567890 for me@example.com');
+  await page.reload(); await boom(page, 'Cannot read x near 45.501234,-73.567890 for me@example.com, call 514 555-0199 or +1 (438) 555 0123');
   await page.waitForTimeout(200);
   assert.equal(await page.locator('#crash').isVisible(), false);
   await ctx.close();
@@ -60,5 +61,16 @@ test('Network failures and "Not now" stay quiet', async () => {
   await page.locator('#crashX').click();
   assert.equal(await page.locator('#crash').isVisible(), false);
   assert.equal(await page.evaluate(() => window.__posts.length), 0);
+  await ctx.close();
+});
+
+test('the crash prompt says what is removed, in French on a French phone', async () => {
+  const ctx = await browser.newContext({ locale: 'fr-CA' }); const page = await open(ctx);
+  await boom(page, 'Cannot read y');
+  await page.locator('#crash').waitFor();
+  assert.equal(await page.locator('#crashPriv').innerText(), 'On retire courriels, numéros de téléphone et lieux avant tout envoi.');
+  assert.match(await page.locator('#crashTxt').innerText(), /Oups, quelque chose a planté/);
+  assert.equal(await page.locator('#crashGo').innerText(), 'Envoyer');
+  assert.equal(await page.locator('#crashX').innerText(), 'Pas maintenant');
   await ctx.close();
 });
