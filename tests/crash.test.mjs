@@ -1,0 +1,64 @@
+// Crash reports: one-tap report to Jira through the Jotform form.  Run:  npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+let server, base, browser;
+before(async () => {
+  server = http.createServer(async (req, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile(ROOT + 'index.html', 'utf8')));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+async function open(ctx) {
+  const page = await ctx.newPage();
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.addInitScript(() => { window.__posts = []; window.__trajetPost = (u, o) => { window.__posts.push([u, o.body.toString()]); return Promise.resolve(); }; });
+  await page.goto(base);
+  return page;
+}
+const boom = (page, msg) => page.evaluate(m => setTimeout(() => { throw new Error(m); }), msg);
+
+test('A crash offers a one-tap report that holds no personal details', async () => {
+  const ctx = await browser.newContext(); const page = await open(ctx);
+  assert.equal(await page.locator('#crash').isVisible(), false);
+  await page.locator('#feedback > summary').click();
+  await boom(page, 'Cannot read x near 45.501234,-73.567890 for me@example.com');
+  await page.locator('#crash').waitFor();
+  assert.equal(await page.evaluate(() => window.__posts.length), 0, 'nothing is sent before the tap');
+  await page.locator('#crashGo').click();
+  await page.waitForFunction(() => window.__posts.length === 1);
+  const body = new URLSearchParams((await page.evaluate(() => window.__posts[0]))[1]);
+  const all = [...body.values()].join('\n');
+  assert.equal(body.get('q2_textbox0'), 'Crash');
+  assert.match(all, /Crash in Trajet alpha/);
+  assert.match(all, /Cannot read x/);
+  assert.match(all, /tap feedback|tap summary/);
+  assert.match(all, /Browser: /);
+  assert.doesNotMatch(all, /45\.501234|73\.567890|example\.com/);
+  await page.locator('#crashTxt', { hasText: 'Thanks' }).waitFor();
+  // the same crash isn't offered again today on this phone
+  await page.reload(); await boom(page, 'Cannot read x near 45.501234,-73.567890 for me@example.com');
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#crash').isVisible(), false);
+  await ctx.close();
+});
+
+test('Network failures and "Not now" stay quiet', async () => {
+  const ctx = await browser.newContext(); const page = await open(ctx);
+  await page.evaluate(() => { Promise.reject(new TypeError('Failed to fetch')); });
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#crash').isVisible(), false);
+  await boom(page, 'Real bug');
+  await page.locator('#crash').waitFor();
+  await page.locator('#crashX').click();
+  assert.equal(await page.locator('#crash').isVisible(), false);
+  assert.equal(await page.evaluate(() => window.__posts.length), 0);
+  await ctx.close();
+});
