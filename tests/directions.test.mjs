@@ -24,7 +24,7 @@ after(async () => { await browser?.close(); server?.close(); });
 
 import { NOW, PLAN } from './fixture.mjs';
 
-async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false } = {}) {
+async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [] } = {}) {
   const ctx = await browser.newContext({ hasTouch: touch, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], planUrls = [];
@@ -38,6 +38,7 @@ async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touc
     const u = r.request().url();
     if (u.startsWith(base)) return r.continue();
     if (/\/api\/v\d+\/plan/.test(u)) { planUrls.push(u); return r.fulfill({ json: plan }); }
+    if (overpass && u.includes('overpass-api.de')) { overpassCalls.push(r.request().postData() || ''); return r.fulfill({ json: overpass }); }
     return r.abort();
   });
   await page.addInitScript(() => { window.__posts = []; window.__trajetPost = (u, o) => { window.__posts.push([u, o.body.toString()]); return Promise.resolve(); }; });
@@ -411,4 +412,44 @@ test('KAN-38: her Villa-Maria walk: every step says "continue" and has no path o
   assert.doesNotMatch(t, /Continue/);
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+/* KAN-26: metro exit names looked up on OpenStreetMap at the point where the walk reaches the street */
+const EXIT = [45.4826, -73.5800];
+function planWithExit() {
+  const p = structuredClone(PLAN), w = p.itineraries[0].legs[4];
+  w.steps[1].polyline = encodePl([[EXIT[0] - 0.0002, EXIT[1]], EXIT]);
+  return p;
+}
+test('KAN-26: the metro exit gets its name from OpenStreetMap, asked once and remembered', async () => {
+  const calls = [];
+  const overpass = { elements: [
+    { type: 'node', lat: EXIT[0] + 0.0004, lon: EXIT[1], tags: { railway: 'subway_entrance', name: 'Far away exit' } },
+    { type: 'node', lat: EXIT[0] + 0.00005, lon: EXIT[1], tags: { railway: 'subway_entrance', name: 'Édicule Atwater' } }] };
+  const { page, ctx, errors } = await openTrip({ plan: planWithExit(), overpass, overpassCalls: calls });
+  await page.locator('.exn:not([hidden])').first().waitFor();
+  const t = await stepsText(page);
+  assert.match(t, /Exit to the street onto\s+Rue Atwater\s+Exit: Édicule Atwater/);
+  assert.ok(calls.length >= 1);
+  const q = decodeURIComponent(calls[0].replace(/\+/g, ' '));
+  assert.match(q, /subway_entrance/);
+  assert.match(q, /45\.4826/, 'only the exit point is sent');
+  assert.doesNotMatch(q, /45\.52|73\.56\b/, 'never the phone\'s location');
+  const n = calls.length;
+  await page.locator('#goBtn').click(); await page.waitForTimeout(300);
+  assert.equal(calls.length, n, 'remembered on the phone');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('KAN-26: no exit line when OpenStreetMap only knows the station name, or is unreachable', async () => {
+  const overpass = { elements: [{ type: 'node', lat: EXIT[0], lon: EXIT[1], tags: { railway: 'subway_entrance', name: 'Lionel-Groulx' } }] };
+  for (const o of [overpass, null]) {
+    const { page, ctx, errors } = await openTrip({ plan: planWithExit(), overpass: o });
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.exn:not([hidden])').count(), 0);
+    assert.match(await stepsText(page), /Exit to the street onto\s+Rue Atwater/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
 });
