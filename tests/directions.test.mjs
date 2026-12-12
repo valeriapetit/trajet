@@ -213,13 +213,17 @@ test('walking that arrives first is "Fastest", even when the search is a few min
   await ctx.close();
 });
 
-test('walking that arrives the same minute as the bus ranks first: no wait, no fare', async () => {
-  const end = Date.parse(PLAN.itineraries[0].endTime);
-  const w = walkLeg(Math.round((end - Date.parse('2026-12-15T13:00:00Z')) / 1000) + 20);   // 20 s after the bus, same minute
-  const { page, ctx } = await openTrip({ plan: { ...PLAN, direct: [w] }, now: BEFORE });
-  assert.match(await page.locator('.trip').first().innerText(), /Walk the whole way/);
-  await ctx.close();
-});
+/* Valéria, 12 Dec 2026: walking is "Fastest" "only if truly faster", not when merely close to the bus */
+for (const [label, dt, walkFirst] of [['20 s later', 20, false], ['at the same time', 0, false], ['1 min earlier', -60, true]]) {
+  test(`walking that arrives ${label} than the bus ${walkFirst ? 'is' : 'is not'} "Fastest"`, async () => {
+    const end = Date.parse(PLAN.itineraries[0].endTime);
+    const w = walkLeg(Math.round((end - Date.parse('2026-12-15T13:00:00Z')) / 1000) + dt);
+    const { page, ctx } = await openTrip({ plan: { ...PLAN, direct: [w] }, now: BEFORE });
+    const first = await page.locator('.trip').first().innerText();
+    assert.equal(/Walk the whole way/.test(first), walkFirst, first);
+    await ctx.close();
+  });
+}
 
 test('"Or just walk it" opens to show the walking steps', async () => {
   const w = walkLeg(2 * 3600 + 5 * 60);
