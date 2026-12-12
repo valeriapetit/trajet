@@ -990,3 +990,69 @@ test('a street name is used only if that street runs along the whole stretch (Dr
   assert.deepEqual(errors, []);
   await r.ctx.close();
 });
+
+/* stress test batch 6: a place picked from the suggestions ends at its entrance (Jardin botanique, Carrefour Angrignon) */
+const garden = { lat: 45.5600, lon: -73.5650, name: 'Jardin botanique de Montréal', osm: 'R5555' };
+const doorsReply = (nodes, tags = {}) => route => {
+  const q = new URLSearchParams(route.request().postData() || '').get('data') || '';
+  if (!q.includes('relation(id:5555)')) return route.fulfill({ json: { elements: [] } });
+  return route.fulfill({ json: { elements: [{ type: 'relation', id: 5555, tags: { name: 'Jardin botanique', ...tags } }, ...nodes.map((n, i) => ({ type: 'node', id: 90 + i, ...n }))] } });
+};
+test('a landmark trip ends at its main entrance, and says entry is ticketed', async () => {
+  const nodes = [{ lat: 45.5560, lon: -73.5630, tags: { entrance: 'main', 'addr:housenumber': '4101', 'addr:street': 'Rue Sherbrooke Est' } },
+    { lat: 45.5590, lon: -73.5600, tags: { entrance: 'yes' } },                       // nearer to you, but not the main one
+    { lat: 45.5585, lon: -73.5610, tags: { entrance: 'service', access: 'private' } }];
+  const calls = [];
+  const { page, ctx, errors, planUrls } = await openTrip({ toPlace: garden, overpass: doorsReply(nodes, { fee: 'yes' }), overpassCalls: calls });
+  assert.equal(new URL(planUrls[0]).searchParams.get('toPlace'), '45.556,-73.563', 'routed to the main entrance');
+  const arrive = await page.locator('.trip').first().locator('li.k-arr').innerText();
+  assert.match(arrive, /Jardin botanique de Montréal · main entrance, 4101 Rue Sherbrooke Est/);
+  assert.match(arrive, /Entry is ticketed/);
+  assert.ok(calls.some(c => new URLSearchParams(c).get('data').includes('relation(id:5555)')), 'only the place ID is asked');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('with no main entrance, the nearest public entrance to you; private and service doors never', async () => {
+  const mall = { ...garden, name: 'Carrefour Angrignon' };
+  const nodes = [{ lat: 45.5640, lon: -73.5700, tags: { entrance: 'yes' } },
+    { lat: 45.5570, lon: -73.5620, tags: { entrance: 'yes' } },
+    { lat: 45.5590, lon: -73.5590, tags: { entrance: 'service' } }];        // nearest to you, but a service door
+  const { page, ctx, planUrls } = await openTrip({ toPlace: mall, overpass: doorsReply(nodes) });
+  assert.equal(new URL(planUrls[0]).searchParams.get('toPlace'), '45.557,-73.562');
+  const arrive = await page.locator('.trip').first().locator('li.k-arr').innerText();
+  assert.match(arrive, /nearest entrance/);
+  assert.doesNotMatch(arrive, /ticketed/);
+  await ctx.close();
+});
+test('if OpenStreetMap does not answer, the trip goes to the place itself, without waiting long', async () => {
+  const t0 = Date.now();
+  const { ctx, planUrls } = await openTrip({ toPlace: garden, overpass: r => r.fulfill({ status: 500, body: '' }) });
+  assert.equal(new URL(planUrls[0]).searchParams.get('toPlace'), '45.56,-73.565');
+  assert.ok(Date.now() - t0 < 8000);
+  await ctx.close();
+});
+
+/* Valéria (batch 6): "Allow user to report inaccurate transfer time": one tap, details filled in */
+test('one tap under a transfer reports that it took longer, with the trip details filled in', async () => {
+  const { page, ctx, errors } = await openTrip({ app: true });
+  const ask = page.locator('.trip').first().locator('.xask').first();
+  assert.match(await ask.innerText(), /Transfer time off\?\s*Took longer\s*Took less/);
+  await ask.getByRole('button', { name: 'Took longer' }).click();
+  await ask.locator('text=Thanks, noted').waitFor();
+  const posts = await page.evaluate(() => window.__posts);
+  assert.equal(posts.length, 1);
+  const f = new URLSearchParams(posts[0][1]);
+  assert.equal(f.get('q2_textbox0'), 'Transfer time');
+  const m = f.get('q3_textarea1');
+  assert.match(m, /^Transfer from \S+ at .+ to \S+ at .+: Trajet showed \d+ min/, m);
+  assert.match(m, /Rider says: it took longer\./);
+  assert.equal(f.get('q5_textarea3'), '', 'no device info');
+  assert.doesNotMatch(m, /45\.\d|-73\./, 'no map points');
+  assert.equal(await page.locator('.trip').first().locator('.steps').isHidden(), false, 'the steps stay open');
+  await page.evaluate(() => reRender());
+  assert.match(await page.locator('.trip').first().locator('.xask').first().innerText(), /Thanks, noted/, 'still thanked after a refresh');
+  assert.equal((await page.evaluate(() => window.__posts)).length, 1, 'sent once');
+  assert.match(await page.locator('#privReports').textContent(), /Took longer \/ Took less/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

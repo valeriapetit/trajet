@@ -124,7 +124,9 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
 .go{margin-top:8px;font-size:14px;color:var(--mute)}.go b{color:var(--ink)}
 .walkjoke{margin:10px 2px 0;font-size:13px;color:var(--mute)}.walkjoke b{color:var(--ink);font-weight:600}
-a.tosite{display:block;width:fit-content;max-width:100%;margin:6px 0 2px;padding:5px 11px;border-radius:999px;background:rgba(10,132,255,.16);color:#64aaff;font-size:13px;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+div.xask{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}div.xask small{color:var(--mute);flex-basis:100%}button.xb{min-height:32px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:600 13px system-ui,sans-serif}
+small.door{color:var(--mute)}li small.fee{display:block;margin-top:4px;color:#ffcc66;font-size:13px}
+a.tosite{display:block;width:fit-content;max-width:100%;margin:6px 0 2px;padding:5px 11px;border-radius:999px;background:rgba(10,132,255,.16);color:#64aaff;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
 details.walkjoke summary{cursor:pointer;min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:0 4px;list-style:none}details.walkjoke summary::-webkit-details-marker{display:none}.wjm{margin-left:auto;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--ink);font-size:12px;font-weight:600}.wjm::after{content:" ⌄"}details.walkjoke[open] .wjm::after{content:" ⌃"}details.walkjoke[open]{background:#16191e;box-shadow:var(--rim);border-radius:24px;padding:6px 16px 10px}details.walkjoke .steps{margin-top:8px}
 .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#30a46c;margin-right:5px;animation:p 1.6s infinite}
 @keyframes p{50%{opacity:.3}}
@@ -300,7 +302,7 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li><b>Worked out on your phone:</b> walking directions, transfer times, "where to stand" and the rush-hour hint are built from the route you already got. Nothing extra is sent for them.</li>
     <li><b>Your location</b> is read only if you allow it. It's sent as your starting point to the trip planner, and as a "near me" hint to the address services below so nearby results come first.</li>
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points (and your stop, if you add one), the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
-    <li><b>Metro exits, elevators and street names: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></b> (through the Overpass service) receives only the map points of the stations on your route and of the spot where your walk leaves a metro station, to look up exit names and which stations have elevators (♿), the map point in the middle of any walking stretch the trip planner sends without a street name, to name that street (if OpenStreetMap's Overpass service can't name it, that same map point goes to <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>, OpenStreetMap's address service), and the map IDs of the paths your walk uses, to warn about stairs and private or ticketed grounds, and the map ID of your destination, to link its official website. Never your own location. Answers are kept on your phone for 30 days.</li>
+    <li><b>Metro exits, elevators and street names: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></b> (through the Overpass service) receives only the map points of the stations on your route and of the spot where your walk leaves a metro station, to look up exit names and which stations have elevators (♿), the map point in the middle of any walking stretch the trip planner sends without a street name, to name that street (if OpenStreetMap's Overpass service can't name it, that same map point goes to <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>, OpenStreetMap's address service), and the map IDs of the paths your walk uses, to warn about stairs and private or ticketed grounds, and the map ID of your destination, to find its entrances, see whether entry is paid and link its official website. Never your own location. Answers are kept on your phone for 30 days.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
     <li id="privCrash"><b>Crash reports:</b> if Trajet breaks, it offers to send me a crash report. Only if you tap Send, it goes to my private form on <b>Jotform</b>, which files it in my private <b>Jira</b> tracker. It holds the error, the Trajet version, browser and screen size, the part of the app that was open and the names of the last buttons you tapped. Never what you typed, your places, your location or your trip: emails, phone numbers and map coordinates are removed from the error before it is sent.</li>
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
@@ -743,13 +745,15 @@ async function run(){
   const withStop=!$('stopRow').hidden&&$('stop').value.trim()!=='';
   if(withStop&&!stop){msg('Pick your stop from the suggestions, or tap ✕ to remove it.',true);return}
   if(withStop) return runStop();
-  const p=new URLSearchParams({fromPlace:`${from.lat},${from.lon}`,toPlace:`${to.lat},${to.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)});
+  const toName=to.name,toOsm=to.osm,To=to,From=from;
+  $('goBtn').disabled=true;msg('Checking live buses and metros…');$('out').innerHTML='';
+  /* stress test batch 6: museums, parks, malls… end at their entrance (the main one, else the nearest) */
+  const info=toOsm?await placeInfo(toOsm):null,door=info?pickDoor(info.e,To,From):null,dest=door||To;
+  const p=new URLSearchParams({fromPlace:`${From.lat},${From.lon}`,toPlace:`${dest.lat},${dest.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)});
   const m=$('mode').value;
   if(m!=='now'&&$('time').value){p.set('time',new Date($('time').value).toISOString());if(m==='arr')p.set('arriveBy','true')}
-  const toName=to.name,toOsm=to.osm;
-  $('goBtn').disabled=true;msg('Checking live buses and metros…');$('out').innerHTML='';
   try{
-    const d=await plan(p.toString());d._toName=toName;d._toOsm=toOsm;
+    const d=await plan(p.toString());d._toName=toName;d._toOsm=toOsm;d._door=door;d._fee=!!info?.fee;
     last=d;lastAt=Date.now();render(d);
   }catch(e){
     msg(e instanceof TypeError?'Could not reach the routing service (offline, or the page must be opened over https).':'Routing failed — try again in a moment.',true);
@@ -908,6 +912,35 @@ function cleanSite(u){
     const x=new URL(u);if(!/^https?:$/.test(x.protocol)||x.username||x.password||!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(x.hostname)||SOCIAL.test(x.hostname))return null;
     return x.href}catch{return null}
 }
+/* stress test batch 6 (Jardin botanique, Carrefour Angrignon): a place picked from the suggestions has a map ID. Before
+   planning, the phone asks OpenStreetMap for that place's entrances and whether entry is paid (only the map ID is sent;
+   kept 30 days; at most 4 seconds, else the place's own point is used). Its website comes in the same answer. */
+async function placeInfo(id){
+  const c=store.get('doors',{}),hit=c[id];
+  if(hit&&Date.now()-hit.t<30*864e5) return hit;
+  const kind={N:'node',W:'way',R:'relation'}[id[0]],n=id.slice(1);if(!kind||!/^\d+$/.test(n)) return null;
+  const q=kind==='node'?`[out:json][timeout:8];node(id:${n});out tags;`
+    :`[out:json][timeout:8];${kind}(id:${n})->.p;.p out tags;(way(r.p);way.p;)->.w;.p map_to_area->.a;(node(w.w)[entrance];node(w.w)[barrier~"^(gate|entrance)$"];node(area.a)[entrance];);out 80;`;
+  const j=await Promise.race([opFetch(q),new Promise(f=>setTimeout(()=>f(null),4000))]);if(!j) return null;
+  const els=j.elements||[],t=(els.find(e=>e.type===kind&&String(e.id)===n)||{}).tags||{};
+  const e=els.filter(x=>x.type==='node'&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)).filter(x=>{const g=x.tags||{};
+    if(/^(private|no|delivery|permit)$/.test(g.access||'')&&!/^(yes|designated|permissive)$/.test(g.foot||'')) return false;
+    if(/^(service|emergency|exit|staff|garage)$/.test(g.entrance||'')) return false;
+    return !!g.entrance||/^(yes|designated|permissive)$/.test(g.foot||g.access||'')||(g.barrier==='entrance');
+  }).map(x=>{const g=x.tags||{},addr=[g['addr:housenumber'],g['addr:street']].filter(Boolean).join(' ');
+    return {lat:x.lat,lon:x.lon,main:g.entrance==='main',label:(g.name||addr||'').slice(0,60)}});
+  const fee=t.fee==='yes'||/^(zoo|aquarium|theme_park)$/.test(t.tourism||'');
+  const out={e:e.slice(0,40),fee,t:Date.now()};c[id]=out;
+  const keys=Object.keys(c);while(keys.length>200)delete c[keys.shift()];store.set('doors',c);
+  const sc=store.get('sites',{});sc[id]={u:cleanSite(t.website||t['contact:website']||t.url),t:Date.now()};store.set('sites',sc);
+  return out;
+}
+/* the main entrance (the nearest of them to you if several), else the entrance nearest to you; never one far from the place */
+function pickDoor(e,place,from){
+  const ok=(e||[]).filter(x=>metres(x,place)<1500);if(!ok.length) return null;
+  const pool=ok.some(x=>x.main)?ok.filter(x=>x.main):ok;
+  return pool.reduce((b,x)=>!b||metres(x,from)<metres(b,from)?x:b,null);
+}
 let sitePending=null;
 function siteLink(id){
   if(!id) return '';
@@ -931,6 +964,8 @@ function render(d){
   if(!d) return;
   shownTo=d._toName||to?.name||'your destination';
   toSite=siteLink(d._toOsm);
+  const dr=d._door;
+  toSite=(dr?`<small class="door"> · ${dr.main?'main entrance':'nearest entrance'}${dr.label?`, ${esc(dr.label)}`:''}</small>`:'')+toSite+(d._fee?'<small class="fee">Entry is ticketed: check hours and prices before you go.</small>':'');
   let its=(d.itineraries||[]).slice();
   const direct=(d.direct||[])[0];
   if(direct) its.push({...direct,_walk:true});
@@ -1003,7 +1038,7 @@ function step(l,legs=[],j=0,start=false,noT=false){
     const prev=legs[j-1],next=legs[j+1],xfer=prev&&next&&isT(prev)&&isT(next);
     const dest=l.to?.name==='END'?shownTo:l.to?.name;
     const head=xfer?`${xferTag(l)} to ${bullet(next)} <b>${esc(next.from?.name||dest)}</b>`:`Walk ${Math.max(1,Math.round(l.duration/60))} min${l.distance?` <small>(${Math.round(l.distance)} m)</small>`:''} to <b>${esc(dest)}</b>`;
-    return `<li class="k-walk${start?' k-start':''}"><span class="t">${noT?'':hm(l.startTime)}</span><span class="rl"></span><span>${head}${walkSteps(l,prev,next,dest)}</span></li>`;
+    return `<li class="k-walk${start?' k-start':''}"><span class="t">${noT?'':hm(l.startTime)}</span><span class="rl"></span><span>${head}${walkSteps(l,prev,next,dest)}${xfer&&inApp()?xferAsk(l,prev,next):''}</span></li>`;
   }
   const late=l.realTime&&l.scheduledStartTime&&l.scheduledStartTime!==l.startTime?Math.round((new Date(l.startTime)-new Date(l.scheduledStartTime))/60000):0;
   const stops=(l.intermediateStops||[]).length+1;
@@ -1629,6 +1664,28 @@ function walkSteps(l,prev,next,dest){
   const there=side?`<li class="dside">${arrow('pin')}<span>${lastStop(l,next,dest).replace(/^your destination$/,'Your destination')} is on your <b>${side}</b></span></li>`:'';
   return `<ol class="dir">${reso}${midw}${items.slice(0,MAX).join('')}${offl}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}${there}</ol>`;
 }
+/* Valéria (stress test batch 6): "Allow user to report inaccurate transfer time". One tap under a transfer: it took
+   longer, or less. The trip details are filled in for you and go to the same private reports as bugs and ideas:
+   the two lines, the station or stops and the transfer time shown. Nothing else, no location. */
+const xferInfo=new Map(),xferSent=new Map();
+function xferAsk(l,prev,next){
+  const name=x=>x.routeShortName||x.displayName||x.mode,mins=Math.max(1,Math.round((l.duration||0)/60));
+  const at=prev.to?.name||'',to=next.from?.name||'',k=[name(prev),at,name(next),to,mins].join('|');
+  xferInfo.set(k,`Transfer from ${name(prev)} at ${at} to ${name(next)} at ${to}: Trajet showed ${mins} min${l.distance?` (${Math.round(l.distance)} m)`:''}.`);
+  const done=xferSent.get(k);
+  if(done) return `<div class="xask"><small>${done}</small></div>`;
+  return `<div class="xask"><small>Transfer time off?</small><button type="button" class="xb" data-xk="${esc(k)}" data-xr="longer">Took longer</button><button type="button" class="xb" data-xk="${esc(k)}" data-xr="shorter">Took less</button></div>`;
+}
+$('out').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-xk]');if(!b) return;
+  const k=b.dataset.xk,msg0=xferInfo.get(k);if(!msg0) return;
+  const box=b.closest('.xask');box.querySelectorAll('button').forEach(x=>x.disabled=true);
+  const r=await sendReport('Transfer time',`${msg0} Rider says: it took ${b.dataset.xr==='longer'?'longer':'less time'}.`,'');
+  const txt=r==='sent'?'Thanks, noted ✓':r==='wait'?'You just sent one. Try again in a minute.':'Couldn\'t send. Try again later.';
+  if(r==='sent') xferSent.set(k,txt);
+  box.innerHTML=`<small>${txt}</small>`;
+  if(r!=='sent') setTimeout(()=>{if(last)reRender()},4000);
+});
 /* transfer effort from the router's real walking time between the two platforms/stops */
 function xferTag(l){
   const s=l.duration||0,ups=dirLines(l).filter(x=>x.level).length;
@@ -1795,7 +1852,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.56';
+const APP_VERSION='alpha 0.57';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
@@ -1843,7 +1900,7 @@ function fbDest(){
   $('fbGo').textContent=d==='gh'?'Continue on GitHub':'Send';
   $('fbNote').textContent=FB_NOTE[d];
   $('privReports').innerHTML=d==='app'
-    ?'<b>Bug reports, ideas and "where to stand" tips</b> are sent, only when you press Send, to my private form on <b>Jotform</b>, which files them in my private <b>Jira</b> (Atlassian) tracker. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box. No name or email is asked for. Like any website, Jotform sees your IP address when it receives the report. Nothing goes to GitHub.'
+    ?'<b>Bug reports, ideas and "where to stand" tips</b> are sent, only when you press Send, to my private form on <b>Jotform</b>, which files them in my private <b>Jira</b> (Atlassian) tracker. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box. No name or email is asked for. A <b>Took longer / Took less</b> tap under a transfer sends only the two lines, the station or stops and the transfer time shown. Like any website, Jotform sees your IP address when it receives the report. Nothing goes to GitHub.'
     :d==='jira'
     ?'<b>Bug reports, ideas and "where to stand" tips</b> go to my private <b>Jira</b> help desk (Atlassian), only as an email you send yourself from your own mail app. It contains what you wrote, your email address, the Trajet version, and device info (browser, screen size) only if you tick that box; you see it before sending. Nothing goes to GitHub.'
     :'<b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they\'re public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.';
