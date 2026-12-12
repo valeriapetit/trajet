@@ -931,7 +931,8 @@ function cleanSite(u){
    kept 30 days; at most 4 seconds, else the place's own point is used). Its website comes in the same answer. */
 async function placeInfo(id){
   const c=store.get('doors',{}),hit=c[id];
-  if(hit&&Date.now()-hit.t<30*864e5) return hit;
+  /* "no entrance" is kept one day, entrances 30 days */
+  if(hit&&Date.now()-hit.t<(hit.e?.length?30:1)*864e5){opLog({at:new Date().toTimeString().slice(0,8),host:'saved on phone',what:'entrances',ms:0,out:`${hit.e.length} entrance(s), saved ${new Date(hit.t).toISOString().slice(0,10)}`});return hit}
   const kind={N:'node',W:'way',R:'relation'}[id[0]],n=id.slice(1);if(!kind||!/^\d+$/.test(n)) return null;
   /* stress test batch 8: no area lookup (some servers can't do it); entrances on the place's outline or within 15 m
      of it (gates in a fence), or for a place mapped as a single point, main entrances within 150 m */
@@ -978,7 +979,7 @@ async function fillSite(){
 }
 function render(d){
   if(!d) return;
-  shownTo=d._toName||to?.name||'your destination';
+  shownTo=d._toName||to?.name||'your destination';DBGWALK='';
   toSite=siteLink(d._toOsm);
   const dr=d._door;
   toSite=(dr?`<small class="door"> · ${dr.main?'main entrance':'nearest entrance'}${dr.label?`, ${esc(dr.label)}`:''}</small>`:'')+toSite+(d._fee?'<small class="fee">Entry is ticketed: check hours and prices before you go.</small>':'');
@@ -1195,15 +1196,20 @@ const OVERPASS='https://overpass-api.de/api/interpreter';
    30 s later. A failed answer is never kept as "nothing there". */
 const OVERPASS_ALL=[OVERPASS,'https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 /* answers kept during an outage may say "nothing there": drop them once */
-if(store.get('opv',0)<2){for(const k of ['exits','acc','wnames','ents','winfo','sites','doors'])try{localStorage.removeItem(k)}catch{};store.set('opv',2)}
+/* stress test batch 8 recheck: answers saved by 0.58–0.60 lacked the crosswalk tag, and some servers answered the old
+   entrance query with nothing, kept as "no entrance" for 30 days. Dropped once more (opv 3). */
+if(store.get('opv',0)<3){for(const k of ['exits','acc','wnames','ents','winfo','sites','doors'])try{localStorage.removeItem(k)}catch{};store.set('opv',3)}
 let opChain=Promise.resolve(),opRetries=0,opRetryT=0;
 const opBad=j=>!j||typeof j!=='object'||/runtime error|timed out|out of memory|rate_limited/i.test(String(j.remark||''));
 /* stress test batch 8: a server that is down can hang. Each request waits at most 7 s, a server that failed is
    skipped for 5 minutes, and the last one that answered is asked first. ?debug=1 shows each attempt on the page. */
 const opDown={};let opGood=null;const OPLOG=[];
 const DEBUG=/[?&]debug=1\b/.test(location.search);
-function opLog(e){OPLOG.push(e);if(OPLOG.length>60)OPLOG.shift();if(DEBUG){let d=$('opdebug');if(!d){d=document.createElement('pre');d.id='opdebug';d.style.cssText='white-space:pre-wrap;font:11px ui-monospace,monospace;color:#9aa;padding:8px 16px';document.body.appendChild(d)}
-  d.textContent='Map lookups (debug)\n'+OPLOG.map(x=>`${x.at} ${x.host} ${x.what} ${x.ms} ms ${x.out}`).join('\n')}}
+let DBGWALK='';
+function dbgDraw(){if(!DEBUG) return;let d=$('opdebug');if(!d){d=document.createElement('pre');d.id='opdebug';d.style.cssText='white-space:pre-wrap;font:11px ui-monospace,monospace;color:#9aa;padding:8px 16px';document.body.appendChild(d)}
+  d.textContent=`Trajet ${(()=>{try{return APP_VERSION}catch{return ''}})()} · debug\n\nMap lookups\n`+(OPLOG.length?OPLOG.map(x=>`${x.at} ${x.host} ${x.what} ${x.ms} ms ${x.out}`).join('\n'):'(none yet)')+(DBGWALK?`\n\nWalks on screen (router step → name Trajet uses)\n${DBGWALK}`:'')}
+function opLog(e){OPLOG.push(e);if(OPLOG.length>60)OPLOG.shift();dbgDraw()}
+if(DEBUG) addEventListener('load',dbgDraw);
 async function opTry(q,what='lookup'){
   const now=Date.now(),order=[...OVERPASS_ALL].sort((a,b)=>(a===opGood?-1:0)-(b===opGood?-1:0));
   let list=order.filter(u=>!(opDown[u]>now));if(!list.length) list=order;
@@ -1622,7 +1628,8 @@ function dirLines(l,cut,final){
     const p=raw[i-1],x=raw[i];
     if(!p.street&&!x.street&&!p.level&&!x.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(p.d+x.d)&&(x.m<15||near(course(x),course(p)))){p.m+=x.m;p.pts=p.pts.concat(x.pts);raw.splice(i,1);i--}
   }
-  for(const x of raw) if(!x.street) x.street=wayName(x);
+  for(const x of raw){const r=x.street;if(!x.street) x.street=wayName(x);
+    if(DEBUG)x.dbg=`${x.d} ${r?`"${r}"`:'(no name)'} ${Math.round(x.m)} m way ${x.way||'-'}${x.wi?.g?' ['+Object.entries(x.wi.g).map(([k,v])=>k+'='+v).join(' ')+']':''}${x.street!==r?` → "${x.street}"`:''}`}
   /* KAN-39: keep it simple, like a person would say it: one line per real street change.
      Bends on the same street, sidewalk bits, crossings and short unnamed links fold into the line before.
      An unnamed path stays only if it is long and really turns (else you'd miss a turn). */
@@ -1648,7 +1655,7 @@ function dirLines(l,cut,final){
      "Avenue Laurier Est 150 m". A line keeps its street name only if most of it is on that street. */
   for(const x of out) if(x.street&&!x.level&&x.nm!=null&&x.m-x.nm>=60&&x.nm<x.m*0.4) x.street='';
   tidyLines(out);
-  out.trim=trim;out.warn=warn;out.acc=acc;
+  out.trim=trim;out.warn=warn;out.acc=acc;if(DEBUG)out.dbg=raw.map(x=>x.dbg||'').filter(Boolean);
   out.forEach((x,i)=>{
     if(i===0||(x.d==='DEPART'&&out[i-1].level)){
       /* stress test V3: a first step without its own path still gets a compass way, from the rest of the walk */
@@ -1683,6 +1690,7 @@ function walkSteps(l,prev,next,dest){
   const metroIn=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const cut=metroIn&&!(next&&isT(next))?exitCut(l,prev.to):null;
   const lines=dirLines(l,cut,!(next&&isT(next)));if(!lines.length) return '';
+  if(DEBUG&&DBGWALK.length<8000){DBGWALK+=`\nWalk to ${dest}:\n  `+(lines.dbg||[]).join('\n  ')+'\n  ⇒ '+lines.map(x=>`${x.d} ${x.street||'(no name)'} ${Math.round(x.m)} m`).join(' | ')+'\n';dbgDraw()}
   const side=next&&isT(next)?'':destSide(l,lines);
   const fromMetro=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const items=lines.map((x,i)=>{
@@ -1915,7 +1923,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.61';
+const APP_VERSION='alpha 0.62';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
