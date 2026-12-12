@@ -310,3 +310,14 @@ test('"Carrefour Angrignon": the mall before bus stops of the same name', async 
   assert.match(r[0], /Carrefour Angrignon/);
   await ctx.close();
 });
+
+test('"Carrefour Angrignon": the mall before OpenStreetMap bus stops (Newman / No 6900)', async () => {
+  const bs = (n, lat) => feat(n, lat, -73.6020, { osm_type: 'N', osm_id: lat * 1e4 | 0, osm_key: 'highway', osm_value: 'bus_stop' });
+  const { page, ctx } = await open({ photon: () => [bs('Carrefour Angrignon', 45.4460), bs('Carrefour Angrignon', 45.4480),
+    feat('Carrefour Angrignon', 45.4475, -73.6030, { osm_type: 'W', osm_id: 7, osm_key: 'shop', osm_value: 'mall' })] });
+  await type(page, 'Carrefour Angrignon');
+  const r = await rows(page);
+  assert.doesNotMatch(r[0], /🚏/, r.join(' | '));
+  assert.match(r[0], /Carrefour Angrignon/);
+  await ctx.close();
+});
