@@ -56,7 +56,16 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .sep{height:1px;background:var(--line);margin:0 6px 0 32px}
 /* KAN-30: one optional stop on the way */
 .dot.st{border-color:#ff9f0a;border-radius:3px;transform:rotate(45deg) scale(.85)}
-.stay{display:flex;gap:6px;flex-wrap:wrap;padding:2px 6px 10px 32px}.stay .chip{min-height:44px;padding:0 10px;font-size:13px}
+.stay{display:flex;gap:6px;flex-wrap:wrap;padding:2px 6px 10px 32px}.stay .top{display:flex;align-items:center;justify-content:space-between;gap:10px}.top h1{min-width:0}.tipbtn{flex:none;display:inline-flex;align-items:center;gap:6px;font:600 14px -apple-system,system-ui,sans-serif;letter-spacing:0;padding:0 12px 0 10px}
+#tipSheet{margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:92vh;padding:0;border:0;background:transparent;color:var(--ink);overflow:auto}
+#tipSheet::backdrop{background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#tipSheet .tip{margin:0;border-radius:26px 26px 0 0;border-bottom:0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));background:linear-gradient(var(--card),var(--card)),var(--bg)}
+#tipSheet[open]{animation:sheetUp .28s cubic-bezier(.2,.9,.3,1)}@keyframes sheetUp{from{transform:translateY(40px);opacity:0}}
+.tiph .tipx{margin-left:auto;flex:none}
+.more{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;gap:0;min-width:64px;min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(26,28,34,.75);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink);font:600 12px system-ui,sans-serif;cursor:pointer;transition:opacity .25s}
+.more svg{animation:nudge 1.2s ease-in-out 3}@keyframes nudge{50%{transform:translateY(3px)}}
+.more.gone{opacity:0;pointer-events:none}.more[hidden]{display:none}
+.chip{min-height:44px;padding:0 10px;font-size:13px}
 .addstop{display:block;margin:2px 0 0 auto;min-height:44px;padding:0 6px;border:0;background:none;color:var(--mute);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .addstop[hidden]{display:none}
 .pit{color:#ffb37a}
@@ -68,11 +77,11 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 #crash{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:1000;max-width:520px;margin:0 auto;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(var(--card),var(--card)),var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}#crash[hidden]{display:none}#crash p{margin:0 0 10px;font-size:15px}#crash .crow{display:flex;gap:8px}#crash .crow .chip{flex:1}#crashGo{background:var(--acc);color:#fff;border-color:transparent;font-weight:600}
 .chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.when{display:flex;gap:8px;align-items:center;margin-bottom:12px}.when select{flex:0 0 auto;width:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
+.when{display:flex;gap:8px;align-items:center;margin:8px 0 18px}.when select{flex:0 0 auto;width:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
 .when input{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
 .btn{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:700 17px -apple-system,'SF Pro Display',system-ui,sans-serif;cursor:pointer}
 .btn:disabled{opacity:.5}
-.msg{color:var(--mute);font-size:14px;margin:14px 2px}.msg.err{color:#e5484d}
+.msg{color:var(--mute);font-size:14px;margin:18px 2px}.msg.err{color:#e5484d}
 .trip{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;cursor:pointer}
 .trip.best{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -120,8 +129,8 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .cpb.aq{background:#095797}.cpb.ph{background:#7a7f87}.cpb.st{background:#1d6fd8}.cpb.rc{background:rgba(255,255,255,.16)}
 .pnote{display:block;text-align:center;margin:10px 0 0;font-size:13px;color:var(--mute);text-decoration:none;min-height:44px;line-height:44px}.pnote svg{color:#30a46c;vertical-align:-2px;margin-right:5px}.pnote u{color:var(--ink)}
 .privacy{margin-top:20px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}.privacy h2{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:0 0 6px}.privacy p{margin:0 0 8px}.privacy ul{margin:0;padding-left:18px}.privacy li{margin:6px 0}.privacy h3{font:800 15px -apple-system,'SF Pro Display',system-ui,sans-serif;margin:14px 0 4px}.privacy a{color:inherit}
-.walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.walk span{font-size:14px;color:var(--mute);margin-right:2px}.walk .chip{min-height:44px}
-.bufs{margin:0 0 12px;font-size:14px}.bufs summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;color:var(--mute)}.bufs summary span{color:var(--ink);font-weight:600}.bufs p{margin:4px 0 8px;color:var(--mute)}
+.walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}.walk span{font-size:14px;color:var(--mute);margin-right:2px}.walk .chip{min-height:44px}
+.bufs{margin:0 0 26px;font-size:14px}.bufs summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;color:var(--mute)}.bufs summary span{color:var(--ink);font-weight:600}.bufs p{margin:4px 0 8px;color:var(--mute)}
 .brow{display:flex;align-items:center;gap:8px;margin:6px 0}.brow label{flex:1}.brow output{min-width:52px;text-align:center;font:700 16px -apple-system,'SF Pro Display',system-ui,sans-serif}
 .fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.fold>summary::-webkit-details-marker{display:none}
 .fold>summary h2{margin:0!important}.fold>summary::after{content:'';flex:none;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
@@ -221,7 +230,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 <g fill="#e5e5ea" stroke-width="2.5" opacity=".5"><circle cx="80" cy="154" r="5" stroke="#0083ca"/><circle cx="210" cy="127" r="5" stroke="#0083ca"/><circle cx="320" cy="124" r="5" stroke="#0083ca"/><circle cx="66" cy="640" r="5" stroke="#f58025"/><circle cx="118" cy="400" r="5" stroke="#f58025"/><circle cx="196" cy="230" r="5" stroke="#f58025"/><circle cx="60" cy="654" r="5" stroke="#00a650"/><circle cx="190" cy="636" r="5" stroke="#00a650"/><circle cx="310" cy="614" r="5" stroke="#00a650"/><circle cx="325" cy="772" r="5" stroke="#ffd200"/></g>
 </svg>
 <div class="wrap">
-<h1><img class="logo" src="icons/icon.svg" width="32" height="32" alt="" aria-hidden="true">Trajet<span class="alpha">alpha</span></h1>
+<div class="top"><h1><img class="logo" src="icons/icon.svg" width="32" height="32" alt="" aria-hidden="true">Trajet<span class="alpha">alpha</span></h1><button class="chip tipbtn" id="tipOpen" aria-haspopup="dialog" aria-controls="tipSheet"><svg width="22" height="22" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="22" r="3.4" fill="#f58025"/><circle cx="24" cy="19" r="3.4" fill="#00a650"/><circle cx="21" cy="27" r="3.4" fill="#ffd200"/></svg>Tip jar</button></div>
 
 <div class="box" id="form">
   <div class="row"><span class="dot"></span><input type="text" id="from" placeholder="From — My location" autocomplete="off"><button class="ib" id="loc" title="Use my location" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
@@ -252,6 +261,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 </details>
 <button class="btn" id="goBtn">Find quickest route</button>
 <a class="pnote" href="#privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Private: no tracking, nothing sent to me · <u>How it works</u></a>
+<button class="more gone" id="more" aria-label="Scroll down for more">More<svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l6 6 6-6"/></svg></button>
 <div class="msg" id="msg">Tap the target to use your location, then type where you're going.</div>
 <section class="ride" id="ride" hidden aria-live="polite"></section>
 <div id="focus" role="dialog" aria-modal="true" aria-label="Focus view" hidden><button id="focusX" aria-label="Leave focus view">✕ Exit focus</button><div id="focusBody" aria-live="polite"></div></div>
@@ -260,26 +270,6 @@ h1{font-weight:700;letter-spacing:-.025em}
 <button class="chip share" id="shareBtn" hidden>↗ Share this route</button>
 <div id="out"></div>
 
-<section class="tip" id="tip">
-  <div class="tiph"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="22" r="3.2" fill="#f58025"/><circle cx="24" cy="19" r="3.2" fill="#00a650"/><circle cx="21" cy="27" r="3.2" fill="#ffd200"/></svg>
-  <div><h2>Tip jar</h2><p>I code Trajet in my spare time to fix the little things in my life that annoy me, and I share it as a simple service for people who'd rather not rely on big tech. It's free and ad-free, and I plan to keep it that way as long as it runs on open-source tools and costs me nothing but my time. If it got you there on time, chip in for my next metro fare. Happy to help you get home!</p></div></div>
-  <div class="amts" id="amts">
-    <button class="chip" data-a="2" aria-pressed="false">2$</button><button class="chip on" data-a="3" aria-pressed="true">3$</button><button class="chip" data-a="5" aria-pressed="false">5$</button>
-    <label class="cust"><input type="number" id="amtC" min="1" max="500" step="0.01" placeholder="Other" inputmode="decimal" aria-label="Other amount">$</label>
-  </div>
-  <div class="pay">
-    <button class="pbtn" id="payPP"></button>
-    <button class="pbtn alt" id="payET" aria-expanded="false" aria-controls="etp">Interac e-Transfer</button>
-  </div>
-  <p class="paynote" id="payNote">PayPal is mostly for other currencies. In Canada? Interac e&#8209;Transfer is recommended.</p>
-  <div class="etp" id="etp" hidden>
-    <p>Send <b id="etAmt">3$</b> by Interac e-Transfer from any Canadian bank app to:</p>
-    <div class="krow"><code id="etMail" aria-live="polite"></code><button class="chip" id="cpMail">Show</button></div>
-    <p class="small">Deposited automatically, no security question. Add a note if you like!</p>
-    <p class="small" id="wsLine" hidden>On Wealthsimple? Send it to <b id="wsHandle"></b> instead: it's instant.</p>
-  </div>
-  <p class="small proto">Prototype: payment links aren't connected yet.</p>
-</section>
 <details class="fb fold" id="feedback">
   <summary><h2>Found a bug? Have an idea?</h2></summary>
   <p>Trajet is in alpha and every report helps. No account needed.</p>
@@ -341,6 +331,28 @@ h1{font-weight:700;letter-spacing:-.025em}
 
 <!-- Shared "where to stand" tips, reviewed from users' reports. Each: {"key":"station|line|direction|exit or transfer <line>","pos":"front|fmid|mid|bmid|back","car":"optional","exit":"optional exit name","src":"who/when"} -->
 <script type="application/json" id="standData">[]</script>
+<dialog id="tipSheet" aria-labelledby="tipH">
+<section class="tip" id="tip">
+  <div class="tiph"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="22" r="3.2" fill="#f58025"/><circle cx="24" cy="19" r="3.2" fill="#00a650"/><circle cx="21" cy="27" r="3.2" fill="#ffd200"/></svg>
+  <div><h2 id="tipH">Tip jar</h2><p>I make Trajet in my spare time: free, ad-free, no big tech. It stays free as long as it costs me nothing but time. Got you there on time? Chip in for my next metro fare!</p></div><button class="ib tipx" id="tipClose" aria-label="Close the tip jar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="amts" id="amts">
+    <button class="chip" data-a="2" aria-pressed="false">2$</button><button class="chip on" data-a="3" aria-pressed="true">3$</button><button class="chip" data-a="5" aria-pressed="false">5$</button>
+    <label class="cust"><input type="number" id="amtC" min="1" max="500" step="0.01" placeholder="Other" inputmode="decimal" aria-label="Other amount">$</label>
+  </div>
+  <div class="pay">
+    <button class="pbtn" id="payPP"></button>
+    <button class="pbtn alt" id="payET" aria-expanded="false" aria-controls="etp">Interac e-Transfer</button>
+  </div>
+  <p class="paynote" id="payNote">In Canada? Interac e&#8209;Transfer is best. PayPal is for other currencies.</p>
+  <div class="etp" id="etp" hidden>
+    <p>Send <b id="etAmt">3$</b> from your bank app to:</p>
+    <div class="krow"><code id="etMail" aria-live="polite"></code><button class="chip" id="cpMail">Show</button></div>
+    <p class="small">Auto-deposit: no security question needed.</p>
+    <p class="small" id="wsLine" hidden>On Wealthsimple? Send to <b id="wsHandle"></b>: it's instant.</p>
+  </div>
+  <p class="small proto">Prototype: payment links aren't connected yet.</p>
+</section>
+</dialog>
 <div id="crash" role="alert" hidden><p id="crashTxt">Oups, something broke in Trajet. Send me a crash report so I can fix it?</p><div class="crow"><button class="chip" id="crashGo">Send report</button><button class="chip" id="crashX">Not now</button></div></div>
 <script>
 /* Crash reports: if the app breaks, offer a one-tap report that goes, like bug reports, through the
@@ -1221,7 +1233,7 @@ $('cpMail').onclick=async()=>{
    to the app after tapping PayPal or copying the e-Transfer address (left for 3 s to 30 min). */
 let tipT=0,tipLeftAt=0,thanksT;
 function tipAway(){tipT=Date.now();tipLeftAt=0}
-function thanks(){const t=$('thanks');t.hidden=false;clearTimeout(thanksT);thanksT=setTimeout(()=>{t.hidden=true},8000)}
+function thanks(){if($('tipSheet').open)$('tipSheet').close();const t=$('thanks');t.hidden=false;clearTimeout(thanksT);thanksT=setTimeout(()=>{t.hidden=true},8000)}
 $('thanksX').onclick=()=>{$('thanks').hidden=true};
 document.addEventListener('visibilitychange',()=>{
   if(!tipT) return;
@@ -1232,6 +1244,18 @@ document.addEventListener('visibilitychange',()=>{
 /* lets tests swap the settings above without editing the file */
 Object.defineProperty(window,'__trajetTip',{value:{set(o){Object.assign(TIP,o);drawTip()}}});
 drawTip();
+/* the tip jar lives in its own sheet, opened from the header */
+const tipSheet=$('tipSheet');
+$('tipOpen').onclick=()=>{if(!tipSheet.open)tipSheet.showModal()};
+$('tipClose').onclick=()=>tipSheet.close();
+tipSheet.addEventListener('click',e=>{if(e.target===tipSheet)tipSheet.close()});
+/* "More" arrow: invites people to scroll on the first screen; gone once they scroll or get results */
+function drawMore(){const m=$('more'),room=document.documentElement.scrollHeight-innerHeight>80;
+  m.classList.toggle('gone',!room||scrollY>40||!!$('out').children.length||!$('ride').hidden||tipSheet.open)}
+$('more').onclick=()=>scrollBy({top:innerHeight*.7,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+addEventListener('scroll',drawMore,{passive:true});addEventListener('resize',drawMore);
+new MutationObserver(drawMore).observe($('out'),{childList:true});
+setTimeout(drawMore,300);
 
 /* ---------- bug reports & feature ideas ---------- */
 /* WHERE REPORTS GO
@@ -1246,7 +1270,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.31';
+const APP_VERSION='alpha 0.32';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

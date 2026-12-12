@@ -24,6 +24,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Share a route: "↗ Share this route" sends a link (by text, email, any app) that opens the same trip for the other person. Your own location is never in the link
 - Focus view: during a trip, a calm full-screen view in the app's own colours with only the current step and how long it lasts; the next step appears in the last 2 minutes
 - Crash reports: if the app breaks, one tap sends a crash report (error, version, device type, last buttons tapped; never places, locations or typed text) to the Jira board through the same Jotform form as bug reports. The same crash is offered once a day per phone
+- Tip jar in its own sheet, opened from the "Tip jar" button at the top, with shorter text. The first screen is spaced out, with a "More" arrow inviting people to scroll
 - Help & FAQ page (faq.html): every feature explained in plain words, progress, how to report a bug or ask for a feature, privacy and credits
 - Follows Apple's design guidelines for touch: every button is at least 44 points tall (easy to hit with a thumb) and reacts the moment you press it
 - A "rush hour · usually busy" hint at typical weekday peak times (a rule of thumb, not live crowding)
@@ -64,7 +65,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.31") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.32") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```
