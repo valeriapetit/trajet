@@ -42,3 +42,13 @@ test('HIG: chips and icon buttons shrink a little the moment they are pressed', 
   assert.match(css, /\.ib:active/);
   await ctx.close();
 });
+
+test('the hidden "More" arrow is skipped by the keyboard and screen readers', async () => {
+  const b = await browser.newContext(); const p = await b.newPage({ viewport: { width: 390, height: 600 } });
+  await p.route(u => !u.href.startsWith(base), r => r.abort());
+  await p.goto(base); await p.waitForTimeout(400);
+  await p.evaluate(() => scrollTo(0, 300)); await p.waitForTimeout(200);
+  assert.equal(await p.locator('#more').getAttribute('tabindex'), '-1');
+  assert.equal(await p.locator('#more').getAttribute('aria-hidden'), 'true');
+  await b.close();
+});
