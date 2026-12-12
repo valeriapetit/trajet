@@ -217,6 +217,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 .chip,.ib,.pbtn,.addstop{transition:transform .1s ease-out}.chip:active,.ib:active,.pbtn:active,.addstop:active{transform:scale(.96)}
 #stopRow:not([hidden]){animation:grow .22s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
 @keyframes grow{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@media (max-width:360px){.pbtn{font-size:13px;padding:0 6px;white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1267,7 +1268,8 @@ $('tipClose').onclick=()=>tipSheet.close();
 tipSheet.addEventListener('click',e=>{if(e.target===tipSheet)tipSheet.close()});
 /* "More" arrow: invites people to scroll on the first screen; gone once they scroll or get results */
 function drawMore(){const m=$('more'),room=document.documentElement.scrollHeight-innerHeight>80;
-  m.classList.toggle('gone',!room||scrollY>40||!!$('out').children.length||!$('ride').hidden||tipSheet.open)}
+  const gone=!room||scrollY>40||!!$('out').children.length||!$('ride').hidden||tipSheet.open;
+  m.classList.toggle('gone',gone);m.tabIndex=gone?-1:0;m.setAttribute('aria-hidden',String(gone))}
 $('more').onclick=()=>scrollBy({top:innerHeight*.7,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 addEventListener('scroll',drawMore,{passive:true});addEventListener('resize',drawMore);
 new MutationObserver(drawMore).observe($('out'),{childList:true});
@@ -1286,7 +1288,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.34';
+const APP_VERSION='alpha 0.35';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
