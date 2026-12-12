@@ -1200,3 +1200,17 @@ test('Step-free: if the trip planner refuses step-free walking, the trip is stil
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+/* batch 8 recheck: entrances and names stayed wrong on 0.60 because older answers were still saved on the phone */
+test('answers saved by 0.58–0.60 are dropped once; ?debug=1 shows saved answers and each walk\'s steps', async () => {
+  const nodes = [{ lat: 45.5560, lon: -73.5630, tags: { entrance: 'main' } }];
+  const init = () => { if (localStorage.getItem('opv') !== '3') { localStorage.setItem('opv', '2'); localStorage.setItem('doors', JSON.stringify({ R5555: { e: [], fee: false, t: Date.now() } })); } };
+  const { page, ctx, planUrls } = await openTrip({ toPlace: garden, overpass: doorsReply(nodes), init, query: 'debug=1' });
+  assert.equal(new URL(planUrls[0]).searchParams.get('toPlace'), '45.556,-73.563', 'looked up again, not the saved "no entrance"');
+  await page.locator('#goBtn').click(); await page.locator('.trip').first().waitFor(); await page.waitForTimeout(500);
+  const log = await page.locator('#opdebug').innerText();
+  assert.match(log, /alpha 0\.\d+ · debug/);
+  assert.match(log, /saved on phone entrances 0 ms 1 entrance\(s\)/, log);
+  assert.match(log, /Walks on screen[\s\S]*Walk to [\s\S]*⇒ /, log);
+  await ctx.close();
+});
