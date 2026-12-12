@@ -934,3 +934,59 @@ test('unnamed stretches fall back to Nominatim, one request a second, never the 
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+/* stress test batch 6 */
+test('Jardin botanique: past the first customers-only path, untagged garden paths are cut too', async () => {
+  const steps = [{ ...st('DEPART', 'Boulevard Pie-IX', 300, [at2(0, 0), at2(300, 0)]), osmWay: 701 },
+    { ...st('RIGHT', '', 120, [at2(300, 0), at2(300, 120)]), osmWay: 702 },        // garden entrance path: customers
+    { ...st('LEFT', '', 400, [at2(300, 120), at2(700, 120)]), osmWay: 703 },       // garden path, no tags
+    { ...st('RIGHT', '', 250, [at2(700, 120), at2(700, 370)]), osmWay: 704 }];     // garden path, no tags
+  const overpass = { elements: [wayEl(701, { highway: 'footway', footway: 'sidewalk' }, [at2(0, 0), at2(300, 0)]),
+    wayEl(702, { highway: 'footway', access: 'customers' }, [at2(300, 0), at2(300, 120)]),
+    wayEl(703, { highway: 'footway' }, [at2(300, 120), at2(700, 120)]), wayEl(704, { highway: 'path' }, [at2(700, 120), at2(700, 370)])] };
+  const { page, ctx, errors } = await openTrip({ plan: lastWalk(steps, [...at2(710, 380), 'Jardin botanique de Montréal']), overpass });
+  await page.locator('.trip').first().locator('.steps:has-text("Ticketed")').waitFor({ state: 'attached' });
+  const items = await dirItems(page), text = items.join(' | ');
+  assert.match(text, /Ticketed or customers-only grounds start here \(the last 770 m\)/, text);
+  assert.equal(items.filter(t => /turn|Head|Continue|Off the/i.test(t)).length, 1, 'only the Pie-IX sidewalk: ' + text);
+  assert.doesNotMatch(text, /on your (left|right)/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('5333 Casgrain: a cut straight line at the end gives no "private lot" warning', async () => {
+  const steps = [{ ...st('DEPART', 'Avenue Casgrain', 150, [at2(0, 0), at2(150, 0)]), osmWay: 801 },
+    { ...st('CONTINUE', '', 30, [at2(150, 0), at2(150, 30)]), osmWay: 0 }];
+  const overpass = { elements: [wayEl(801, { highway: 'footway', footway: 'sidewalk' }, [at2(0, 0), at2(150, 0)])] };
+  const { page, ctx, errors } = await openTrip({ plan: lastWalk(steps, [...at2(150, 30), '5333 Avenue Casgrain']), overpass });
+  await page.waitForTimeout(800);
+  const text = (await dirItems(page)).join(' | ');
+  assert.doesNotMatch(text, /private lot|Ticketed/, text);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('a street name is used only if that street runs along the whole stretch (Drolet, Pierre-De Coubertin)', async () => {
+  const steps = [st('DEPART', 'Rue Rivard', 100, [at2(0, 0), at2(100, 0)]),
+    st('LEFT', '', 220, [at2(100, 0), at2(100, -220)]),                 // really Rue Boucher, unnamed by the router
+    st('RIGHT', 'Avenue Henri-Julien', 100, [at2(100, -220), at2(200, -220)])];
+  const way = (name, a, b) => ({ type: 'way', tags: { highway: 'residential', name }, geometry: [a, b].map(([la, lo]) => ({ lat: la, lon: lo })) });
+  // a short street 15 m off the middle of the stretch, same direction, but only 60 m long: must not name it
+  const overpass = { elements: [way('Rue Drolet', at2(115, -80), at2(115, -140))] };
+  const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps), overpass });
+  await page.waitForTimeout(800);
+  const text = (await dirItems(page)).join(' | ');
+  assert.doesNotMatch(text, /Drolet/, text);
+  assert.deepEqual(await page.evaluate(() => window.__trajetNamed), []);
+  await ctx.close();
+  // the same stretch along a street that runs its whole length is named, and the naming is logged
+  const o2 = { elements: [way('Rue Boucher', at2(108, 50), at2(108, -400))] };
+  const r = await openTrip({ plan: walkPlan(steps), overpass: o2 });
+  await r.page.locator('.trip').first().locator('.steps:has-text("Boucher")').waitFor({ state: 'attached' });
+  assert.match((await dirItems(r.page)).join(' | '), /turn left onto Rue Boucher/);
+  assert.deepEqual(await r.page.evaluate(() => window.__trajetNamed), [{ street: 'Rue Boucher', m: 220, by: 'overpass' }]);
+  const dbg = await r.page.evaluate(() => window.__trajetWalkDebug());
+  assert.ok(Array.isArray(dbg) && dbg.flat().some(w => w.steps?.length), 'testers can copy the raw steps');
+  assert.deepEqual(errors, []);
+  await r.ctx.close();
+});

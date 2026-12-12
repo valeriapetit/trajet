@@ -528,7 +528,7 @@ const served=x=>x.lat>=SERVED.s&&x.lat<=SERVED.n&&x.lon>=SERVED.w&&x.lon<=SERVED
 const OUTSIDE='That place is outside the area served by STM, exo, REM and ARTM, so Trajet can\'t plan a trip there.';
 /* KAN-27: well-known places people type in English (or by nickname), searched under their real name too. */
 const LANDMARKS={'olympic stadium':'Stade olympique','big o':'Stade olympique','oratory':'Oratoire Saint-Joseph','saint joseph oratory':'Oratoire Saint-Joseph',
-  'mount royal':'Parc du Mont-Royal','botanical garden':'Jardin botanique de Montréal','biodome':'Biodôme de Montréal','old port':'Vieux-Port de Montréal',
+  'mount royal':'Parc du Mont-Royal','botanical garden':'Jardin botanique de Montréal','jardin botanique':'Jardin botanique de Montréal','biodome':'Biodôme de Montréal','old port':'Vieux-Port de Montréal',
   'old montreal':'Vieux-Montréal','chinatown':'Quartier chinois','jean talon market':'Marché Jean-Talon','atwater market':'Marché Atwater',
   'airport':'Aéroport international Montréal-Trudeau','yul':'Aéroport international Montréal-Trudeau','trudeau airport':'Aéroport international Montréal-Trudeau',
   'bell centre':'Centre Bell','udem':'Université de Montréal','central station':'Gare Centrale','union station':'Gare Centrale','gare centrale':'Gare Centrale',
@@ -560,6 +560,9 @@ function rank(q,A,O,P,alias='',ref=null){
     if(num) s+=addr?0.6:place?0.1:0;
     else s+=station&&m===1?0.6:place?0.3:0;
     if(words(x.name)[0]===words(alias||q)[0]) s+=0.15;
+    /* stress test batch 6: "Jardin botanique" listed only Rue du Jardin house numbers. With no number typed,
+       named places come before street addresses */
+    if(!num&&addr&&/^\d/.test(String(x.name||'').trim())) s-=0.4;
     /* stress test batch 5: of two places with the same name, the one near the other end of the trip first */
     if(ref&&x.lat!=null) s-=Math.min(0.5,km(x,ref)/40);
     return s;
@@ -1215,12 +1218,24 @@ function midOf(pts){
   let d=tot/2;for(let i=1;i<pts.length;i++){const s=metres(pts[i],pts[i-1]);if(d<=s&&s>0){const f=d/s;return {lat:pts[i-1].lat+(pts[i].lat-pts[i-1].lat)*f,lon:pts[i-1].lon+(pts[i].lon-pts[i-1].lon)*f}}d-=s}
   return pts[0];
 }
+function alongOf(pts,f){
+  let tot=0;for(let i=1;i<pts.length;i++)tot+=metres(pts[i],pts[i-1]);
+  let d=tot*f;for(let i=1;i<pts.length;i++){const s=metres(pts[i],pts[i-1]);if(d<=s&&s>0){const g=d/s;return {lat:pts[i-1].lat+(pts[i].lat-pts[i-1].lat)*g,lon:pts[i-1].lon+(pts[i].lon-pts[i-1].lon)*g}}d-=s}
+  return pts[pts.length-1];
+}
+/* stress test batch 6: which unnamed stretches were given a name, and by which service. Open the browser's
+   console and type __trajetNamed to see them. */
+const NAMED=[];window.__trajetNamed=NAMED;
+/* for testers: the router's walking steps of the routes on screen, with the path IDs and the path tags the phone
+   looked up (no map points). In the console: copy(JSON.stringify(__trajetWalkDebug())) */
+window.__trajetWalkDebug=()=>(last?.itineraries||[]).concat(last?.direct||[]).map(it=>(it.legs||[]).filter(l=>l.mode==='WALK').map(l=>({to:l.to?.name,steps:(l.steps||[]).map(s=>({d:s.relativeDirection,street:s.streetName||'',m:Math.round(s.distance||0),way:s.osmWay??null,lv:[s.fromLevel,s.toLevel],tags:store.get('winfo',{})[s.osmWay]?.g||null}))})));
+function namedLog(n,m,by){if(!NAMED.some(e=>e.street===n&&e.m===Math.round(m)))NAMED.push({street:n,m:Math.round(m),by})}
 function wayName(x){
   if(x.street||x.level||x.m<40||x.pts.length<2) return '';
   const c=course(x);if(c==null) return '';
-  const m=midOf(x.pts),k=`${m.lat.toFixed(4)},${m.lon.toFixed(4)},${Math.round(c/10)%18}`,hit=store.get('wnames',{})[k];
-  if(hit&&Date.now()-hit.t<30*864e5) return hit.n;
-  if(wnPending.size<12) wnPending.set(k,{lat:m.lat,lon:m.lon,c});
+  const m=midOf(x.pts),k=`${m.lat.toFixed(4)},${m.lon.toFixed(4)},${Math.round(c/10)%18},${Math.round(x.m/10)}`,hit=store.get('wnames',{})[k];
+  if(hit&&Date.now()-hit.t<30*864e5){if(hit.n)namedLog(hit.n,x.m,hit.by||'cache');return hit.n}
+  if(wnPending.size<12) wnPending.set(k,{lat:m.lat,lon:m.lon,c,m:x.m,at:[0.25,0.5,0.75].map(f=>alongOf(x.pts,f))});
   return '';
 }
 /* the nearest named street within 25 m that runs the same way as the walk (either direction), not one
@@ -1233,7 +1248,18 @@ function sameWayStreet(ways,p){
     const t=Math.max(0,Math.min(1,-(a.x*dx+a.y*dy)/L2)),dist=Math.hypot(a.x+t*dx,a.y+t*dy);
     if(dist<=25&&(!best||dist<best.d)) best={d:dist,n:w.name};
   }
-  return best?.n||'';
+  if(!best) return '';
+  /* stress test batch 6 (Drolet for Boucher; Pierre-De Coubertin for 1.3 km of garden paths): the street must
+     stay along the whole stretch, within 20 m at a quarter, half and three quarters of the way, not just near
+     its middle. Otherwise the stretch stays unnamed. */
+  const same=ways.filter(w=>w.name===best.n),gap=q=>{let d=1e9;
+    for(const w of same) for(let i=1;i<w.geometry.length;i++){
+      const a=enu(w.geometry[i-1],q),b=enu(w.geometry[i],q),dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;if(!L2) continue;
+      const t=Math.max(0,Math.min(1,-(a.x*dx+a.y*dy)/L2));d=Math.min(d,Math.hypot(a.x+t*dx,a.y+t*dy));
+    }
+    return d};
+  if(p.at&&p.at.some(q=>gap(q)>20)) return '';
+  return best.n;
 }
 /* stress test batch 5 (Valéria said yes): when OpenStreetMap's Overpass service is busy or finds no street,
    ask Nominatim (OpenStreetMap's address service) which street is at that map point. Its rules: at most one
@@ -1262,7 +1288,7 @@ function nmStreet(j,p){
 async function fillStreets(){
   if(!wnPending.size) return;
   const need=[...wnPending.entries()];wnPending.clear();
-  const q='[out:json][timeout:15];('+need.map(([,p])=>`way[highway][name](around:25,${p.lat.toFixed(6)},${p.lon.toFixed(6)});`).join('')+');out tags geom 80;';
+  const q='[out:json][timeout:15];('+need.map(([,p])=>(p.at||[p]).map(a=>`way[highway][name](around:25,${a.lat.toFixed(6)},${a.lon.toFixed(6)});`).join('')).join('')+');out tags geom 120;';
   let found=false;const got={};
   const j=await opFetch(q);
   if(j){
@@ -1271,10 +1297,10 @@ async function fillStreets(){
   }
   /* second try, one at a time: up to 6 stretches per trip */
   for(const [k,p] of need.filter(([k])=>!got[k]).slice(0,6)){
-    const r=await nmFetch(p);if(r) got[k]=nmStreet(r,p);
+    const r=await nmFetch(p);if(r){got[k]=nmStreet(r,p);p.by='nominatim'}
   }
   const c=store.get('wnames',{});
-  for(const [k] of need) if(k in got){c[k]={n:got[k]||'',t:Date.now()};if(got[k]) found=true}
+  for(const [k,p] of need) if(k in got){const by=p.by||'overpass';c[k]={n:got[k]||'',by,t:Date.now()};if(got[k]){found=true;namedLog(got[k],p.m||0,by)}}
   const keys=Object.keys(c);while(keys.length>400)delete c[keys.shift()];store.set('wnames',c);
   if(found&&last) reRender();
 }
@@ -1360,6 +1386,7 @@ async function fillWays(){
   if(hit&&last) reRender();
 }
 /* why a path isn't a public way to walk to a door: 'customers' (ticketed or customers only), 'private', 'lot' */
+const STREETY=/^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)(_link)?$/;
 function offLimits(w){
   if(!w) return null;const t=w.g||{},footOk=/^(yes|designated|permissive)$/.test(t.foot||'');
   if(/^customers$/.test(t.access||'')||t.fee==='yes') return 'customers';
@@ -1484,12 +1511,22 @@ function dirLines(l,cut,final){
   for(const x of raw){x.wi=wayInfo(x.way);if(x.d==='STAIRS'&&x.wi?.g?.highway==='steps'&&x.wi.len&&x.wi.len<x.m-10)x.stairM=x.wi.len}
   if(final&&mapped){
     let m=0;const why=new Set();
+    /* stress test batch 6 (Jardin botanique): only some paths inside paid grounds say "customers"; the paths after
+       them don't. Once the walk enters customers-only or private grounds and never comes back to a street, cut there. */
+    let k=-1;
+    for(let i=raw.length-1;i>0;i--){
+      const x=raw[i];if(x.level||(x.way&&STREETY.test(x.wi?.g?.highway||''))) break;
+      const o=x.way?offLimits(x.wi):null;if(o==='customers'||o==='private'){k=i;why.add(o)}
+    }
+    if(k>0){for(const x of raw.splice(k))m+=x.m}
     while(raw.length>1){
       const x=raw[raw.length-1];if(x.level) break;
       const k=x.way?offLimits(x.wi):(x.m>20?'line':null);
       if(!k) break;why.add(k);m+=x.m;raw.pop();
     }
-    if(m) trim={m,why:why.has('customers')?'customers':why.has('private')?'private':'lot'};
+    /* stress test batch 6 (5333 Casgrain): an unmapped straight line to a point inside the block is cut
+       quietly; the "private lot" warning only when a path really is a driveway or parking lot */
+    if(m&&(why.has('customers')||why.has('private')||why.has('lot'))) trim={m,why:why.has('customers')?'customers':why.has('private')?'private':'lot'};
   }
   const warn=raw.some(x=>x.way&&/customers|private/.test(offLimits(x.wi)||''));
   /* stress test batch 4 (Rue Maguire): a separately mapped sidewalk comes as several short unnamed pieces
@@ -1758,7 +1795,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.55';
+const APP_VERSION='alpha 0.56';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
