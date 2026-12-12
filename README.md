@@ -36,6 +36,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Entrances: a museum, park or mall picked from the suggestions ends at its main entrance (else the entrance nearest you) from OpenStreetMap, shown next to Arrive with its address, plus "Entry is ticketed" when it is (only the place's map ID is sent; at most 4 seconds, else the place itself is used).
 - Transfer time off? One tap under a transfer ("Took longer" / "Took less") sends a report with the two lines, the stops and the time shown, to the same private reports as bugs and ideas.
 - OpenStreetMap lookups (street names, exits, elevators, entrances, path tags) fall back to a second and third public Overpass server when the first fails or answers with an error, and try again quietly 30 s later if all fail; a failed answer is never kept as "nothing there". Each request waits at most 7 s, a server that failed is skipped for 5 minutes, and the last one that answered is asked first. Add `?debug=1` to the page address to see every lookup attempt at the bottom of the page.
+- ♿ Step-free (next to the walking speed, saved on the phone): asks the trip planner for step-free walking (falls back to a normal trip if it refuses), and each walk says what isn't step-free: stairs and whether they have a handrail, level changes without an elevator, rough or uneven sidewalks (OpenStreetMap tags).
 - Crash reports: if the app breaks, one tap sends a crash report (error, version, device type, last buttons tapped; never places, locations or typed text) to the Jira board through the same Jotform form as bug reports. The same crash is offered once a day per phone
 - Tip jar in its own sheet, opened from the "Tip jar" button at the top, with shorter text. The first screen is spaced out, with a "More" arrow inviting people to scroll
 - Help & FAQ page (faq.html): every feature explained in plain words, progress, how to report a bug or ask for a feature, privacy and credits
@@ -78,7 +79,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.60") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.61") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```
