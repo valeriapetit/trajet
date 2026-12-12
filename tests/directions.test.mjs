@@ -624,6 +624,7 @@ test('KAN-39: leaves the metro by the exit nearest the destination, not one end 
   const P = [[0, 0], [0, -70], [140, -70], [140, -330], [420, -330]];
   const names = [['DEPART', 'Boulevard Saint-Joseph Est'], ['RIGHT', 'Rue Rivard'], ['LEFT', 'Avenue Laurier Est'], ['RIGHT', 'Avenue Henri-Julien']];
   L[4].steps = names.map(([d, n], k) => st(d, n, Math.round(Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1])), [at2(...P[k]), at2(...P[k + 1])]));
+  L[4].steps.slice(0, 2).forEach(x => { x.fromLevel = -1; x.toLevel = -1; });   // say the router's first stretch was indoors
   const ent = (pt, tags) => ({ type: 'node', lat: pt[0], lon: pt[1], tags: { railway: 'subway_entrance', ...tags } });
   const overpass = { elements: [ent(at2(3, 3), { name: 'Saint-Joseph' }), ent(at2(150, -60), { name: 'Laurier Est' })] };
   const calls = [];
@@ -636,6 +637,7 @@ test('KAN-39: leaves the metro by the exit nearest the destination, not one end 
   assert.match(items[0], /Exit: Laurier Est/);
   assert.match(items[1], /Head west on Avenue Laurier Est\s+260 m/, text);
   assert.doesNotMatch(text, /Saint-Joseph|Rivard/);
+  assert.doesNotMatch(text, /RÉSO/, 'the skipped stretch before the nearer exit does not count as underground');
   assert.ok(calls.some(c => decodeURIComponent(c).includes('around:300')), 'asked for the station\'s exits');
   assert.deepEqual(errors, []);
   console.log('# Laurier exit:', text.replace(/\n/g, ' '));
