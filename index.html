@@ -717,9 +717,10 @@ async function run(){
   const p=new URLSearchParams({fromPlace:`${from.lat},${from.lon}`,toPlace:`${to.lat},${to.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)});
   const m=$('mode').value;
   if(m!=='now'&&$('time').value){p.set('time',new Date($('time').value).toISOString());if(m==='arr')p.set('arriveBy','true')}
+  const toName=to.name;
   $('goBtn').disabled=true;msg('Checking live buses and metros…');$('out').innerHTML='';
   try{
-    const d=await plan(p.toString());
+    const d=await plan(p.toString());d._toName=toName;
     last=d;lastAt=Date.now();render(d);
   }catch(e){
     msg(e instanceof TypeError?'Could not reach the routing service (offline, or the page must be opened over https).':'Routing failed — try again in a moment.',true);
@@ -748,16 +749,17 @@ async function runStop(){
   const q=(a,b,t,arr)=>{const p=new URLSearchParams({fromPlace:`${a.lat},${a.lon}`,toPlace:`${b.lat},${b.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)});
     if(t)p.set('time',iso(t));if(arr)p.set('arriveBy','true');return p.toString()};
   const m=$('mode').value,t=m!=='now'&&$('time').value?new Date($('time').value):null,arrive=m==='arr'&&t;
+  const toName=to.name,To=to,From=from,Stop=stop;
   const gap=stay*60000,trips=d=>(d.itineraries||[]).map(prep).filter(i=>i.first),walk=d=>(d.direct||[])[0];
   $('goBtn').disabled=true;msg('Checking live buses and metros, with your stop…');$('out').innerHTML='';
   try{
     const joined=[];
     if(!arrive){
-      const A=await plan(q(from,stop,t,false));
+      const A=await plan(q(From,Stop,t,false));
       const as=[...(A.itineraries||[]),...(walk(A)?[walk(A)]:[])];
       if(!as.length) throw new Error('none');
       const first=Math.min(...as.map(a=>+new Date(a.endTime)));
-      const B=await plan(q(stop,to,new Date(first+gap),false)),bs=trips(B),bw=walk(B);
+      const B=await plan(q(Stop,To,new Date(first+gap),false)),bs=trips(B),bw=walk(B);
       for(const a of as){
         const ready=+new Date(a.endTime)+gap;
         let b=bs.filter(x=>+x.leaveBy>=ready).sort((x,y)=>new Date(x.endTime)-new Date(y.endTime))[0];
@@ -766,11 +768,11 @@ async function runStop(){
         if(b) joined.push(joinStop(a,b));
       }
     }else{
-      const B=await plan(q(stop,to,t,true));
+      const B=await plan(q(Stop,To,t,true));
       const bw=walk(B),bs=[...trips(B),...(bw?[prep(shiftIt(bw,+t-+new Date(bw.endTime)))]:[])];
       if(!bs.length) throw new Error('none');
       const latest=Math.max(...bs.map(b=>+b.leaveBy));
-      const A=await plan(q(from,stop,new Date(latest-gap),true)),as=A.itineraries||[],aw=walk(A);
+      const A=await plan(q(From,Stop,new Date(latest-gap),true)),as=A.itineraries||[],aw=walk(A);
       for(const b of bs){
         const by=+b.leaveBy-gap;
         let a=as.filter(x=>+new Date(x.endTime)<=by).sort((x,y)=>new Date(y.startTime)-new Date(x.startTime))[0];
@@ -780,7 +782,7 @@ async function runStop(){
       }
     }
     if(!joined.length) throw new Error('none');
-    last={itineraries:joined,direct:[]};lastAt=Date.now();render(last);
+    last={itineraries:joined,direct:[],_toName:toName};lastAt=Date.now();render(last);
   }catch(e){
     msg(e instanceof TypeError?'Could not reach the routing service (offline, or the page must be opened over https).':e?.message==='none'?'No route found with that stop. Try another time or stop.':'Routing failed — try again in a moment.',true);
   }finally{$('goBtn').disabled=false}
@@ -858,8 +860,11 @@ function fare(it){
   const [name,url]=(pages.size===1?[...pages][0]:ARTM_FARES.join('|')).split('|');
   return `<a class="fare" href="${url}" target="_blank" rel="noopener" title="Official fares (${name}). Opens their site.">🎫 Fares · ${name}</a>`;
 }
+/* the place these results go to: typing a new destination clears `to` while the old results stay up */
+let shownTo='your destination';
 function render(d){
   if(!d) return;
+  shownTo=d._toName||to?.name||'your destination';
   let its=(d.itineraries||[]).slice();
   const direct=(d.direct||[])[0];
   if(direct) its.push({...direct,_walk:true});
@@ -879,7 +884,7 @@ function render(d){
   const firstOk=its.find(i=>!i.missed);
   let joke='';
   if(its.some(i=>i._stop)){}else if(!firstOk?._walk){const wi=its.find(i=>i._walk);its=its.filter(i=>!i._walk);const w=direct?{s:direct.duration,est:false}:walkEstimate();
-    if(w)joke=walkJoke(w.s,w.est,wi?(wi.legs||[]).map((l,j,L)=>step(l,L,j,j===0)).join('')+`<li class="k-arr"><span class="t">${hm(wi.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(to.name)}</span></li>`:'')}
+    if(w)joke=walkJoke(w.s,w.est,wi?(wi.legs||[]).map((l,j,L)=>step(l,L,j,j===0)).join('')+`<li class="k-arr"><span class="t">${hm(wi.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(shownTo)}</span></li>`:'')}
   if(!its.length){msg('No route found. Try another time or address.',true);return}
   its=dedupe(its);
   const ok=its.filter(i=>!i.missed).length;
@@ -902,7 +907,7 @@ function render(d){
       <div class="legs">${chips}</div>
       ${near}
       <div class="go">${it.transfers?it.transfers+' transfer'+(it.transfers>1?'s':''):'No transfers'} · ${walkMin} min walking${it.tight?` · <span class="warn">${it.tight} tight transfer${it.tight>1?'s':''}</span>`:''}${(()=>{const f=fare(it);return f?' · '+f:''})()}</div>
-      <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(to.name)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
+      <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0,!!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(shownTo)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
     </div>`;
   }).join('');
   fillExits();fillAccess();fillStreets();fillEntrances();
@@ -923,13 +928,14 @@ function walkJoke(sec,est,steps){
 }
 setInterval(()=>{if(last&&!document.hidden&&!document.activeElement?.closest?.('#out select'))reRender()},30000);
 const stayTxt=n=>n>=60?`${n/60} h`:`${n} min`;
-function step(l,legs=[],j=0,start=false){
+/* noT: the first walk right after "Leave" starts at the Leave time, so it shows no second time (stress test R1) */
+function step(l,legs=[],j=0,start=false,noT=false){
   if(l.mode==='PITSTOP') return `<li class="k-stop"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${l.stay?`🛍 <b>Stop at ${esc(l.to.name)}</b> · ${stayTxt(l.stay)}<br><small>Head off again at ${hm(l.endTime)}</small>`:`📍 <b>Pass through ${esc(l.to.name)}</b>`}</span></li>`;
   if(l.mode==='WALK'){
     const prev=legs[j-1],next=legs[j+1],xfer=prev&&next&&isT(prev)&&isT(next);
-    const dest=l.to?.name==='END'?to.name:l.to?.name;
+    const dest=l.to?.name==='END'?shownTo:l.to?.name;
     const head=xfer?`${xferTag(l)} to ${bullet(next)} <b>${esc(next.from?.name||dest)}</b>`:`Walk ${Math.max(1,Math.round(l.duration/60))} min${l.distance?` <small>(${Math.round(l.distance)} m)</small>`:''} to <b>${esc(dest)}</b>`;
-    return `<li class="k-walk${start?' k-start':''}"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${head}${walkSteps(l,prev,next,dest)}</span></li>`;
+    return `<li class="k-walk${start?' k-start':''}"><span class="t">${noT?'':hm(l.startTime)}</span><span class="rl"></span><span>${head}${walkSteps(l,prev,next,dest)}</span></li>`;
   }
   const late=l.realTime&&l.scheduledStartTime&&l.scheduledStartTime!==l.startTime?Math.round((new Date(l.startTime)-new Date(l.scheduledStartTime))/60000):0;
   const stops=(l.intermediateStops||[]).length+1;
@@ -1337,7 +1343,9 @@ function dirLines(l,cut){
   }
   tidyLines(out);
   out.forEach((x,i)=>{
-    if(i===0||(x.d==='DEPART'&&out[i-1].level)){const hd=headDeg(x.pts);x.hd=hd;x.head=hd==null?'':COMPASS[Math.round(hd/45)%8];return}
+    if(i===0||(x.d==='DEPART'&&out[i-1].level)){
+      /* stress test V3: a first step without its own path still gets a compass way, from the rest of the walk */
+      const hd=headDeg(x.pts)??(i===0?headDeg(decodePl(l.legGeometry)):null);x.hd=hd;x.head=hd==null?'':COMPASS[Math.round(hd/45)%8];return}
     const p=out[i-1],pg=ends(p.pts),xg=ends(x.pts);x.head='';
     /* the turn is measured on the map; the router's own label is the fallback */
     if(!x.level&&!p.level&&pg&&xg&&MEASURED.test(x.d)) x.d=turnOf(xg.s-pg.e);
@@ -1553,7 +1561,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.45';
+const APP_VERSION='alpha 0.46';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

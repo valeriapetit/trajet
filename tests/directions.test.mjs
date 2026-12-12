@@ -237,6 +237,40 @@ test('"Or just walk it" opens to show the walking steps', async () => {
   await ctx.close();
 });
 
+/* Stress test batch 2, V3: picking a new destination while old results show brought up the crash prompt
+   (typing clears the destination; the next refresh read its name) */
+test('typing a new destination while results show does not break the refresh', async () => {
+  const { page, ctx, errors } = await openTrip();
+  await page.locator('#to').fill('Jean-T');
+  await page.evaluate(() => reRender());
+  await page.waitForTimeout(300);
+  assert.deepEqual(errors, []);
+  assert.equal(await page.locator('#crash').isVisible(), false);
+  assert.match(await page.locator('.trip').first().locator('.k-arr').innerText(), /Arrive Atwater Market/);
+  await ctx.close();
+});
+
+/* Stress test batch 2, R1: "Leave 01:56" then "01:58 Walk 2 min" read like the walk starts at 01:58 */
+test('the first walk after "Leave" shows no second time', async () => {
+  const { page, ctx } = await openTrip();
+  const rows = page.locator('.trip').first().locator('.steps > li');
+  assert.match(await rows.nth(0).innerText(), /Leave/);
+  assert.equal((await rows.nth(1).locator('.t').innerText()).trim(), '');
+  assert.notEqual((await rows.nth(2).locator('.t').innerText()).trim(), '', 'later rows keep their times');
+  await ctx.close();
+});
+
+/* Stress test batch 2, V3: "Start walking to Rue de Saint-Vallier" gave no direction */
+test('a first step without a usable path still says which way to head, from the walk\'s path', async () => {
+  const p = walkPlan([st('DEPART', '', 15, [at2(0, 0), at2(0, 0)]), st('LEFT', 'Rue de Saint-Vallier', 200, [at2(15, 0), at2(15, -200)])]);
+  p.itineraries[0].legs[0].legGeometry = encodePl([at2(0, 0), at2(15, 0), at2(15, -200)]);
+  const { page, ctx, errors } = await openTrip({ plan: p });
+  const first = await page.locator('.trip').first().locator('ol.dir').first().locator('li').first().innerText();
+  assert.match(first, /Head north/, first);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 /* Google polyline encoding, to build router-style paths for the tests */
 function encodePl(pts, precision = 6) {
   const f = 10 ** precision; let out = '', plat = 0, plon = 0;
