@@ -199,6 +199,44 @@ test('when walking is actually fastest, its card stays and there is no joke', as
   await ctx.close();
 });
 
+/* Stress test batch 1 (Mont-Royal → Parc La Fontaine, Jarry → Parc Jarry): a slower bus was labelled "Fastest"
+   because the walk kept the search's start time and turned "too late" 30 s later. */
+test('walking that arrives first is "Fastest", even when the search is a few minutes old', async () => {
+  const w = walkLeg(20 * 60);                                   // stamped 13:00 by the router, search now 13:05
+  const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, direct: [w] }, now: new Date(Date.parse(NOW) + 5 * 60000) });
+  const first = page.locator('.trip').first();
+  assert.match(await first.innerText(), /Walk the whole way/);
+  assert.match(await first.locator('.tag').innerText(), /Fastest/);
+  assert.doesNotMatch(await first.getAttribute('class'), /gone/);
+  assert.equal(await page.locator('.walkjoke').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('walking that arrives the same minute as the bus ranks first: no wait, no fare', async () => {
+  const end = Date.parse(PLAN.itineraries[0].endTime);
+  const w = walkLeg(Math.round((end - Date.parse('2026-12-15T13:00:00Z')) / 1000) + 20);   // 20 s after the bus, same minute
+  const { page, ctx } = await openTrip({ plan: { ...PLAN, direct: [w] }, now: BEFORE });
+  assert.match(await page.locator('.trip').first().innerText(), /Walk the whole way/);
+  await ctx.close();
+});
+
+test('"Or just walk it" opens to show the walking steps', async () => {
+  const w = walkLeg(2 * 3600 + 5 * 60);
+  w.legs[0].steps = PLAN.itineraries[0].legs[0].steps;
+  const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, direct: [w] }, now: BEFORE });
+  const j = page.locator('details.walkjoke');
+  assert.equal(await j.locator('.steps').isVisible(), false);
+  await j.locator('summary').click();
+  assert.equal(await j.locator('.steps').isVisible(), true);
+  assert.match(await j.locator('.steps').innerText(), /Rue Ontario Est/);
+  assert.match(await j.locator('.steps').innerText(), /Arrive/);
+  await page.evaluate(() => reRender());
+  assert.equal(await page.locator('details.walkjoke').evaluate(d => d.open), true, 'stays open when the list refreshes');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 /* Google polyline encoding, to build router-style paths for the tests */
 function encodePl(pts, precision = 6) {
   const f = 10 ** precision; let out = '', plat = 0, plon = 0;
