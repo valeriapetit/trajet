@@ -1183,7 +1183,7 @@ function wayName(x){
 async function fillStreets(){
   if(!wnPending.size) return;
   const need=[...wnPending.entries()];wnPending.clear();
-  const q='[out:json][timeout:8];('+need.map(([,p])=>`way(around:25,${p.lat.toFixed(6)},${p.lon.toFixed(6)})[highway][name];`).join('')+');out tags geom 80;';
+  const q='[out:json][timeout:15];('+need.map(([,p])=>`way[highway][name](around:25,${p.lat.toFixed(6)},${p.lon.toFixed(6)});`).join('')+');out tags geom 80;';
   let found=false;
   try{
     const j=await opFetch(q);if(!j) return;
@@ -1367,6 +1367,12 @@ function dirLines(l,cut){
     }
     raw.push({d:dd,street,m,level,elev:d==='ELEVATOR',pts,exName:String(s.exit||'').trim(),ex:level?.exit&&pts.length?pts[pts.length-1]:null});
   }
+  /* stress test batch 4 (Rue Maguire): a separately mapped sidewalk comes as several short unnamed pieces
+     (sidewalk, crossing, sidewalk…), each too short to look up. Join unnamed pieces going the same way first. */
+  for(let i=1;i<raw.length;i++){
+    const p=raw[i-1],x=raw[i];
+    if(!p.street&&!x.street&&!p.level&&!x.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(p.d+x.d)&&(x.m<15||near(course(x),course(p)))){p.m+=x.m;p.pts=p.pts.concat(x.pts);raw.splice(i,1);i--}
+  }
   for(const x of raw) if(!x.street) x.street=wayName(x);
   /* KAN-39: keep it simple, like a person would say it: one line per real street change.
      Bends on the same street, sidewalk bits, crossings and short unnamed links fold into the line before.
@@ -1430,10 +1436,17 @@ function walkSteps(l,prev,next,dest){
       txt=`${how} ${x.level.up?'up':'down'}${x.n>1?` · ${x.n} levels`:''}`;ic=x.elev?'elevator':x.level.up?'up':'down';
     } else if(i>0&&x.d==='DEPART'&&lines[i-1].level) txt=x.head?`Head ${x.head}`:'Head off';
     else if(i===0&&(x.d==='DEPART'||x.d==='CONTINUE')) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
-    const on=x.street&&!x.level?` ${i===0||x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
-    /* KAN-39: say where to walk to: the next street, or where the walk ends */
+    let on=x.street&&!x.level?` ${i===0||x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
+    /* Valéria (stress test batch 4): anchor each turn on the street you're on, "From Rue Maguire, turn right onto
+       Avenue Casgrain"; never a bare "Turn left": with no name, "turn left onto the next street" */
+    if(!x.level&&i>0&&/^(SLIGHTLY_|HARD_)?(LEFT|RIGHT)$|^UTURN_/.test(x.d)){
+      const pv=lines[i-1];
+      if(!pv.level&&pv.street&&pv.street!==x.street) txt=`From <b>${esc(pv.street)}</b>, ${txt[0].toLowerCase()}${txt.slice(1)}`;
+      if(!x.street&&/^(HARD_)?(LEFT|RIGHT)$/.test(x.d)) on=' onto the next street';
+    }
+    /* where the walk ends (a stop or the place); the next street is no longer repeated (Valéria, batch 4) */
     const nx=lines[i+1],end=lastStop(l,next,dest);
-    const to=x.level?'':nx?(!nx.level&&nx.street&&nx.street!==x.street?`<b>${esc(nx.street)}</b>`:''):side?'':end;
+    const to=x.level||nx||side?'':end;
     const until=to?`<span class="tow">${(!x.street&&i===0)||(x.d==='CONTINUE'&&i>0)?' to':', continue to'} ${to}</span>`:'';
     /* the first arrow points the compass way you set off (north up, like a map) */
     const rot=i===0&&(x.d==='DEPART'||x.d==='CONTINUE')&&x.head&&!fromMetro?x.hd:null;
@@ -1613,7 +1626,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.49';
+const APP_VERSION='alpha 0.51';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
