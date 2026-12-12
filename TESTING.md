@@ -53,7 +53,7 @@ Start with these six, then add the failing trips that come in:
 
 | # | From | To | Why |
 |---|------|----|-----|
-| 1 | Station Laurier | 5333 Avenue Casgrain | Plateau grid, unnamed stretches, address side |
+| 1 | Station Laurier | 5333 Avenue Casgrain | Plateau grid, unnamed stretches, address side. Must read: start at the Laurier exit, "Turn right onto Avenue Henri-Julien", "Turn left onto Rue Maguire", "Turn right onto Avenue Casgrain", on your right |
 | 2 | Station Mont-Royal | Parc La Fontaine | Plateau, park paths |
 | 3 | Station Lionel-Groulx | Marché Atwater | Saint-Henri, canal crossing |
 | 4 | Station McGill | Place des Arts | Downtown, underground city |
@@ -64,6 +64,13 @@ Next goal (also set 12 December 2026): a borough-by-borough checklist of major s
 island, busiest neighbourhoods first (Plateau, Villeray, Rosemont, Saint-Henri,
 Hochelaga-Maisonneuve, downtown, Montréal-Nord, Cartierville, Park-Ex), then the less dense
 areas around them. At 95% confidence, expand to the North Shore and South Shore.
+
+### Why streets come out unnamed
+
+Many Montreal streets have their sidewalks mapped as separate, unnamed lines in OpenStreetMap
+(`sidewalk:both=separate`, `footway=sidewalk`). The trip planner walks along those lines, so the step
+has no street name (found by the browser helper on Rue Maguire, 12 December 2026). Trajet fills the name
+in from the named street running alongside (Overpass lookup, `fillStreets` in `index.html`).
 
 ### Log
 
