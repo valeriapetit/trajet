@@ -300,7 +300,7 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li><b>Worked out on your phone:</b> walking directions, transfer times, "where to stand" and the rush-hour hint are built from the route you already got. Nothing extra is sent for them.</li>
     <li><b>Your location</b> is read only if you allow it. It's sent as your starting point to the trip planner, and as a "near me" hint to the address services below so nearby results come first.</li>
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points (and your stop, if you add one), the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
-    <li><b>Metro exits, elevators and street names: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></b> (through the Overpass service) receives only the map points of the stations on your route and of the spot where your walk leaves a metro station, to look up exit names and which stations have elevators (♿), the map point in the middle of any walking stretch the trip planner sends without a street name, to name that street, and the map IDs of the paths your walk uses, to warn about stairs and private or ticketed grounds, and the map ID of your destination, to link its official website. Never your own location. Answers are kept on your phone for 30 days.</li>
+    <li><b>Metro exits, elevators and street names: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></b> (through the Overpass service) receives only the map points of the stations on your route and of the spot where your walk leaves a metro station, to look up exit names and which stations have elevators (♿), the map point in the middle of any walking stretch the trip planner sends without a street name, to name that street (if OpenStreetMap's Overpass service can't name it, that same map point goes to <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>, OpenStreetMap's address service), and the map IDs of the paths your walk uses, to warn about stairs and private or ticketed grounds, and the map ID of your destination, to link its official website. Never your own location. Answers are kept on your phone for 30 days.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
     <li id="privCrash"><b>Crash reports:</b> if Trajet breaks, it offers to send me a crash report. Only if you tap Send, it goes to my private form on <b>Jotform</b>, which files it in my private <b>Jira</b> tracker. It holds the error, the Trajet version, browser and screen size, the part of the app that was open and the names of the last buttons you tapped. Never what you typed, your places, your location or your trip: emails, phone numbers and map coordinates are removed from the error before it is sent.</li>
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
@@ -1223,28 +1223,59 @@ function wayName(x){
   if(wnPending.size<12) wnPending.set(k,{lat:m.lat,lon:m.lon,c});
   return '';
 }
+/* the nearest named street within 25 m that runs the same way as the walk (either direction), not one
+   that just crosses it, so a corner never names the cross street. ways: [{name, geometry:[{lat,lon}…]}] */
+function sameWayStreet(ways,p){
+  let best=null;
+  for(const w of ways) for(let i=1;i<w.geometry.length;i++){
+    const a=enu(w.geometry[i-1],p),b=enu(w.geometry[i],p),dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;if(!L2) continue;
+    const wb=(Math.atan2(dx,dy)*180/Math.PI+360)%180,diff=Math.abs(((wb-p.c%180)+270)%180-90);if(diff>25) continue;
+    const t=Math.max(0,Math.min(1,-(a.x*dx+a.y*dy)/L2)),dist=Math.hypot(a.x+t*dx,a.y+t*dy);
+    if(dist<=25&&(!best||dist<best.d)) best={d:dist,n:w.name};
+  }
+  return best?.n||'';
+}
+/* stress test batch 5 (Valéria said yes): when OpenStreetMap's Overpass service is busy or finds no street,
+   ask Nominatim (OpenStreetMap's address service) which street is at that map point. Its rules: at most one
+   request a second, answers kept (30 days here), and the page's address is sent as the app's name (Referer).
+   Only that map point is sent, never your location. The street it gives must run the same way as the walk. */
+const NOMINATIM='https://nominatim.openstreetmap.org/reverse';
+let nmChain=Promise.resolve(),nmLast=0;
+function nmFetch(p){
+  const go=async()=>{
+    const wait=nmLast+1100-Date.now();if(wait>0) await new Promise(f=>setTimeout(f,wait));
+    nmLast=Date.now();
+    try{
+      const q=new URLSearchParams({format:'jsonv2',lat:p.lat.toFixed(6),lon:p.lon.toFixed(6),zoom:'17',layer:'address',polygon_geojson:'1','accept-language':'fr'});
+      const r=await fetch(`${NOMINATIM}?${q}`,{referrerPolicy:'strict-origin-when-cross-origin'});
+      return r.ok?await r.json():null;
+    }catch{return null}
+  };
+  const pr=nmChain.then(go,go);nmChain=pr.catch(()=>{});return pr;
+}
+function nmStreet(j,p){
+  const g=j?.geojson;if(!j||j.category!=='highway'||!g) return '';
+  const name=j.name||j.address?.road;if(!name) return '';
+  const lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+  return sameWayStreet(lines.map(l=>({name,geometry:l.map(([lon,lat])=>({lat,lon}))})),p);
+}
 async function fillStreets(){
   if(!wnPending.size) return;
   const need=[...wnPending.entries()];wnPending.clear();
   const q='[out:json][timeout:15];('+need.map(([,p])=>`way[highway][name](around:25,${p.lat.toFixed(6)},${p.lon.toFixed(6)});`).join('')+');out tags geom 80;';
-  let found=false;
-  try{
-    const j=await opFetch(q);if(!j) return;
-    const ways=(j.elements||[]).filter(e=>e.type==='way'&&e.tags?.name&&Array.isArray(e.geometry));
-    const c=store.get('wnames',{});
-    for(const [k,p] of need){
-      let best=null;
-      for(const w of ways) for(let i=1;i<w.geometry.length;i++){
-        const a=enu(w.geometry[i-1],p),b=enu(w.geometry[i],p),dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;if(!L2) continue;
-        /* the street has to run the same way as the walk (either direction), not just cross it */
-        const wb=(Math.atan2(dx,dy)*180/Math.PI+360)%180,diff=Math.abs(((wb-p.c%180)+270)%180-90);if(diff>25) continue;
-        const t=Math.max(0,Math.min(1,-(a.x*dx+a.y*dy)/L2)),dist=Math.hypot(a.x+t*dx,a.y+t*dy);
-        if(dist<=25&&(!best||dist<best.d)) best={d:dist,n:w.tags.name};
-      }
-      c[k]={n:best?.n||'',t:Date.now()};if(best) found=true;
-    }
-    const keys=Object.keys(c);while(keys.length>400)delete c[keys.shift()];store.set('wnames',c);
-  }catch{return}
+  let found=false;const got={};
+  const j=await opFetch(q);
+  if(j){
+    const ways=(j.elements||[]).filter(e=>e.type==='way'&&e.tags?.name&&Array.isArray(e.geometry)).map(e=>({name:e.tags.name,geometry:e.geometry}));
+    for(const [k,p] of need) got[k]=sameWayStreet(ways,p);
+  }
+  /* second try, one at a time: up to 6 stretches per trip */
+  for(const [k,p] of need.filter(([k])=>!got[k]).slice(0,6)){
+    const r=await nmFetch(p);if(r) got[k]=nmStreet(r,p);
+  }
+  const c=store.get('wnames',{});
+  for(const [k] of need) if(k in got){c[k]={n:got[k]||'',t:Date.now()};if(got[k]) found=true}
+  const keys=Object.keys(c);while(keys.length>400)delete c[keys.shift()];store.set('wnames',c);
   if(found&&last) reRender();
 }
 
@@ -1727,7 +1758,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.54';
+const APP_VERSION='alpha 0.55';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
