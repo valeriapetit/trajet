@@ -497,3 +497,26 @@ test('KAN-39: the Laurier → Casgrain walk reads as a few real street changes, 
   console.log('# Laurier → Casgrain:', text.replace(/\n/g, ' '));
   await ctx.close();
 });
+
+test('elevators: ♿ next to metro stations that OpenStreetMap marks wheelchair=yes, asked once for the whole search', async () => {
+  const p = structuredClone(PLAN), L = p.itineraries[0].legs;
+  const PAP = [45.5236, -73.5524], BER = [45.5152, -73.5612];
+  L[1].from = { name: 'Papineau', lat: PAP[0], lon: PAP[1] }; L[1].to = { name: 'Berri-UQAM', lat: BER[0], lon: BER[1] };
+  const calls = [];
+  const overpass = { elements: [
+    { type: 'node', lat: PAP[0] + 0.0003, lon: PAP[1], tags: { railway: 'station', name: 'Papineau', wheelchair: 'no' } },
+    { type: 'node', lat: BER[0] + 0.0002, lon: BER[1], tags: { railway: 'station', name: 'Berri-UQAM', wheelchair: 'yes' } }] };
+  const { page, ctx, errors } = await openTrip({ plan: p, overpass, overpassCalls: calls });
+  await page.locator('.stn .acc').first().waitFor({ state: 'attached' });
+  const ride = page.locator('.trip').first().locator('.k-ride').first();
+  assert.equal(await ride.locator('.stn:has-text("Berri-UQAM") .acc').count(), 1);
+  assert.equal(await ride.locator('.stn:has-text("Papineau") .acc').count(), 0);
+  assert.equal(await ride.locator('.acc').getAttribute('aria-label'), 'elevator, step-free access');
+  const n = calls.length;
+  await page.locator('#goBtn').click(); await page.waitForTimeout(400);
+  assert.equal(await page.locator('.stn .acc').count() > 0, true, 'still shown after a new search');
+  assert.equal(calls.length, n, 'remembered on the phone, not asked again');
+  assert.ok(!decodeURIComponent(calls[0]).includes('45.52,'), 'never the phone\'s own location');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

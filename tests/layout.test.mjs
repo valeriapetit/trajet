@@ -168,12 +168,13 @@ test('KAN-33: Help & FAQ page: linked from the app, has every section, links bac
   const { page, ctx } = await open();
   await page.locator('#faqlink').click();
   await page.waitForURL(/faq\.html$/);
-  for (const id of ['features', 'progress', 'report', 'idea', 'privacy', 'credits']) assert.equal(await page.locator('#' + id).count(), 1, id);
-  assert.equal(await page.locator('nav.toc a').count(), 6);
+  for (const id of ['features', 'icons', 'progress', 'report', 'idea', 'privacy', 'credits']) assert.equal(await page.locator('#' + id).count(), 1, id);
+  assert.equal(await page.locator('nav.toc a').count(), 7);
   const t = await page.locator('body').innerText();
   assert.match(t, /We're in alpha\./);
   for (const c of ['Transitous', 'MOTIS', 'Adresses Québec', 'CC BY 4.0', 'Photon', 'OpenStreetMap', 'MIT license']) assert.ok(t.includes(c), c);
   assert.match(t, /Add a stop/); assert.match(t, /Share this route/);
+  assert.match(t, /What the icons mean/); assert.match(t, /Stairs up[\s\S]*top right/); assert.match(t, /♿/);
   const small = await page.evaluate(() => [...document.querySelectorAll('nav.toc a,a.back')].filter(e => e.getBoundingClientRect().height < 44).length);
   assert.equal(small, 0, 'tap targets at least 44 px');
   await page.locator('a.back').click();
