@@ -23,6 +23,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - One stop on the way: "+ Add a stop" adds a station to go through, or an errand of 15 min, 30 min or 1 h; the trip is planned in two parts and shown as one, with the stop as a step. The stop is not saved
 - Share a route: "↗ Share this route" sends a link (by text, email, any app) that opens the same trip for the other person. Your own location is never in the link
 - Focus view: during a trip, a calm full-screen view in the app's own colours with only the current step and how long it lasts; the next step appears in the last 2 minutes
+- Walking arrows (KAN-38): each turn is measured on the map (the way you leave one street vs. the way you start the next), so left/right is reliable even when the router gets it wrong; the first arrow points the compass way you set off
 - Crash reports: if the app breaks, one tap sends a crash report (error, version, device type, last buttons tapped; never places, locations or typed text) to the Jira board through the same Jotform form as bug reports. The same crash is offered once a day per phone
 - Tip jar in its own sheet, opened from the "Tip jar" button at the top, with shorter text. The first screen is spaced out, with a "More" arrow inviting people to scroll
 - Help & FAQ page (faq.html): every feature explained in plain words, progress, how to report a bug or ask for a feature, privacy and credits
@@ -65,7 +66,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.33") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.34") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```
