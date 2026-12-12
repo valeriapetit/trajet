@@ -69,4 +69,4 @@ areas around them. At 95% confidence, expand to the North Shore and South Shore.
 
 | Date | Version | Trip | Result |
 |------|---------|------|--------|
-| 2026-12-12 | 0.39 | Laurier → 5333 Casgrain | Fail: two unnamed turns (Henri-Julien, Maguire), a repeated Henri-Julien line, last turn should be right onto Casgrain, starts at the Saint-Joseph end of the station. First three fixed in 0.42. |
+| 2026-12-12 | 0.39 | Laurier → 5333 Casgrain | Fail: two unnamed turns (Henri-Julien, Maguire), a repeated Henri-Julien line, last turn should be right onto Casgrain, starts at the Saint-Joseph end of the station. First three fixed in 0.42, the exit in 0.43. |

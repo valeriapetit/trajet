@@ -888,7 +888,7 @@ function render(d){
       <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(to.name)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
     </div>`;
   }).join('');
-  fillExits();fillAccess();fillStreets();
+  fillExits();fillAccess();fillStreets();fillEntrances();
 }
 /* straight-line distance × 1.3 for street detours, at the chosen walking speed (no extra request) */
 function walkEstimate(){
@@ -1140,6 +1140,57 @@ async function fillStreets(){
   if(found&&last) reRender();
 }
 
+/* ---------- KAN-39: leave the metro by the exit nearest where you're going ---------- */
+/* The router sometimes walks you out of one end of the station and then back past the other exit
+   (Laurier: out on Saint-Joseph, then up Rivard past the Laurier exit). The phone asks OpenStreetMap
+   for the station's exits (only the station's map point is sent; kept 30 days). If the street walk
+   passes right by another exit further along, the directions start there instead. */
+const entPending=new Map();
+function stationExits(p){
+  if(!Number.isFinite(p?.lat)||!Number.isFinite(p?.lon)) return null;
+  const k=`${p.lat.toFixed(4)},${p.lon.toFixed(4)}`,hit=store.get('ents',{})[k];
+  if(hit&&Date.now()-hit.t<30*864e5) return hit.e;
+  if(entPending.size<6) entPending.set(k,{lat:p.lat,lon:p.lon,name:p.name||''});
+  return null;
+}
+async function fillEntrances(){
+  if(!entPending.size) return;
+  const need=[...entPending.entries()];entPending.clear();
+  const q='[out:json][timeout:8];('+need.map(([,p])=>`node(around:300,${p.lat.toFixed(6)},${p.lon.toFixed(6)})[railway=subway_entrance];`).join('')+');out 60;';
+  let more=false;
+  try{
+    const r=await fetch(OVERPASS,{method:'POST',body:new URLSearchParams({data:q})});if(!r.ok) return;
+    const els=((await r.json()).elements||[]).filter(e=>e.tags?.railway==='subway_entrance'&&Number.isFinite(e.lat));
+    const c=store.get('ents',{});
+    for(const [k,p] of need){
+      const e=els.filter(x=>metres({lat:x.lat,lon:x.lon},p)<=300).map(x=>({lat:x.lat,lon:x.lon,n:exitLabel(x.tags||{},p.name)}));
+      c[k]={e,t:Date.now()};if(e.length>1) more=true;
+    }
+    const keys=Object.keys(c);while(keys.length>200)delete c[keys.shift()];store.set('ents',c);
+  }catch{return}
+  if(more&&last) reRender();
+}
+/* where along the street part of the walk another exit sits (within 30 m of the path), furthest along wins */
+function exitCut(l,station){
+  const ents=stationExits(station);if(!ents||ents.length<2) return null;
+  const paths=stepPaths(l),steps=l.steps||[];
+  let lastLvl=-1;steps.forEach((s,j)=>{const a=lvl(s.fromLevel),b=lvl(s.toLevel);if((a!=null&&b!=null&&a!==b)||/STAIRS|ELEVATOR/.test(s.relativeDirection))lastLvl=j});
+  let cum=0,best=null,start=null;
+  for(let j=lastLvl+1;j<steps.length;j++){
+    const pts=paths[j]||[];
+    for(let i=1;i<pts.length;i++){
+      const A=pts[i-1],B=pts[i],L=metres(A,B);if(start==null)start=A;if(!L) continue;
+      for(const e of ents){
+        const a=enu(A,e),b=enu(B,e),dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,-(a.x*dx+a.y*dy)/(dx*dx+dy*dy)));
+        if(Math.hypot(a.x+t*dx,a.y+t*dy)<=30){const d=cum+t*L;if(!best||d>=best.d)best={d,j,i,t,e}}
+      }
+      cum+=L;
+    }
+  }
+  /* worth it only if it saves a real stretch of street, and isn't the exit you already come out of */
+  if(!best||best.d<60||(start&&metres(start,best.e)<40)) return null;
+  return best;
+}
 /* ---------- walking directions (from OpenStreetMap, via the router) ---------- */
 const TURN={DEPART:['↑','Head off'],CONTINUE:['↑','Continue'],SLIGHTLY_LEFT:['↖','Keep left'],LEFT:['↰','Turn left'],HARD_LEFT:['↰','Sharp left'],
   SLIGHTLY_RIGHT:['↗','Keep right'],RIGHT:['↱','Turn right'],HARD_RIGHT:['↱','Sharp right'],UTURN_LEFT:['↶','Turn around'],UTURN_RIGHT:['↷','Turn around'],
@@ -1234,13 +1285,21 @@ function tidyLines(L){
   }
   return L;
 }
-function dirLines(l){
+function dirLines(l,cut){
   const raw=[],paths=stepPaths(l);
+  if(cut) raw.push({d:'STAIRS',street:'',m:0,level:{up:true,exit:true,enter:false},elev:false,pts:[],exName:cut.e.n||'',ex:null,alt:true});
   for(const [j,s] of (l.steps||[]).entries()){
     const d=s?.relativeDirection;if(!TURN[d]) continue;
-    const a=lvl(s.fromLevel),b=lvl(s.toLevel),m=s.distance||0,street=(s.streetName||'').trim();
-    const level=a!=null&&b!=null&&a!==b?{up:b>a,exit:a<0&&b>=0,enter:a>=0&&b<0}:null,pts=paths[j]||[];
-    raw.push({d,street,m,level,elev:d==='ELEVATOR',pts,exName:String(s.exit||'').trim(),ex:level?.exit&&pts.length?pts[pts.length-1]:null});
+    if(cut&&j<cut.j) continue;
+    const a=lvl(s.fromLevel),b=lvl(s.toLevel);let m=s.distance||0;const street=(s.streetName||'').trim();
+    const level=a!=null&&b!=null&&a!==b?{up:b>a,exit:a<0&&b>=0,enter:a>=0&&b<0}:null;
+    let pts=paths[j]||[],dd=d;
+    if(cut&&j===cut.j){
+      const A=pts[cut.i-1],B=pts[cut.i],P={lat:A.lat+(B.lat-A.lat)*cut.t,lon:A.lon+(B.lon-A.lon)*cut.t};
+      const len=q=>q.reduce((t,p,k)=>k?t+metres(p,q[k-1]):0,0),full=len(pts),rest=[P,...pts.slice(cut.i)];
+      if(full>0) m=m*len(rest)/full;pts=rest;dd='DEPART';
+    }
+    raw.push({d:dd,street,m,level,elev:d==='ELEVATOR',pts,exName:String(s.exit||'').trim(),ex:level?.exit&&pts.length?pts[pts.length-1]:null});
   }
   for(const x of raw) if(!x.street) x.street=wayName(x);
   /* KAN-39: keep it simple, like a person would say it: one line per real street change.
@@ -1259,7 +1318,7 @@ function dirLines(l){
   }
   tidyLines(out);
   out.forEach((x,i)=>{
-    if(i===0){const hd=headDeg(x.pts);x.hd=hd;x.head=hd==null?'':COMPASS[Math.round(hd/45)%8];return}
+    if(i===0||(x.d==='DEPART'&&out[i-1].level)){const hd=headDeg(x.pts);x.hd=hd;x.head=hd==null?'':COMPASS[Math.round(hd/45)%8];return}
     const p=out[i-1],pg=ends(p.pts),xg=ends(x.pts);x.head='';
     /* the turn is measured on the map; the router's own label is the fallback */
     if(!x.level&&!p.level&&pg&&xg&&MEASURED.test(x.d)) x.d=turnOf(xg.s-pg.e);
@@ -1282,7 +1341,9 @@ function destSide(l,lines){
   return Math.abs(cross)<3?'':cross>0?'left':'right';
 }
 function walkSteps(l,prev,next,dest){
-  const lines=dirLines(l);if(!lines.length) return '';
+  const metroIn=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
+  const cut=metroIn&&!(next&&isT(next))?exitCut(l,prev.to):null;
+  const lines=dirLines(l,cut);if(!lines.length) return '';
   const side=next&&isT(next)?'':destSide(l,lines);
   const fromMetro=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const items=lines.map((x,i)=>{
@@ -1292,7 +1353,8 @@ function walkSteps(l,prev,next,dest){
       if(x.level.exit){const onto=x.street||lines[i+1]?.street;txt=`${fromMetro?'Exit':'Up'} to the street${onto?` onto <b>${esc(onto)}</b>`:''}`;const ex=x.ex?` data-ex="${x.ex.lat.toFixed(6)},${x.ex.lon.toFixed(6)}" data-st="${esc(prev?.to?.name||'')}"`:'',known=x.exName?`<small class="exn">Exit: ${esc(x.exName)}</small>`:'<small class="exn" hidden></small>';
         return `<li${x.exName?'':ex}>${arrow('exit')}<span>${txt}${known}</span></li>`}
       txt=`${how} ${x.level.up?'up':'down'}`;ic=x.elev?'elevator':x.level.up?'up':'down';
-    } else if(i===0&&(x.d==='DEPART'||x.d==='CONTINUE')) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
+    } else if(i>0&&x.d==='DEPART'&&lines[i-1].level) txt=x.head?`Head ${x.head}`:'Head off';
+    else if(i===0&&(x.d==='DEPART'||x.d==='CONTINUE')) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
     const on=x.street&&!x.level?` ${i===0||x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
     /* KAN-39: say where to walk to: the next street, or where the walk ends */
     const nx=lines[i+1],end=lastStop(l,next,dest);
@@ -1472,7 +1534,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.42';
+const APP_VERSION='alpha 0.43';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

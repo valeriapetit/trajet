@@ -538,6 +538,52 @@ test('KAN-39: unnamed stretches get their street name from OpenStreetMap; the en
   await ctx.close();
 });
 
+/* Valéria's check (a): Trajet walked out of Laurier station on Saint-Joseph, then up Rivard right past the
+   Laurier exit. Google starts on Laurier. If the street walk passes another exit of the same station
+   further along, the directions start there. */
+test('KAN-39: leaves the metro by the exit nearest the destination, not one end of the station then back past the other', async () => {
+  const p = structuredClone(PLAN), L = p.itineraries[0].legs;
+  const STN = at2(70, -40);
+  L[3].to = { ...L[3].to, name: 'Laurier', lat: STN[0], lon: STN[1] };
+  const P = [[0, 0], [0, -70], [140, -70], [140, -330], [420, -330]];
+  const names = [['DEPART', 'Boulevard Saint-Joseph Est'], ['RIGHT', 'Rue Rivard'], ['LEFT', 'Avenue Laurier Est'], ['RIGHT', 'Avenue Henri-Julien']];
+  L[4].steps = names.map(([d, n], k) => st(d, n, Math.round(Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1])), [at2(...P[k]), at2(...P[k + 1])]));
+  const ent = (pt, tags) => ({ type: 'node', lat: pt[0], lon: pt[1], tags: { railway: 'subway_entrance', ...tags } });
+  const overpass = { elements: [ent(at2(3, 3), { name: 'Saint-Joseph' }), ent(at2(150, -60), { name: 'Laurier Est' })] };
+  const calls = [];
+  const { page, ctx, errors } = await openTrip({ plan: p, overpass, overpassCalls: calls });
+  const trip = page.locator('.trip').first();
+  await trip.locator('.steps:has-text("Exit: Laurier Est")').waitFor({ state: 'attached' });
+  const items = await trip.locator('.k-walk').last().locator('ol.dir li').allInnerTexts();
+  const text = items.join(' | ');
+  assert.match(items[0], /Exit to the street onto Avenue Laurier Est/, text);
+  assert.match(items[0], /Exit: Laurier Est/);
+  assert.match(items[1], /Head west on Avenue Laurier Est, continue to Avenue Henri-Julien\s+260 m/, text);
+  assert.doesNotMatch(text, /Saint-Joseph|Rivard/);
+  assert.ok(calls.some(c => decodeURIComponent(c).includes('around:300')), 'asked for the station\'s exits');
+  assert.deepEqual(errors, []);
+  console.log('# Laurier exit:', text.replace(/\n/g, ' '));
+  await ctx.close();
+});
+
+test('the nearest-exit rule leaves a walk alone when no other exit is along the way', async () => {
+  const p = structuredClone(PLAN), L = p.itineraries[0].legs;
+  const STN = at2(70, -40);
+  L[3].to = { ...L[3].to, name: 'Laurier', lat: STN[0], lon: STN[1] };
+  const P = [[0, 0], [0, -70], [140, -70], [140, -330]];
+  const names = [['DEPART', 'Boulevard Saint-Joseph Est'], ['RIGHT', 'Rue Rivard'], ['LEFT', 'Avenue Laurier Est']];
+  L[4].steps = names.map(([d, n], k) => st(d, n, Math.round(Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1])), [at2(...P[k]), at2(...P[k + 1])]));
+  const overpass = { elements: [{ type: 'node', lat: at2(3, 3)[0], lon: at2(3, 3)[1], tags: { railway: 'subway_entrance', name: 'Saint-Joseph' } },
+    { type: 'node', lat: at2(-120, 60)[0], lon: at2(-120, 60)[1], tags: { railway: 'subway_entrance', name: 'Sud' } }] };
+  const { page, ctx, errors } = await openTrip({ plan: p, overpass });
+  await page.waitForTimeout(500);
+  const text = (await page.locator('.trip').first().locator('.k-walk').last().locator('ol.dir li').allInnerTexts()).join(' | ');
+  assert.match(text, /Boulevard Saint-Joseph Est/, text);
+  assert.match(text, /Rue Rivard/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('elevators: ♿ next to metro stations that OpenStreetMap marks wheelchair=yes, asked once for the whole search', async () => {
   const p = structuredClone(PLAN), L = p.itineraries[0].legs;
   const PAP = [45.5236, -73.5524], BER = [45.5152, -73.5612];
