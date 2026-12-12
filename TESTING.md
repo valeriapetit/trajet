@@ -1,0 +1,72 @@
+# Testing Trajet
+
+## Automated tests
+
+```
+npm install && npx playwright install chromium
+npm test
+```
+
+They run the app in a headless browser against mocked trip-planner and OpenStreetMap replies
+(no network). Every bug fixed gets a test that would have caught it.
+
+## Standing rule: walking directions are compared with Google Maps and Apple Maps
+
+Set by Valéria, 12 December 2026.
+
+**Before each major walking-directions update**, compare Trajet's walking steps with
+**Google Maps and Apple Maps on 6 different landmark trips**, to confirm ours isn't more
+convoluted. A "major update" is any change to how walking steps are built, merged, named or
+worded (`dirLines`, `tidyLines`, `walkSteps` and the helpers around them in `index.html`).
+
+For each trip, write down from all three apps:
+
+- the number of instruction lines;
+- each street name, turn direction (left / right / straight) and distance;
+- which side of the street the destination is on.
+
+Trajet passes a trip when:
+
+- it has **no more lines** than the simpler of Google or Apple (one extra line is allowed for
+  a metro exit or stairs, which they often don't show);
+- every turn has the **same direction** (a "left" where they say "right" is a fail);
+- every line that turns onto a street **names the street**;
+- no line repeats the turn before it ("Turn right onto X" then "Continue onto X");
+- it ends at the **same side of the street**.
+
+Every failing trip becomes a regression test in `tests/directions.test.mjs`, rebuilt from the
+real route (street order, turn directions, distances), with the date and the app compared.
+
+**Include real-world warnings in the directions**: things a walker meets that a map line
+doesn't show, such as stairs, an elevator, a metro exit and which side of the street you
+arrive on. Add new kinds of warning as comparisons reveal them.
+
+### Who runs the comparison
+
+Google Maps and Apple Maps can't be reached from the cloud session that writes Trajet's code.
+The comparisons are run by a browser helper (another Claude session with a browser, or
+Valéria on her phone), who sends back each trip's three step lists.
+
+### Landmark trips
+
+Start with these six, then add the failing trips that come in:
+
+| # | From | To | Why |
+|---|------|----|-----|
+| 1 | Station Laurier | 5333 Avenue Casgrain | Plateau grid, unnamed stretches, address side |
+| 2 | Station Mont-Royal | Parc La Fontaine | Plateau, park paths |
+| 3 | Station Lionel-Groulx | Marché Atwater | Saint-Henri, canal crossing |
+| 4 | Station McGill | Place des Arts | Downtown, underground city |
+| 5 | Station Jean-Talon | Marché Jean-Talon | Little Italy, market alleys |
+| 6 | Station Pie-IX | Stade olympique | Hochelaga-Maisonneuve, big plaza |
+
+Next goal (also set 12 December 2026): a borough-by-borough checklist of major streets on the
+island, busiest neighbourhoods first (Plateau, Villeray, Rosemont, Saint-Henri,
+Hochelaga-Maisonneuve, downtown, Montréal-Nord, Cartierville, Park-Ex), then the less dense
+areas around them. At 95% confidence, expand to the North Shore and South Shore.
+
+### Log
+
+| Date | Version | Trip | Result |
+|------|---------|------|--------|
+| 2026-12-12 | 0.39 | Laurier → 5333 Casgrain | Fail: two unnamed turns (Henri-Julien, Maguire), a repeated Henri-Julien line, last turn should be right onto Casgrain, starts at the Saint-Joseph end of the station. First three fixed in 0.42. |

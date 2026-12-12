@@ -99,7 +99,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .dir{list-style:none;margin:6px 0 2px;padding:0}.steps .dir li{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:14px}.dir i{font-style:normal;font-weight:700;width:18px;flex:none;text-align:center;color:var(--acc)}
 .steps .dir li:has(.ta){align-items:center}.dir .ta{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:var(--ink)}
 .dir .ta-left,.dir .ta-sharpLeft,.dir .ta-slightLeft,.dir .ta-uturnLeft,.dir .ta-right,.dir .ta-sharpRight,.dir .ta-slightRight,.dir .ta-uturnRight{background:var(--acc);color:#fff}
-.dir .ta-exit,.dir .ta-up,.dir .ta-down,.dir .ta-elevator{background:rgba(245,128,37,.22);color:#ffb37a}.dir small{margin-left:auto;padding-left:8px;white-space:nowrap}
+.dir .ta-exit,.dir .ta-up,.dir .ta-down,.dir .ta-elevator{background:rgba(245,128,37,.22);color:#ffb37a}.dir small{margin-left:auto;padding-left:8px;white-space:nowrap}.dir li>span{flex:1;min-width:0;overflow-wrap:break-word}
 .xfer{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin:2px 0}.xfer.q{background:#30a46c22;color:#30a46c}.xfer.l{background:#e5a00022;color:#c78a00}
 .busy{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:4px;color:var(--mute)}
 .stand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.stand b{color:var(--ink)}.stand select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:14px}.stand a{font-size:13px;color:var(--mute)}.sendtip{background:var(--bg);border-radius:10px;padding:6px 8px}.sendtip .chip{min-height:44px}
@@ -296,7 +296,7 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li><b>Worked out on your phone:</b> walking directions, transfer times, "where to stand" and the rush-hour hint are built from the route you already got. Nothing extra is sent for them.</li>
     <li><b>Your location</b> is read only if you allow it. It's sent as your starting point to the trip planner, and as a "near me" hint to the address services below so nearby results come first.</li>
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points (and your stop, if you add one), the time you picked and your walking speed, plus any place name you type to search. It sends back routes, live times and walking directions.</li>
-    <li><b>Metro exit names and elevators: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></b> (through the Overpass service) receives only the map points of the stations on your route and of the spot where your walk leaves a metro station, to look up exit names and which stations have elevators (♿). Never your own location. Answers are kept on your phone for 30 days.</li>
+    <li><b>Metro exits, elevators and street names: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></b> (through the Overpass service) receives only the map points of the stations on your route and of the spot where your walk leaves a metro station, to look up exit names and which stations have elevators (♿), and the map point in the middle of any walking stretch the trip planner sends without a street name, to name that street. Never your own location. Answers are kept on your phone for 30 days.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
     <li id="privCrash"><b>Crash reports:</b> if Trajet breaks, it offers to send me a crash report. Only if you tap Send, it goes to my private form on <b>Jotform</b>, which files it in my private <b>Jira</b> tracker. It holds the error, the Trajet version, browser and screen size, the part of the app that was open and the names of the last buttons you tapped. Never what you typed, your places, your location or your trip.</li>
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
@@ -888,7 +888,7 @@ function render(d){
       <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(includes ${BUF(f)} min to reach the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(to.name)}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
     </div>`;
   }).join('');
-  fillExits();fillAccess();
+  fillExits();fillAccess();fillStreets();
 }
 /* straight-line distance × 1.3 for street detours, at the chosen walking speed (no extra request) */
 function walkEstimate(){
@@ -1098,6 +1098,48 @@ async function fillAccess(){
   els.forEach(e=>{if(c[e.dataset.st]?.a&&!e.querySelector('.acc'))e.insertAdjacentHTML('beforeend',' '+ACC_MARK)});
 }
 
+/* ---------- KAN-39: names for walk pieces the router sends without a street name ---------- */
+/* e.g. "Turn right 280 m" is really Avenue Henri-Julien. The phone asks OpenStreetMap which named street
+   runs along the middle of that piece. Only that map point is sent, never your location; kept 30 days. */
+const wnPending=new Map();
+function midOf(pts){
+  let tot=0;for(let i=1;i<pts.length;i++)tot+=metres(pts[i],pts[i-1]);
+  let d=tot/2;for(let i=1;i<pts.length;i++){const s=metres(pts[i],pts[i-1]);if(d<=s&&s>0){const f=d/s;return {lat:pts[i-1].lat+(pts[i].lat-pts[i-1].lat)*f,lon:pts[i-1].lon+(pts[i].lon-pts[i-1].lon)*f}}d-=s}
+  return pts[0];
+}
+function wayName(x){
+  if(x.street||x.level||x.m<40||x.pts.length<2) return '';
+  const c=course(x);if(c==null) return '';
+  const m=midOf(x.pts),k=`${m.lat.toFixed(4)},${m.lon.toFixed(4)},${Math.round(c/10)%18}`,hit=store.get('wnames',{})[k];
+  if(hit&&Date.now()-hit.t<30*864e5) return hit.n;
+  if(wnPending.size<12) wnPending.set(k,{lat:m.lat,lon:m.lon,c});
+  return '';
+}
+async function fillStreets(){
+  if(!wnPending.size) return;
+  const need=[...wnPending.entries()];wnPending.clear();
+  const q='[out:json][timeout:8];('+need.map(([,p])=>`way(around:25,${p.lat.toFixed(6)},${p.lon.toFixed(6)})[highway][name];`).join('')+');out tags geom 80;';
+  let found=false;
+  try{
+    const r=await fetch(OVERPASS,{method:'POST',body:new URLSearchParams({data:q})});if(!r.ok) return;
+    const ways=((await r.json()).elements||[]).filter(e=>e.type==='way'&&e.tags?.name&&Array.isArray(e.geometry));
+    const c=store.get('wnames',{});
+    for(const [k,p] of need){
+      let best=null;
+      for(const w of ways) for(let i=1;i<w.geometry.length;i++){
+        const a=enu(w.geometry[i-1],p),b=enu(w.geometry[i],p),dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;if(!L2) continue;
+        /* the street has to run the same way as the walk (either direction), not just cross it */
+        const wb=(Math.atan2(dx,dy)*180/Math.PI+360)%180,diff=Math.abs(((wb-p.c%180)+270)%180-90);if(diff>25) continue;
+        const t=Math.max(0,Math.min(1,-(a.x*dx+a.y*dy)/L2)),dist=Math.hypot(a.x+t*dx,a.y+t*dy);
+        if(dist<=25&&(!best||dist<best.d)) best={d:dist,n:w.tags.name};
+      }
+      c[k]={n:best?.n||'',t:Date.now()};if(best) found=true;
+    }
+    const keys=Object.keys(c);while(keys.length>400)delete c[keys.shift()];store.set('wnames',c);
+  }catch{return}
+  if(found&&last) reRender();
+}
+
 /* ---------- walking directions (from OpenStreetMap, via the router) ---------- */
 const TURN={DEPART:['↑','Head off'],CONTINUE:['↑','Continue'],SLIGHTLY_LEFT:['↖','Keep left'],LEFT:['↰','Turn left'],HARD_LEFT:['↰','Sharp left'],
   SLIGHTLY_RIGHT:['↗','Keep right'],RIGHT:['↱','Turn right'],HARD_RIGHT:['↱','Sharp right'],UTURN_LEFT:['↶','Turn around'],UTURN_RIGHT:['↷','Turn around'],
@@ -1118,7 +1160,8 @@ const ARROW={
   up:'M3 21h5v-4h4v-4h4V9h5M4 11l7-7M6 4h5v5',
   down:'M3 9h5v4h4v4h4v4h5M12 3l7 7M19 5v5h-5',
   elevator:'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 10l3-3 3 3M9 14l3 3 3-3',
-  exit:'M12 21V9M7 14l5-5 5 5M4 4h16'};
+  exit:'M12 21V9M7 14l5-5 5 5M4 4h16',
+  pin:'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'};
 const TURN_ARROW={DEPART:'straight',CONTINUE:'straight',SLIGHTLY_LEFT:'slightLeft',LEFT:'left',HARD_LEFT:'sharpLeft',SLIGHTLY_RIGHT:'slightRight',
   RIGHT:'right',HARD_RIGHT:'sharpRight',UTURN_LEFT:'uturnLeft',UTURN_RIGHT:'uturnRight',CIRCLE_CLOCKWISE:'round',CIRCLE_COUNTERCLOCKWISE:'round',STAIRS:'up',ELEVATOR:'elevator'};
 const arrow=(k,rot)=>`<i class="ta ta-${k}" aria-hidden="true"><svg ${rot!=null?`style="transform:rotate(${Math.round(rot)}deg)" `:''}viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${ARROW[k]||ARROW.straight}"/></svg></i>`;
@@ -1199,6 +1242,7 @@ function dirLines(l){
     const level=a!=null&&b!=null&&a!==b?{up:b>a,exit:a<0&&b>=0,enter:a>=0&&b<0}:null,pts=paths[j]||[];
     raw.push({d,street,m,level,elev:d==='ELEVATOR',pts,exName:String(s.exit||'').trim(),ex:level?.exit&&pts.length?pts[pts.length-1]:null});
   }
+  for(const x of raw) if(!x.street) x.street=wayName(x);
   /* KAN-39: keep it simple, like a person would say it: one line per real street change.
      Bends on the same street, sidewalk bits, crossings and short unnamed links fold into the line before.
      An unnamed path stays only if it is long and really turns (else you'd miss a turn). */
@@ -1208,7 +1252,8 @@ function dirLines(l){
     if(p&&!x.level&&!p.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(x.d)){
       const pg=ends(p.pts),xg=ends(x.pts),ang=pg&&xg?Math.abs(((xg.s-pg.e)%360+540)%360-180):null;
       const realTurn=ang!=null?ang>=60:/LEFT|RIGHT/.test(x.d)&&!/SLIGHTLY/.test(x.d);
-      if(x.street===p.street||x.m<20||(!x.street&&!(x.m>=30&&realTurn))){p.m+=x.m;p.pts=p.pts.concat(x.pts);continue}
+      const lastTurn=x===raw[raw.length-1]&&x.street&&realTurn;
+      if(x.street===p.street||(x.m<20&&!lastTurn)||(!x.street&&!(x.m>=30&&realTurn))){p.m+=x.m;p.pts=p.pts.concat(x.pts);continue}
     }
     out.push({...x,pts:x.pts.slice()});
   }
@@ -1227,8 +1272,18 @@ function lastStop(l,next,dest){
   if(next?.mode==='PITSTOP') return `<b>${esc(next.from?.name||'your stop')}</b>`;
   return dest&&dest!=='END'?`<b>${esc(dest)}</b>`:'your destination';
 }
+/* KAN-39: which side of the street the place is on, at the end of a walk (like "on your right") */
+function destSide(l,lines){
+  const D=l.to,x=lines[lines.length-1];
+  if(!x||x.level||!Number.isFinite(D?.lat)||!Number.isFinite(D?.lon)) return '';
+  const pts=x.pts,z=pts[pts.length-1];if(!z||metres(z,D)>80||metres(z,D)<3) return '';
+  const y=[...pts].reverse().find(p=>metres(p,z)>=8);if(!y) return '';
+  const v=enu(z,y),w=enu(D,y),len=Math.hypot(v.x,v.y),cross=(v.x*w.y-v.y*w.x)/len;
+  return Math.abs(cross)<3?'':cross>0?'left':'right';
+}
 function walkSteps(l,prev,next,dest){
   const lines=dirLines(l);if(!lines.length) return '';
+  const side=next&&isT(next)?'':destSide(l,lines);
   const fromMetro=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const items=lines.map((x,i)=>{
     let [,txt]=TURN[x.d],ic=TURN_ARROW[x.d];
@@ -1241,14 +1296,15 @@ function walkSteps(l,prev,next,dest){
     const on=x.street&&!x.level?` ${i===0||x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
     /* KAN-39: say where to walk to: the next street, or where the walk ends */
     const nx=lines[i+1],end=lastStop(l,next,dest);
-    const to=x.level?'':nx?(!nx.level&&nx.street&&nx.street!==x.street?`<b>${esc(nx.street)}</b>`:''):end;
+    const to=x.level?'':nx?(!nx.level&&nx.street&&nx.street!==x.street?`<b>${esc(nx.street)}</b>`:''):side?'':end;
     const until=to?`<span class="tow">${(!x.street&&i===0)||(x.d==='CONTINUE'&&i>0)?' to':', continue to'} ${to}</span>`:'';
     /* the first arrow points the compass way you set off (north up, like a map) */
     const rot=i===0&&(x.d==='DEPART'||x.d==='CONTINUE')&&x.head&&!fromMetro?x.hd:null;
     return `<li>${arrow(ic,rot)}<span>${txt}${on}${until}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
   });
   const MAX=15,more=items.length-MAX;
-  return `<ol class="dir">${items.slice(0,MAX).join('')}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}</ol>`;
+  const there=side?`<li class="dside">${arrow('pin')}<span>${lastStop(l,next,dest).replace(/^your destination$/,'Your destination')} is on your <b>${side}</b></span></li>`:'';
+  return `<ol class="dir">${items.slice(0,MAX).join('')}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}${there}</ol>`;
 }
 /* transfer effort from the router's real walking time between the two platforms/stops */
 function xferTag(l){
@@ -1416,7 +1472,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.41';
+const APP_VERSION='alpha 0.42';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
