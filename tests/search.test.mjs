@@ -288,3 +288,14 @@ test('a picked landmark keeps its map ID (for its website link); addresses do no
   assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('lastTo'))).osm, undefined);
   await ctx.close();
 });
+
+test('"Jardin botanique": the garden comes before Rue du Jardin house numbers', async () => {
+  const { page, ctx } = await open({
+    aq: () => [1, 2, 3].map(n => ({ text: `${n}0${n} Rue du Jardin, Montréal`, magicKey: 'k' + n })),
+    photon: q => /botanique de montr/i.test(q) ? [feat('Jardin botanique de Montréal', 45.5600, -73.5630, { osm_type: 'R', osm_id: 1, osm_key: 'leisure' })] : [],
+  });
+  await type(page, 'Jardin botanique');
+  const r = await rows(page);
+  assert.match(r[0], /Jardin botanique de Montréal/, r.join(' | '));
+  await ctx.close();
+});
