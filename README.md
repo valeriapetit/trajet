@@ -30,6 +30,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Walking streets without a name: when the trip planner sends a stretch with no street name, the phone asks OpenStreetMap which street it is (only that map point, kept 30 days). The last line says which side of the street you arrive on.
 - Nearest metro exit: if the walk out of a metro station passes right by another exit of the same station further along, the directions start from that exit (exits from OpenStreetMap; only the station's map point is sent, kept 30 days).
 - Walking ranks fairly: a walk that truly arrives earlier than transit is listed first as Fastest (a tie goes to transit), and "Or just walk it" opens to show its steps.
+- Private and ticketed grounds: a walk to a place ends on the public sidewalk, never through a driveway, private lot, customers-only path or a straight line into the block, with a short warning; private paths mid-walk are flagged, and stairs show their real length (path tags from OpenStreetMap, by path ID only).
 - Crash reports: if the app breaks, one tap sends a crash report (error, version, device type, last buttons tapped; never places, locations or typed text) to the Jira board through the same Jotform form as bug reports. The same crash is offered once a day per phone
 - Tip jar in its own sheet, opened from the "Tip jar" button at the top, with shorter text. The first screen is spaced out, with a "More" arrow inviting people to scroll
 - Help & FAQ page (faq.html): every feature explained in plain words, progress, how to report a bug or ask for a feature, privacy and credits
@@ -72,7 +73,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.51") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.52") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```

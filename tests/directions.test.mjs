@@ -776,6 +776,61 @@ test('a turn with no street name found says "onto the next street"', async () =>
   await ctx.close();
 });
 
+/* Stress test batch 4: walks that end through private or ticketed grounds, and a "Stairs 85 m" step */
+const wayEl = (id, tags, pts) => ({ type: 'way', id, tags, geometry: pts.map(([la, lo]) => ({ lat: la, lon: lo })) });
+const lastWalk = (steps, dest) => { const plan = walkPlan(steps), L = plan.itineraries[0].legs; plan.itineraries[0].legs = [{ ...L[0], to: { name: dest[2], lat: dest[0], lon: dest[1] } }]; return plan; };
+const dirItems = async page => page.locator('.trip').first().locator('ol.dir').first().locator('li').allInnerTexts();
+
+test('a walk to a place stops on the sidewalk, not through a private lot, a driveway or a straight line into the block', async () => {
+  const D = at2(150, 45);
+  const steps = [{ ...st('DEPART', 'Rue Saint-Roch', 150, [at2(0, 0), at2(150, 0)]), osmWay: 101 },
+    { ...st('RIGHT', '', 25, [at2(150, 0), at2(150, 25)]), osmWay: 202 },          // driveway
+    { ...st('CONTINUE', '', 71, [at2(150, 25), at2(150, 45)]), osmWay: 0 }];         // straight line, no path
+  const overpass = { elements: [wayEl(101, { highway: 'footway', footway: 'sidewalk' }, [at2(0, 0), at2(150, 0)]), wayEl(202, { highway: 'service', service: 'driveway' }, [at2(150, 0), at2(150, 25)])] };
+  const { page, ctx, errors } = await openTrip({ plan: lastWalk(steps, [...D, '400 Rue Saint-Roch']), overpass });
+  await page.locator('.trip').first().locator('.steps:has-text("private lot")').waitFor({ state: 'attached' });
+  const items = await dirItems(page), text = items.join(' | ');
+  assert.equal(items.filter(t => /turn|Head|Continue/i.test(t)).length, 1, 'only the sidewalk line: ' + text);
+  assert.match(text, /set back from the street: the way in crosses a private lot or driveway, so the directions stop on the sidewalk/);
+  assert.match(items[items.length - 1], /400 Rue Saint-Roch is on your right/, text);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('ticketed or customers-only grounds: the walk stops where they start, with a warning', async () => {
+  const steps = [{ ...st('DEPART', 'Boulevard Pie-IX', 200, [at2(0, 0), at2(200, 0)]), osmWay: 301 },
+    { ...st('LEFT', '', 300, [at2(200, 0), at2(200, -300)]), osmWay: 402 },
+    { ...st('RIGHT', 'Chemin de ceinture', 170, [at2(200, -300), at2(370, -300)]), osmWay: 403 }];
+  const overpass = { elements: [wayEl(301, { highway: 'primary' }, [at2(0, 0), at2(200, 0)]), wayEl(402, { highway: 'footway', access: 'customers' }, [at2(200, 0), at2(200, -300)]),
+    wayEl(403, { highway: 'service', ownership: 'private' }, [at2(200, -300), at2(370, -300)])] };
+  const { page, ctx, errors } = await openTrip({ plan: lastWalk(steps, [...at2(400, -350), 'Jardin botanique']), overpass });
+  await page.locator('.trip').first().locator('.steps:has-text("Ticketed")').waitFor({ state: 'attached' });
+  const text = (await dirItems(page)).join(' | ');
+  assert.match(text, /Ticketed or customers-only grounds start here \(the last 470 m\)\. Use the public entrance\./, text);
+  assert.doesNotMatch(text, /Chemin de ceinture/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('a "Stairs" step says how long the stairs really are', async () => {
+  const steps = [st('DEPART', 'Rue A', 100, [at2(0, 0), at2(100, 0)]), { ...st('STAIRS', '', 119, [at2(100, 0), at2(219, 0)]), osmWay: 501 }, st('CONTINUE', 'Rue B', 100, [at2(219, 0), at2(319, 0)])];
+  const overpass = { elements: [wayEl(501, { highway: 'steps' }, [at2(127, 0), at2(135, 0)])] };
+  const { page, ctx } = await openTrip({ plan: walkPlan(steps), overpass });
+  await page.locator('.trip').first().locator('.steps:has-text("of stairs")').waitFor({ state: 'attached' });
+  assert.match((await dirItems(page)).join(' | '), /Path with about 10 m of stairs\s+120 m/);
+  await ctx.close();
+});
+
+test('a private path in the middle of a walk gets a warning', async () => {
+  const steps = [{ ...st('DEPART', 'Rue A', 100, [at2(0, 0), at2(100, 0)]), osmWay: 601 }, { ...st('CONTINUE', '', 80, [at2(100, 0), at2(180, 0)]), osmWay: 602 }, { ...st('CONTINUE', 'Rue B', 100, [at2(180, 0), at2(280, 0)]), osmWay: 603 }];
+  const overpass = { elements: [wayEl(601, { highway: 'residential' }, [at2(0, 0), at2(100, 0)]), wayEl(602, { highway: 'footway', access: 'private' }, [at2(100, 0), at2(180, 0)]), wayEl(603, { highway: 'residential' }, [at2(180, 0), at2(280, 0)])] };
+  const calls = [];
+  const { page, ctx } = await openTrip({ plan: walkPlan(steps), overpass, overpassCalls: calls });
+  await page.locator('.trip').first().locator('.steps:has-text("private or customers-only path")').waitFor({ state: 'attached' });
+  assert.ok(calls.some(c => decodeURIComponent(c).includes('way(id:601,602,603)')), 'asks for the walk\'s paths by ID, in one request');
+  await ctx.close();
+});
+
 test('elevators: ♿ next to metro stations that OpenStreetMap marks wheelchair=yes, asked once for the whole search', async () => {
   const p = structuredClone(PLAN), L = p.itineraries[0].legs;
   const PAP = [45.5236, -73.5524], BER = [45.5152, -73.5612];
