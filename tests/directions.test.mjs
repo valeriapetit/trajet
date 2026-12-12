@@ -382,8 +382,7 @@ test('KAN-38: a real turn hidden in a "continue" step is shown, and a straight "
     st('RIGHT', 'Rue C', 100, [at2(200, -120), at2(200, -220)])]);   // router: right · map: straight on
   const { page, ctx } = await openTrip({ plan: p });
   const t = await stepsText(page);
-  assert.match(t, /Turn left, continue to Rue C\s+120 m/);
-  assert.match(t, /Continue onto\s+Rue C to Papineau/);
+  assert.match(t, /Turn left onto Rue C, continue to Papineau\s+220 m/, 'the unnamed start of Rue C is part of Rue C');
   await ctx.close();
 });
 
@@ -473,5 +472,28 @@ test('KAN-39: a noisy walk reads like a person would say it: only the real stree
   assert.match(items[1], /Turn left onto Rue B, continue to Rue C/);
   assert.match(items[2], /Turn right onto Rue C, continue to Papineau/);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* Valéria's test case: Station Laurier → 5333 Avenue Casgrain, a walk that zigzagged through
+   sidewalk and crossing jogs (rebuilt from her list: west, then north and west like a staircase) */
+test('KAN-39: the Laurier → Casgrain walk reads as a few real street changes, not a zigzag', async () => {
+  const pts = [[0, 0], [0, -70], [30, -70], [30, -85], [125, -85], [125, -140], [133, -140], [133, -230], [173, -230], [173, -290], [333, -290], [333, -300], [373, -300], [381, -306], [396, -306], [396, -380]];
+  const names = [['DEPART', 'Boulevard Saint-Joseph Est'], ['RIGHT', 'Rue Rivard'], ['LEFT', 'Rue Chapais'], ['RIGHT', 'Rue Rivard'], ['LEFT', 'Avenue Laurier Est'], ['RIGHT', 'Rue Saint-Denis'], ['LEFT', 'Avenue Laurier Est'],
+    ['RIGHT', ''], ['LEFT', ''], ['RIGHT', ''], ['LEFT', 'Rue Boucher'], ['RIGHT', 'Avenue Henri-Julien'], ['SLIGHTLY_LEFT', ''], ['SLIGHTLY_RIGHT', ''], ['LEFT', 'Avenue Casgrain']];
+  const steps = names.map(([d, n], k) => { const a = at2(...pts[k]), b = at2(...pts[k + 1]);
+    return st(d, n, Math.round(Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1])), [a, b]); });
+  const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps) });
+  const items = await page.locator('.trip').first().locator('ol.dir').first().locator('li').allInnerTexts();
+  const text = items.join(' | ');
+  assert.ok(items.length <= 6, `${items.length} lines: ${text}`);
+  assert.equal((text.match(/Avenue Laurier Est/g) || []).length <= 2, true, 'Laurier is one line (plus a "continue to")');
+  assert.doesNotMatch(text, /Chapais|Saint-Denis|Boucher|more small turns|Keep (left|right)/);
+  assert.match(text, /Turn right onto Rue Rivard/);
+  assert.match(text, /Turn left onto Avenue Laurier Est/);
+  assert.match(text, /Avenue Henri-Julien/);
+  assert.match(text, /Turn left onto Avenue Casgrain/);
+  assert.deepEqual(errors, []);
+  console.log('# Laurier → Casgrain:', text.replace(/\n/g, ' '));
   await ctx.close();
 });

@@ -1139,6 +1139,30 @@ function stepPaths(l){
   return steps.map((s,j)=>{if(own[j].length>=2){d0+=(s?.distance||0)*k;return own[j]}
     const d1=d0+(s?.distance||0)*k,pts=[at(d0)];for(let i=0;i<g.length;i++)if(cum[i]>d0&&cum[i]<d1)pts.push(g[i]);pts.push(at(d1));d0=d1;return pts});
 }
+/* KAN-39: second pass over the kept lines, until nothing changes:
+   - an unnamed piece going the same way as the line before just continues it
+   - an unnamed piece going the same way as the named street after it is the start of that street
+   - a short unnamed dogleg between two lines heading the same way (sidewalk or crossing jog) disappears
+   - the same street twice in a row becomes one line */
+const course=x=>x.pts.length>1&&metres(x.pts[0],x.pts[x.pts.length-1])>=5?bearing(x.pts[0],x.pts[x.pts.length-1]):null;
+const near=(a,b)=>a!=null&&b!=null&&Math.abs(((a-b)%360+540)%360-180)<35;
+function tidyLines(L){
+  const plain=x=>x&&!x.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(x.d);
+  const join=(a,b)=>{a.m+=b.m;a.pts=a.pts.concat(b.pts)};
+  for(let changed=true;changed;){
+    changed=false;
+    for(let i=1;i<L.length;i++){
+      const p=L[i-1],x=L[i],n=L[i+1];
+      if(!plain(p)||!plain(x)) continue;
+      if(x.street&&x.street===p.street){join(p,x);L.splice(i,1);changed=true;break}
+      if(x.street) continue;
+      if(near(course(x),course(p))){join(p,x);L.splice(i,1);changed=true;break}
+      if(plain(n)&&n.street&&near(course(x),course(n))){n.m+=x.m;n.pts=x.pts.concat(n.pts);n.d=x.d;L.splice(i,1);changed=true;break}
+      if(plain(n)&&x.m<80&&near(course(p),course(n))){join(p,x);L.splice(i,1);changed=true;break}
+    }
+  }
+  return L;
+}
 function dirLines(l){
   const raw=[],paths=stepPaths(l);
   for(const [j,s] of (l.steps||[]).entries()){
@@ -1160,6 +1184,7 @@ function dirLines(l){
     }
     out.push({...x,pts:x.pts.slice()});
   }
+  tidyLines(out);
   out.forEach((x,i)=>{
     if(i===0){const hd=headDeg(x.pts);x.hd=hd;x.head=hd==null?'':COMPASS[Math.round(hd/45)%8];return}
     const p=out[i-1],pg=ends(p.pts),xg=ends(x.pts);x.head='';
@@ -1363,7 +1388,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.39';
+const APP_VERSION='alpha 0.40';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
