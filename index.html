@@ -1506,7 +1506,7 @@ function walkSteps(l,prev,next,dest){
   });
   const MAX=15,more=items.length-MAX;
   /* stress test batch 3 (D2): a real-world warning when much of the walk is underground (Montreal's RÉSO) */
-  const under=(l.steps||[]).filter(s=>lvl(s.fromLevel)<0&&lvl(s.toLevel)<0&&!/STAIRS|ELEVATOR/.test(s.relativeDirection)).reduce((t,s)=>t+(s.distance||0),0);
+  const under=(l.steps||[]).filter((s,j)=>!(cut&&j<cut.j)&&lvl(s.fromLevel)<0&&lvl(s.toLevel)<0&&!/STAIRS|ELEVATOR/.test(s.relativeDirection)).reduce((t,s)=>t+(s.distance||0),0);
   const xferWalk=prev&&next&&isT(prev)&&isT(next);   /* a transfer inside a station is not the RÉSO */
   const reso=under>=150&&!xferWalk?`<li class="dwarn">${arrow('warn')}<span>About ${walkDist(under)} of this walk is indoors, in the underground city (RÉSO). Follow the signs; some passages close at night.</span></li>`:'';
   /* stress test batch 4: private or ticketed grounds */
@@ -1682,7 +1682,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.52';
+const APP_VERSION='alpha 0.53';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
