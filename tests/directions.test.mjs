@@ -1214,3 +1214,28 @@ test('answers saved by 0.58–0.60 are dropped once; ?debug=1 shows saved answer
   assert.match(log, /Walks on screen[\s\S]*Walk to [\s\S]*⇒ /, log);
   await ctx.close();
 });
+
+/* step-free live test: the planner took the profile but Trajet's trips didn't change, without a word */
+test('Step-free: asks with routed transfers first; if refused, the status line says the usual routes are shown', async () => {
+  const ok = await openTrip({ init: sfOn });
+  const u = new URL(ok.planUrls[0]).searchParams;
+  assert.equal(u.get('pedestrianProfile'), 'WHEELCHAIR');
+  assert.equal(u.get('useRoutedTransfers'), 'true');
+  assert.match(await ok.page.locator('#msg').innerText(), /♿ step-free/);
+  assert.doesNotMatch(await ok.page.locator('#msg').innerText(), /unavailable/);
+  await ok.ctx.close();
+  const no = await openTrip({ init: sfOn, refuseProfile: true });
+  assert.match(await no.page.locator('#msg').innerText(), /step-free routes unavailable right now, usual routes shown/);
+  await no.ctx.close();
+});
+test('after a failed map lookup, refreshing the list does not ask the servers again for a minute', async () => {
+  const calls = [];
+  const steps = [st('DEPART', 'Rue Rivard', 100, [at2(0, 0), at2(100, 0)]), st('LEFT', '', 220, [at2(100, 0), at2(100, -220)])];
+  const { page, ctx } = await openTrip({ plan: walkPlan(steps), overpass: r => { calls.push(1); return r.fulfill({ status: 500, body: '' }); } });
+  await page.waitForTimeout(1500);
+  const n = calls.length;
+  assert.ok(n > 0);
+  await page.evaluate(() => reRender()); await page.evaluate(() => reRender()); await page.waitForTimeout(800);
+  assert.equal(calls.length, n, 'no new lookups while the servers are failing');
+  await ctx.close();
+});
