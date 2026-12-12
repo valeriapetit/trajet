@@ -24,7 +24,7 @@ after(async () => { await browser?.close(); server?.close(); });
 
 import { NOW, PLAN } from './fixture.mjs';
 
-async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [] } = {}) {
+async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' } } = {}) {
   const ctx = await browser.newContext({ hasTouch: touch, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], planUrls = [];
@@ -33,7 +33,7 @@ async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touc
   await page.addInitScript(([to, tips]) => {
     localStorage.setItem('lastTo', JSON.stringify(to));
     if (tips) localStorage.setItem('stand', JSON.stringify(tips));
-  }, [{ lat: 45.48, lon: -73.58, name: 'Atwater Market' }, tips]);
+  }, [toPlace, tips]);
   await page.route('**/*', r => {
     const u = r.request().url();
     if (u.startsWith(base)) return r.continue();
@@ -823,6 +823,15 @@ test('a "Stairs" step says how long the stairs really are', async () => {
   await ctx.close();
 });
 
+test('two "Stairs" steps in a row are one line (Gare Lachine)', async () => {
+  const steps = [st('DEPART', 'Rue A', 100, [at2(0, 0), at2(100, 0)]), st('STAIRS', '', 90, [at2(100, 0), at2(190, 0)]), st('STAIRS', '', 30, [at2(190, 0), at2(220, 0)]), st('LEFT', 'Rue Sir-George-Simpson', 100, [at2(220, 0), at2(220, -100)])];
+  const { page, ctx } = await openTrip({ plan: walkPlan(steps) });
+  const text = (await dirItems(page)).join(' | ');
+  assert.equal((text.match(/Stairs/g) || []).length, 1, text);
+  assert.match(text, /Stairs\s+120 m/);
+  await ctx.close();
+});
+
 test('a private path in the middle of a walk gets a warning', async () => {
   const steps = [{ ...st('DEPART', 'Rue A', 100, [at2(0, 0), at2(100, 0)]), osmWay: 601 }, { ...st('CONTINUE', '', 80, [at2(100, 0), at2(180, 0)]), osmWay: 602 }, { ...st('CONTINUE', 'Rue B', 100, [at2(180, 0), at2(280, 0)]), osmWay: 603 }];
   const overpass = { elements: [wayEl(601, { highway: 'residential' }, [at2(0, 0), at2(100, 0)]), wayEl(602, { highway: 'footway', access: 'private' }, [at2(100, 0), at2(180, 0)]), wayEl(603, { highway: 'residential' }, [at2(180, 0), at2(280, 0)])] };
@@ -854,5 +863,40 @@ test('elevators: ♿ next to metro stations that OpenStreetMap marks wheelchair=
   assert.ok(!decodeURIComponent(calls[0]).includes('45.52,'), 'never the phone\'s own location');
   assert.ok(calls.every(c => !decodeURIComponent(c).includes('out tags 40')), 'asks for coordinates too ("out tags" drops them)');
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* stress test batch 5 (Valéria): a landmark destination links its official website, to check admission prices */
+const museum = { lat: 45.48, lon: -73.58, name: 'Musée des beaux-arts', osm: 'W4321' };
+const siteReply = website => route => {
+  const q = decodeURIComponent(route.request().postData() || '');
+  return route.fulfill({ json: { elements: q.includes('way(id:4321)') ? [{ type: 'way', id: 4321, tags: { name: 'Musée', website } }] : [] } });
+};
+test('a landmark destination links its official website next to "Arrive"', async () => {
+  const calls = [];
+  const { page, ctx, errors } = await openTrip({ toPlace: museum, overpass: siteReply('https://www.mbam.qc.ca/fr/'), overpassCalls: calls });
+  const a = page.locator('.trip').first().locator('a.tosite');
+  await a.waitFor();
+  assert.equal(await a.getAttribute('href'), 'https://www.mbam.qc.ca/fr/');
+  assert.match(await a.innerText(), /Website · mbam\.qc\.ca/);
+  assert.equal(await a.getAttribute('target'), '_blank');
+  assert.match(await a.getAttribute('rel'), /noopener/);
+  assert.ok(calls.some(c => decodeURIComponent(c).includes('way(id:4321)')), 'only the place ID is asked');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('no website link for social-media pages, bad addresses, or plain addresses', async () => {
+  for (const w of ['https://www.facebook.com/somemuseum', 'javascript:alert(1)', 'https://user:pw@evil.example.com']) {
+    const { page, ctx } = await openTrip({ toPlace: museum, overpass: siteReply(w) });
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('a.tosite').count(), 0, w);
+    await ctx.close();
+  }
+  const calls = [];
+  const { page, ctx } = await openTrip({ overpass: siteReply('https://example.com'), overpassCalls: calls });
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('a.tosite').count(), 0);
+  const site = /^\[out:json\]\[timeout:15\];(node|way|relation)\(id:\d+\);out tags;$/;
+  assert.ok(!calls.some(c => site.test(new URLSearchParams(c).get('data') || '')), 'no website lookup without a place ID');
   await ctx.close();
 });
