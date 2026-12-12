@@ -70,3 +70,4 @@ areas around them. At 95% confidence, expand to the North Shore and South Shore.
 | Date | Version | Trip | Result |
 |------|---------|------|--------|
 | 2026-12-12 | 0.39 | Laurier → 5333 Casgrain | Fail: two unnamed turns (Henri-Julien, Maguire), a repeated Henri-Julien line, last turn should be right onto Casgrain, starts at the Saint-Joseph end of the station. First three fixed in 0.42, the exit in 0.43. |
+| 2026-12-12 | 0.41 | Batch 1, 6 Plateau/Villeray trips vs Google (browser helper; Apple web didn't load) | 1 pass (Sherbrooke → Carré Saint-Louis), 5 fail. Bus labelled Fastest when walking is as fast, and "Or just walk it" can't be opened: fixed in 0.44. Missing last turn and unnamed Maguire turn: fixed in 0.42, to recheck. Walk time 17 vs 12 min (Parc La Fontaine), search and bus-icon issues: open. |
