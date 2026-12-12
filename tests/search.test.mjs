@@ -176,3 +176,67 @@ test('KAN-28: places in other countries never show up, even when they match bett
   assert.equal(r.filter(t => /^\W*Sherbrooke( Street)?\s*$/m.test(t.split('\n')[0])).length, 0, r.join(' | '));
   await ctx.close();
 });
+
+/* Walking stress test, batches 1 and 3 (browser helper vs Google Maps) */
+test('bus stops get a bus-stop icon, stations the metro icon', async () => {
+  const { page, ctx, errors } = await open({
+    osm: () => [
+      { type: 'STOP', name: 'Jarry', lat: 45.543, lon: -73.628 },
+      { type: 'STOP', name: 'Jarry / Parkway', lat: 45.540, lon: -73.630 },
+      { type: 'STOP', name: 'Station Jarry (Jarry / Lajeunesse)', lat: 45.543, lon: -73.629 },
+      { type: 'STOP', name: 'Jarry Est', lat: 45.55, lon: -73.60, modes: ['BUS'] }],
+  });
+  await type(page, 'jarry');
+  const r = await rows(page);
+  assert.ok(r.some(t => /^🚇\s*Jarry\s*Station \/ stop/.test(t)), 'the metro station keeps 🚇: ' + r.join(' | '));
+  assert.equal(r.filter(t => t.includes('🚇')).length, 1, 'only the station has 🚇');
+  assert.match(r.find(t => /Jarry \/ Parkway/.test(t)), /🚏/);
+  assert.match(r.find(t => /Station Jarry \(/.test(t)), /🚏/);
+  assert.match(r.find(t => /Jarry Est/.test(t)), /🚏/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('the same park from two map sources is listed once', async () => {
+  const { page, ctx } = await open({
+    osm: () => [{ type: 'PLACE', name: 'Parc Jarry', lat: 45.5385, lon: -73.6290 }],
+    photon: () => [feat('Parc Jarry', 45.5340, -73.6270)],
+  });
+  await type(page, 'parc jarry');
+  const r = await rows(page);
+  assert.equal(r.filter(t => /Parc Jarry/.test(t)).length, 1, r.join(' | '));
+  await ctx.close();
+});
+
+test('"419 Saint-Roch" also looks for "419 rue Saint-Roch", Montreal first', async () => {
+  const { page, ctx, seen } = await open({
+    aq: q => /rue/i.test(q) ? [{ text: '419 Rue Saint-Roch, Montréal', magicKey: 'm' }] : [{ text: '419 Rue Saint-Roch, Saint-Roch-de-Richelieu', magicKey: 'r' }],
+  });
+  await type(page, '419 Saint-Roch');
+  const r = await rows(page);
+  assert.ok(seen.aq.includes('419 rue Saint-Roch'), seen.aq.join(' | '));
+  assert.match(r[0], /419 Rue Saint-Roch\s*Montréal/, r.join(' | '));
+  await ctx.close();
+});
+
+test('a full name match hides streets that only share one word ("Collège Ahuntsic" vs McGill College)', async () => {
+  const { page, ctx } = await open({
+    photon: () => [feat('Avenue McGill College', 45.503, -73.572), feat('Collège Ahuntsic', 45.553, -73.653)],
+  });
+  await type(page, 'Collège Ahuntsic');
+  const r = await rows(page);
+  assert.match(r[0], /Collège Ahuntsic/);
+  assert.ok(!r.some(t => /McGill College/.test(t)), r.join(' | '));
+  await ctx.close();
+});
+
+test('"Carré Saint-Louis" also finds Square Saint-Louis', async () => {
+  const { page, ctx, seen } = await open({
+    photon: q => /square/i.test(q) ? [feat('Square Saint-Louis', 45.5170, -73.5700)] : [feat('Carré Saint-Louis', 45.36, -73.75, { city: 'Châteauguay' })],
+  });
+  await type(page, 'Carré Saint-Louis');
+  const r = await rows(page);
+  assert.ok(seen.photon.includes('Square Saint-Louis'));
+  assert.match(r[0], /Square Saint-Louis/, r.join(' | '));
+  await ctx.close();
+});
