@@ -1088,13 +1088,27 @@ const MEASURED=/^(CONTINUE|SLIGHTLY_|LEFT|RIGHT|HARD_|UTURN_)/;
 /* how far to walk, rounded for reading at a glance */
 const walkDist=m=>m<100?`${Math.max(5,Math.round(m/5)*5)} m`:m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(1)} km`;
 /* one line per decision: merges "continue" on the same street, drops tiny wiggles, keeps level changes */
+/* KAN-38: when a step comes without its own path, cut the walk's whole path at the step lengths */
+function stepPaths(l){
+  const steps=l.steps||[],own=steps.map(s=>decodePl(s.polyline));
+  if(own.every(x=>x.length>=2)) return own;
+  const g=decodePl(l.legGeometry);if(g.length<2) return own;
+  const cum=[0];for(let i=1;i<g.length;i++)cum.push(cum[i-1]+metres(g[i],g[i-1]));
+  const tot=steps.reduce((t,s)=>t+(s?.distance||0),0),k=tot>0?cum[cum.length-1]/tot:0;
+  if(!k) return own;
+  const at=d=>{let i=1;while(i<g.length-1&&cum[i]<d)i++;const a=g[i-1],b=g[i],f=cum[i]>cum[i-1]?Math.min(1,Math.max(0,(d-cum[i-1])/(cum[i]-cum[i-1]))):0;
+    return {lat:a.lat+(b.lat-a.lat)*f,lon:a.lon+(b.lon-a.lon)*f}};
+  let d0=0;
+  return steps.map((s,j)=>{if(own[j].length>=2){d0+=(s?.distance||0)*k;return own[j]}
+    const d1=d0+(s?.distance||0)*k,pts=[at(d0)];for(let i=0;i<g.length;i++)if(cum[i]>d0&&cum[i]<d1)pts.push(g[i]);pts.push(at(d1));d0=d1;return pts});
+}
 function dirLines(l){
-  const out=[];
-  for(const s of l.steps||[]){
+  const out=[],paths=stepPaths(l);
+  for(const [j,s] of (l.steps||[]).entries()){
     let d=s?.relativeDirection;if(!TURN[d]) continue;
     const a=lvl(s.fromLevel),b=lvl(s.toLevel),m=s.distance||0,street=(s.streetName||'').trim();
     const level=a!=null&&b!=null&&a!==b?{up:b>a,exit:a<0&&b>=0,enter:a>=0&&b<0}:null;
-    const p=out[out.length-1],pts=decodePl(s.polyline),g=ends(pts);
+    const p=out[out.length-1],pts=paths[j]||[],g=ends(pts);
     /* measured turn, when both steps have a usable path on the map */
     if(p&&!level&&!p.level&&g&&p.g&&MEASURED.test(d)) d=turnOf(g.s-p.g.e);
     if(p&&!level&&!p.level&&((d==='CONTINUE'&&(street===p.street||!street))||(m<5&&!/HARD|UTURN/.test(d)))){
@@ -1113,10 +1127,10 @@ function walkSteps(l,prev){
       const how=x.elev?'Elevator':x.d==='STAIRS'?'Stairs':'Go';
       if(x.level.exit){const onto=x.street||lines[i+1]?.street;txt=`${fromMetro?'Exit':'Up'} to the street${onto?` onto <b>${esc(onto)}</b>`:''}`;return `<li>${arrow('exit')}<span>${txt}</span></li>`}
       txt=`${how} ${x.level.up?'up':'down'}`;ic=x.elev?'elevator':x.level.up?'up':'down';
-    } else if(x.d==='DEPART'&&i===0) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
-    const on=x.street&&!x.level?` ${x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
+    } else if(i===0&&(x.d==='DEPART'||x.d==='CONTINUE')) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
+    const on=x.street&&!x.level?` ${i===0||x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
     /* the first arrow points the compass way you set off (north up, like a map) */
-    const rot=i===0&&x.d==='DEPART'&&x.head&&!fromMetro?x.hd:null;
+    const rot=i===0&&(x.d==='DEPART'||x.d==='CONTINUE')&&x.head&&!fromMetro?x.hd:null;
     return `<li>${arrow(ic,rot)}<span>${txt}${on}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
   });
   const MAX=15,more=items.length-MAX;
@@ -1288,7 +1302,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.35';
+const APP_VERSION='alpha 0.36';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
