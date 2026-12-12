@@ -256,7 +256,7 @@ test('KAN-19: walking steps give a compass heading at the start and a distance o
   const t = await stepsText(page);
   assert.match(t, /Head north on\s+Rue Ontario Est/);
   assert.match(t, /Turn left onto\s+Avenue Papineau\s+240 m/);
-  assert.match(t, /Turn right onto\s+Avenue Atwater\s+1\.3 km/);
+  assert.match(t, /Turn right onto\s+Avenue Atwater, continue to Atwater Market\s+1\.3 km/);
   await ctx.close();
 });
 
@@ -382,8 +382,8 @@ test('KAN-38: a real turn hidden in a "continue" step is shown, and a straight "
     st('RIGHT', 'Rue C', 100, [at2(200, -120), at2(200, -220)])]);   // router: right · map: straight on
   const { page, ctx } = await openTrip({ plan: p });
   const t = await stepsText(page);
-  assert.match(t, /Turn left\s+120 m/);
-  assert.match(t, /Continue onto\s+Rue C/);
+  assert.match(t, /Turn left, continue to Rue C\s+120 m/);
+  assert.match(t, /Continue onto\s+Rue C to Papineau/);
   await ctx.close();
 });
 
@@ -405,7 +405,9 @@ test('KAN-38: her Villa-Maria walk: every step says "continue" and has no path o
   p.itineraries[0].legs[0].legGeometry = encodePl([at2(0, 0), at2(150, 0), at2(300, 0), at2(300, -170), at2(570, -170), at2(570, -440)]);
   const { page, ctx, errors } = await openTrip({ plan: p });
   const t = await stepsText(page);
-  assert.match(t, /Head north\s+300 m/);
+  assert.match(t, /Head north to Rue de Terrebonne\s+300 m/);
+  assert.match(t, /Turn left onto Rue de Terrebonne, continue to Chemin de la Côte-Saint-Luc\s+170 m/);
+  assert.match(t, /Turn left onto Boulevard Décarie, continue to Papineau\s+270 m/, 'the last step says where the walk ends');
   assert.match(t, /Turn left onto\s+Rue de Terrebonne/);
   assert.match(t, /Turn right onto\s+Chemin de la Côte-Saint-Luc/);
   assert.match(t, /Turn left onto\s+Boulevard Décarie/);

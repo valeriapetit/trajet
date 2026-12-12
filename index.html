@@ -64,6 +64,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .tiph .tipx{margin-left:auto;flex:none}
 .more{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;gap:0;min-width:64px;min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(26,28,34,.75);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink);font:600 12px system-ui,sans-serif;cursor:pointer;transition:opacity .25s}
 .more svg{animation:nudge 1.2s ease-in-out 3}@keyframes nudge{50%{transform:translateY(3px)}}
+.tow{color:var(--mute)}.tow b{color:var(--ink)}
 .exn{display:block;color:var(--mute);font-size:13px;margin-top:2px}.exn[hidden]{display:none}
 .more.gone{opacity:0;pointer-events:none}.more[hidden]{display:none}
 .chip{min-height:44px;padding:0 10px;font-size:13px}
@@ -908,7 +909,7 @@ function step(l,legs=[],j=0,start=false){
     const prev=legs[j-1],next=legs[j+1],xfer=prev&&next&&isT(prev)&&isT(next);
     const dest=l.to?.name==='END'?to.name:l.to?.name;
     const head=xfer?`${xferTag(l)} to ${bullet(next)} <b>${esc(next.from?.name||dest)}</b>`:`Walk ${Math.max(1,Math.round(l.duration/60))} min${l.distance?` <small>(${Math.round(l.distance)} m)</small>`:''} to <b>${esc(dest)}</b>`;
-    return `<li class="k-walk${start?' k-start':''}"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${head}${walkSteps(l,prev)}</span></li>`;
+    return `<li class="k-walk${start?' k-start':''}"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${head}${walkSteps(l,prev,next,dest)}</span></li>`;
   }
   const late=l.realTime&&l.scheduledStartTime&&l.scheduledStartTime!==l.startTime?Math.round((new Date(l.startTime)-new Date(l.scheduledStartTime))/60000):0;
   const stops=(l.intermediateStops||[]).length+1;
@@ -1154,7 +1155,13 @@ function dirLines(l){
   }
   return out;
 }
-function walkSteps(l,prev){
+/* where a walk ends, for "continue to …": a station or stop by name, else the destination */
+function lastStop(l,next,dest){
+  if(next&&isT(next)) return `<b>${esc(next.from?.name||l.to?.name||'the stop')}</b>`;
+  if(next?.mode==='PITSTOP') return `<b>${esc(next.from?.name||'your stop')}</b>`;
+  return dest&&dest!=='END'?`<b>${esc(dest)}</b>`:'your destination';
+}
+function walkSteps(l,prev,next,dest){
   const lines=dirLines(l);if(!lines.length) return '';
   const fromMetro=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const items=lines.map((x,i)=>{
@@ -1166,9 +1173,13 @@ function walkSteps(l,prev){
       txt=`${how} ${x.level.up?'up':'down'}`;ic=x.elev?'elevator':x.level.up?'up':'down';
     } else if(i===0&&(x.d==='DEPART'||x.d==='CONTINUE')) txt=fromMetro?(x.street?'Off the train, head':'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
     const on=x.street&&!x.level?` ${i===0||x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
+    /* KAN-39: say where to walk to: the next street, or where the walk ends */
+    const nx=lines[i+1],end=lastStop(l,next,dest);
+    const to=x.level?'':nx?(!nx.level&&nx.street&&nx.street!==x.street?`<b>${esc(nx.street)}</b>`:''):end;
+    const until=to?`<span class="tow">${(!x.street&&i===0)||(x.d==='CONTINUE'&&i>0)?' to':', continue to'} ${to}</span>`:'';
     /* the first arrow points the compass way you set off (north up, like a map) */
     const rot=i===0&&(x.d==='DEPART'||x.d==='CONTINUE')&&x.head&&!fromMetro?x.hd:null;
-    return `<li>${arrow(ic,rot)}<span>${txt}${on}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
+    return `<li>${arrow(ic,rot)}<span>${txt}${on}${until}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
   });
   const MAX=15,more=items.length-MAX;
   return `<ol class="dir">${items.slice(0,MAX).join('')}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}</ol>`;
@@ -1339,7 +1350,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.37';
+const APP_VERSION='alpha 0.38';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
