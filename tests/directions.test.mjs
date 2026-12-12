@@ -24,7 +24,7 @@ after(async () => { await browser?.close(); server?.close(); });
 
 import { NOW, PLAN } from './fixture.mjs';
 
-async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' }, nominatim = null, nominatimCalls = [], mirror = null, init = null, query = '' } = {}) {
+async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' }, nominatim = null, nominatimCalls = [], mirror = null, init = null, query = '', refuseProfile = false } = {}) {
   const ctx = await browser.newContext({ hasTouch: touch, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], planUrls = [];
@@ -38,7 +38,7 @@ async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touc
   await page.route('**/*', r => {
     const u = r.request().url();
     if (u.startsWith(base)) return r.continue();
-    if (/\/api\/v\d+\/plan/.test(u)) { planUrls.push(u); return r.fulfill({ json: plan }); }
+    if (/\/api\/v\d+\/plan/.test(u)) { planUrls.push(u); if (refuseProfile && u.includes('pedestrianProfile')) return r.fulfill({ status: 400, body: 'bad request' }); return r.fulfill({ json: plan }); }
     if (overpass && u.includes('overpass-api.de')) { overpassCalls.push(r.request().postData() || ''); return typeof overpass === 'function' ? overpass(r) : r.fulfill({ json: overpass }); }
     if (mirror && u.includes('overpass.private.coffee')) return mirror(r);
     if (nominatim && u.includes('nominatim.openstreetmap.org')) { nominatimCalls.push({ u, t: Date.now(), ref: r.request().headers().referer || '' }); return r.fulfill({ json: nominatim(new URL(u)) }); }
@@ -1157,5 +1157,46 @@ test('nothing is folded into a "Stairs" line (8 m of steps, then 3 m and 34 m of
   const { page, ctx } = await openTrip({ plan: walkPlan(steps) });
   const items = await dirItems(page), stairs = items.find(t => /Stairs/.test(t));
   assert.doesNotMatch(stairs, /\d+ m/, items.join(' | '));
+  await ctx.close();
+});
+
+/* Valéria: "Yes, add the switch" (step-free) */
+const sfOn = () => localStorage.setItem('set', JSON.stringify({ walk: 'normal', bus: 2, rail: 5, sf: true }));
+test('Step-free: off by default; on, the trip planner is asked for step-free walking, and it is remembered', async () => {
+  const { page, ctx, planUrls } = await openTrip();
+  assert.equal(new URL(planUrls[0]).searchParams.get('pedestrianProfile'), null);
+  const b = page.locator('#stepFree');
+  assert.equal(await b.getAttribute('aria-pressed'), 'false');
+  await b.click();
+  await page.waitForTimeout(600);
+  assert.equal(await b.getAttribute('aria-pressed'), 'true');
+  assert.equal(new URL(planUrls[planUrls.length - 1]).searchParams.get('pedestrianProfile'), 'WHEELCHAIR', 'the trip is asked again, step-free');
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('set'))).sf, true);
+  assert.match(await page.locator('body').textContent(), /that you want step-free walking/, 'the privacy section says so');
+  await ctx.close();
+});
+test('Step-free: each walk says what is not step-free (stairs without a handrail, rough sidewalk)', async () => {
+  const steps = [{ ...st('DEPART', 'Avenue Ogilvy', 300, [at2(0, 0), at2(300, 0)]), osmWay: 1325474068 },
+    { ...st('STAIRS', '', 8, [at2(300, 0), at2(308, 0)]), osmWay: 1327932158 },
+    { ...st('CONTINUE', 'Rue Durocher', 47, [at2(308, 0), at2(355, 0)]), osmWay: 1328226852 }];
+  const overpass = { elements: [wayEl(1325474068, { highway: 'footway', footway: 'sidewalk', wheelchair: 'bad', 'surface:condition': 'bad' }, [at2(0, 0), at2(300, 0)]),
+    wayEl(1327932158, { highway: 'steps', handrail: 'no', wheelchair: 'no' }, [at2(300, 0), at2(308, 0)]),
+    wayEl(1328226852, { highway: 'residential' }, [at2(308, 0), at2(355, 0)])] };
+  const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps), overpass, init: sfOn });
+  await page.locator('.trip').first().locator('.steps:has-text("Not step-free")').waitFor({ state: 'attached' });
+  const text = (await dirItems(page)).join(' | ');
+  assert.match(text, /Not step-free: stairs with no handrail, about 300 m of rough or uneven sidewalk\./, text);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  const r = await openTrip({ plan: walkPlan(steps), overpass });
+  await r.page.waitForTimeout(800);
+  assert.doesNotMatch((await dirItems(r.page)).join(' | '), /step-free/i, 'no warnings when Step-free is off');
+  await r.ctx.close();
+});
+test('Step-free: if the trip planner refuses step-free walking, the trip is still found', async () => {
+  const { page, ctx, errors, planUrls } = await openTrip({ init: sfOn, refuseProfile: true });
+  assert.ok(planUrls.some(u => u.includes('pedestrianProfile')) && planUrls.some(u => !u.includes('pedestrianProfile')));
+  assert.ok(await page.locator('.trip').count() > 0);
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
