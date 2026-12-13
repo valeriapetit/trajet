@@ -517,6 +517,8 @@ function tidy(q){
   let t=q.trim().replace(/\s+/g,' ');
   const pc=t.match(/^([a-z]\d[a-z])\s*(\d[a-z]\d)$/i);   /* H2X1Y4 → H2X 1Y4 */
   if(pc) return (pc[1]+' '+pc[2]).toUpperCase();
+  /* batch 11: "3255 rue Saint-Emile, Montreal" found only another street; the search already covers only the area Trajet serves, so the city is dropped */
+  const c=t.replace(/(\s*,\s*(montr[ée]al|mtl|qc|qu[ée]bec|canada))+\s*$/i,'');if(c.length>=3) t=c;
   return t.replace(/\b(st|ste)[-.\s]+(?=[A-ZÀ-Ýa-zà-ý]{3})/gi,(m,w)=>w.toLowerCase()==='ste'?'Sainte-':'Saint-')
           .replace(/\bboul\.?(?=\s)/gi,'Boulevard').replace(/\bav\.?(?=\s)/gi,'Avenue');
 }
@@ -885,13 +887,14 @@ function prep(it){
   if(!walkM&&first.from?.lat!=null&&from) walkM=hav(from,first.from)*1.25;
   const leaveBy=new Date(new Date(first.startTime)-(walkS+BUF(first)*60)*1000);
   /* transfer slack check */
-  let tight=0,prevEnd=null,walkBetween=0;
+  let tight=0,prevEnd=null,walkBetween=0,prevT=null;
   legs.forEach((l,i)=>{
-    if(i<=fi){if(i===fi)prevEnd=new Date(l.endTime);return}
+    if(i<=fi){if(i===fi){prevEnd=new Date(l.endTime);prevT=l}return}
     if(!isT(l)){walkBetween+=l.duration||0;return}
     const slack=(new Date(l.startTime)-prevEnd)/1000-walkBetween;
-    if(slack<BUF(l)*60){l._tight=Math.max(0,Math.round(slack/60));tight++}
-    prevEnd=new Date(l.endTime);walkBetween=0;
+    /* cross the platform: no time to reach another platform is needed */
+    if(slack<BUF(l)*60&&!(crossPlat(prevT,l)&&slack>=0)){l._tight=Math.max(0,Math.round(slack/60));tight++}
+    prevEnd=new Date(l.endTime);walkBetween=0;prevT=l;
   });
   return {...it,first,fi,walkS,walkM,leaveBy,tight,door:(new Date(it.endTime)-leaveBy)/1000};
 }
@@ -1054,6 +1057,8 @@ function render(d){
   }).join('');
   /* step-free test: the 30 s refresh re-asked flaky servers every time; after a failed lookup, wait a minute */
   if(Date.now()>=opQuiet){fillExits();fillAccess();fillStreets();fillEntrances();fillWays();fillSite();}
+  /* batch 11 (HB → Saint-Émile, Jean-Talon market): while the map servers rest, street names still come from Nominatim */
+  else fillStreets(true);
 }
 /* straight-line distance × 1.3 for street detours, at the chosen walking speed (no extra request) */
 function walkEstimate(){
@@ -1080,7 +1085,7 @@ function step(l,legs=[],j=0,start=false,noT=false){
     const stn=t=>norm(String(t||'').replace(/^(station|gare)\s+/i,''));
     if(!next&&prev&&isT(prev)&&(l.distance||0)<150){const a=stn(prev.to?.name),b=stn(shownTo);if(a&&b&&(a===b||b.startsWith(a+' ')||a.startsWith(b+' ')))return ''}
     const dest=l.to?.name==='END'?shownTo:l.to?.name;
-    const head=xfer?`${xferTag(l)} to ${bullet(next)} <b>${esc(next.from?.name||dest)}</b>`:`Walk ${Math.max(1,Math.round(l.duration/60))} min${l.distance?` <small>(${Math.round(l.distance)} m)</small>`:''} to <b>${esc(dest)}</b>`;
+    const head=xfer?`${crossPlat(prev,next)?'<span class="xfer q">Cross-platform transfer</span>':xferTag(l)} to ${bullet(next)} <b>${esc(next.from?.name||dest)}</b>`:`Walk ${Math.max(1,Math.round(l.duration/60))} min${l.distance?` <small>(${Math.round(l.distance)} m)</small>`:''} to <b>${esc(dest)}</b>`;
     return `<li class="k-walk${start?' k-start':''}"><span class="t">${noT?'':hm(l.startTime)}</span><span class="rl"></span><span>${head}${walkSteps(l,prev,next,dest)}${xfer&&inApp()?xferAsk(l,prev,next):''}</span></li>`;
   }
   const late=l.realTime&&l.scheduledStartTime&&l.scheduledStartTime!==l.startTime?Math.round((new Date(l.startTime)-new Date(l.scheduledStartTime))/60000):0;
@@ -1395,12 +1400,12 @@ function nmStreet(j,p){
   const lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
   return sameWayStreet(lines.map(l=>({name,geometry:l.map(([lon,lat])=>({lat,lon}))})),p);
 }
-async function fillStreets(){
+async function fillStreets(nmOnly=false){
   if(!wnPending.size) return;
   const need=[...wnPending.entries()];wnPending.clear();
   const q='[out:json][timeout:15];('+need.map(([,p])=>(p.at||[p]).map(a=>`way[highway][name](around:25,${a.lat.toFixed(6)},${a.lon.toFixed(6)});`).join('')).join('')+');out tags geom 120;';
   let found=false;const got={};
-  const j=await opFetch(q);
+  const j=nmOnly?null:await opFetch(q);
   if(j){
     const ways=(j.elements||[]).filter(e=>e.type==='way'&&e.tags?.name&&Array.isArray(e.geometry)).map(e=>({name:e.tags.name,geometry:e.geometry}));
     for(const [k,p] of need) got[k]=sameWayStreet(ways,p);
@@ -1563,7 +1568,10 @@ const walkDist=m=>m<100?`${Math.max(5,Math.round(m/5)*5)} m`:m<1000?`${Math.roun
 /* one line per decision: merges "continue" on the same street, drops tiny wiggles, keeps level changes */
 /* KAN-38: when a step comes without its own path, cut the walk's whole path at the step lengths */
 function stepPaths(l){
-  const steps=l.steps||[],own=steps.map(s=>decodePl(s.polyline));
+  /* batch 11 (Honoré-Beaugrand → Saint-Émile, "turn right" for a left): a step whose own path is a single point
+     (21 m step, two equal points) gave no heading, so the router's label was used. Such a path comes from the leg's */
+  const plen=p=>p.reduce((t,q,k)=>k?t+metres(q,p[k-1]):0,0);
+  const steps=l.steps||[],own=steps.map(s=>{const p=decodePl(s.polyline);return p.length>=2&&(plen(p)>=2||(s?.distance||0)<5)?p:[]});
   if(own.every(x=>x.length>=2)) return own;
   const g=decodePl(l.legGeometry);if(g.length<2) return own;
   const cum=[0];for(let i=1;i<g.length;i++)cum.push(cum[i-1]+metres(g[i],g[i-1]));
@@ -1617,6 +1625,20 @@ function dirLines(l,cut,final){
     }
     raw.push({way:Number(s.osmWay)||0,d:dd,street,m,level,elev:d==='ELEVATOR',pts,exName:String(s.exit||'').trim(),ex:level?.exit&&pts.length?pts[pts.length-1]:null});
   }
+  /* batch 11 (Honoré-Beaugrand → Saint-Émile): the walk starts off the street (platform exit, 12 m south-east) and
+     turns onto the sidewalk inside its first step. That turn is the first instruction: the start is split at it. */
+  const r0=raw[cut?1:0];
+  if(r0&&!r0.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(r0.d)&&r0.m<60&&r0.pts.length>=3){
+    const P=r0.pts,len=[0];for(let k=1;k<P.length;k++)len.push(len[k-1]+metres(P[k],P[k-1]));
+    const tot=len[len.length-1];
+    for(let k=1;k<P.length-1;k++){
+      if(len[k]<5||tot-len[k]<5) continue;
+      const b1=bearing(P[0],P[k]),b2=bearing(P[k],P[P.length-1]);
+      if(Math.abs(((b2-b1)%360+540)%360-180)>=60){
+        const f=len[k]/tot;raw.splice(raw.indexOf(r0)+1,0,{...r0,d:'CONTINUE',m:r0.m*(1-f),pts:P.slice(k),ex:null,exName:''});
+        r0.m*=f;r0.pts=P.slice(0,k+1);break}
+    }
+  }
   /* stress test batch 4: a walk to a place ends on the public sidewalk. Trailing steps on a driveway, a parking lot,
      private or customers-only paths, or an unmapped straight line over 20 m to a point inside the block, are cut. */
   let trim=null;const mapped=raw.some(x=>x.way);
@@ -1668,7 +1690,7 @@ function dirLines(l,cut,final){
       p.m+=x.m;p.pts=p.pts.concat(x.pts);raw.splice(i,1);i--}
   }
   for(const x of raw){const r=x.street;if(!x.street) x.street=wayName(x);
-    if(DEBUG)x.dbg=`${x.d} ${r?`"${r}"`:'(no name)'} ${Math.round(x.m)} m way ${x.way||'-'}${x.wi?.g?' ['+Object.entries(x.wi.g).map(([k,v])=>k+'='+v).join(' ')+']':''}${x.street!==r?` → "${x.street}"`:''}`}
+    if(DEBUG)x.dbg=`${x.d} ${r?`"${r}"`:'(no name)'} ${Math.round(x.m)} m way ${x.way||'-'} · ${x.pts.length} pts ${course(x)!=null?Math.round(course(x))+'°':'no heading'}${x.wi?.g?' ['+Object.entries(x.wi.g).map(([k,v])=>k+'='+v).join(' ')+']':''}${x.street!==r?` → "${x.street}"`:''}`}
   /* KAN-39: keep it simple, like a person would say it: one line per real street change.
      Bends on the same street, sidewalk bits, crossings and short unnamed links fold into the line before.
      An unnamed path stays only if it is long and really turns (else you'd miss a turn). */
@@ -1731,8 +1753,9 @@ function walkSteps(l,prev,next,dest){
   const metroIn=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const cut=metroIn&&!(next&&isT(next))?exitCut(l,prev.to):null;
   let lines=dirLines(l,cut,!(next&&isT(next)));if(!lines.length) return '';
+  if(crossPlat(prev,next)) return `<ol class="dir"><li>${arrow('straight')}<span>Cross the platform to <b>${esc(next.routeShortName||'the next line')}</b>${next.headsign?` toward <b>${esc(next.headsign)}</b>`:''}</span></li></ol>`;
   /* batch 10 (Berri-UQAM 2 → 1, "head on Rue Berri" for an 8 m link): a transfer inside one station follows the signs */
-  const stn=t=>norm(String(t||'').replace(/^(station|gare)\s+/i,''));
+  const stn=stnKey;
   if(prev&&next&&isT(prev)&&isT(next)&&stn(prev.to?.name)&&stn(prev.to?.name)===stn(next.from?.name)){
     const m=lines.filter(x=>!x.level).reduce((t,x)=>t+x.m,0),lv=lines.filter(x=>x.level);
     const to=`<b>${esc(next.routeShortName||next.displayName||'the next line')}</b>${next.headsign?` toward <b>${esc(next.headsign)}</b>`:''}`;
@@ -1828,6 +1851,12 @@ function rush(l){
 /* ---------- where to stand on the platform ---------- */
 /* Shared tips (reviewed from reports) go in #standData; your own stay on this phone. */
 const POS={front:'Front of the train',fmid:'Front half',mid:'Middle',bmid:'Back half',back:'Back of the train'};
+/* batch 11 (Lionel-Groulx): cross-platform interchange. Lower level: trains toward Côte-Vertu and Angrignon; upper
+   level: toward Montmorency and Honoré-Beaugrand. Between two trains on the same level you just cross the platform. */
+const SAME_LEVEL={'lionel groulx':[['cote vertu','angrignon'],['montmorency','honore beaugrand']]};
+const stnKey=t=>norm(String(t||'').replace(/^(station|gare)\s+/i,''));
+const crossPlat=(a,b)=>!!(a&&b&&isT(a)&&isT(b)&&(a.routeShortName||'')!==(b.routeShortName||'')&&stnKey(a.to?.name)===stnKey(b.from?.name)
+  &&(SAME_LEVEL[stnKey(a.to?.name)]||[]).some(g=>g.includes(norm(a.headsign))&&g.includes(norm(b.headsign))));
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const isRailish=l=>isT(l)&&!isBus(l);
 function standKey(l,legs,j){
@@ -1976,7 +2005,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.65';
+const APP_VERSION='alpha 0.66';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

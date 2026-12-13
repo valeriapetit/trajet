@@ -321,3 +321,14 @@ test('"Carrefour Angrignon": the mall before OpenStreetMap bus stops (Newman / N
   assert.match(r[0], /Carrefour Angrignon/);
   await ctx.close();
 });
+
+test('batch 11: ", Montreal" after an address is dropped (3255 rue Saint-Emile, Montreal)', async () => {
+  const { page, ctx, errors, seen } = await open({
+    aq: q => /montr/i.test(q) ? [{ text: '4236 Rue Sainte-Émilie, Montréal (Le Sud-Ouest)', magicKey: 'w' }] : [{ text: '3255 Rue Saint-Émile, Montréal (Mercier–Hochelaga-Maisonneuve)', magicKey: 'k' }],
+  });
+  await type(page, '3255 rue Saint-Emile, Montreal');
+  assert.match((await rows(page))[0], /3255 Rue Saint-Émile/);
+  assert.ok(seen.aq.every(q => !/montr/i.test(q)), seen.aq.join(' / '));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
