@@ -1590,6 +1590,7 @@ test('starting a trip sends one anonymous use line: app, version, screen, kind; 
   assert.match(sent[0].body.version, /^0\.\d+$/);
   assert.ok(!sent[0].h.referer, 'no Referer');
   assert.match(await page.locator('#privCount').textContent(), /only add lines, never read them/);
+  assert.doesNotMatch(await page.locator('.pnote').textContent(), /nothing sent/, 'the short privacy line stays true');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
