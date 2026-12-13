@@ -13,7 +13,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Shows **when to leave the door**: walk to the stop + a boarding buffer (bus 2 min, metro/REM/train 5 min, adjustable)
 - Adjustable walking speed (slow / normal / fast)
 - Live vehicle times where the transit agency publishes them
-- Turn-by-turn walking (a drawn arrow for every turn, compass heading to start, left / right, stairs, elevators, a distance on every step) and the street you come up on when leaving the metro, from OpenStreetMap
+- Turn-by-turn walking (a drawn arrow for every turn, the first step names the street you start along and the one you walk toward, with no compass word ("Head along Rue Jean-Talon Est toward Avenue Henri-Julien"), left / right, stairs, elevators, a distance on every step) and the street you come up on when leaving the metro, from OpenStreetMap
 - How long each transfer really takes ("Quick transfer · under 1 min" vs "Long transfer · 5 min · 2 level changes")
 - Where to stand on the platform for your exit or transfer: estimated from the map (where the stairs are along the train), corrected by your own tips, which you can share for everyone
 - Reset to start over, and pull down to refresh when Trajet is installed on the home screen
@@ -82,7 +82,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.68") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.69") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```
