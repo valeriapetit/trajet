@@ -40,6 +40,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Changing lines inside one station: "Follow the signs to <line> toward <direction>", with stairs and elevators, never a street name. A connection with under half the transfer time you want is listed after a safer one that arrives up to 10 min later.
 - Lionel-Groulx: between trains on the same level (toward Côte-Vertu and Angrignon below, toward Montmorency and Honoré-Beaugrand above) the steps say "Cross the platform to…", with no "Tight" warning.
 - When a safer ride is listed above one that arrives sooner (a very tight transfer), its tag says "Safer transfer" instead of "Fastest".
+- Following a trip ("Start this trip"): "On your way" shows what to do now and next, and all the trip's steps (open, one tap to fold), with the step you're on highlighted. The trip you follow is outlined and marked "✓ Following this trip" in the list.
 - Crash reports: if the app breaks, one tap sends a crash report (error, version, device type, last buttons tapped; never places, locations or typed text) to the Jira board through the same Jotform form as bug reports. The same crash is offered once a day per phone
 - Tip jar in its own sheet, opened from the "Tip jar" button at the top, with shorter text. The first screen is spaced out, with a "More" arrow inviting people to scroll
 - Help & FAQ page (faq.html): every feature explained in plain words, progress, how to report a bug or ask for a feature, privacy and credits
@@ -82,7 +83,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.69") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.70") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```

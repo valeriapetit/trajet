@@ -1497,3 +1497,42 @@ test('first step: "Head along Rue Jean-Talon Est toward Avenue Henri-Julien", no
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+/* Valéria (13 Dec, live test): "picking one takes it away". Following a trip keeps the whole route readable. */
+test('following a trip: all its steps stay open in "On your way", and the trip is marked in the list', async () => {
+  const it = PLAN.itineraries[0], later = shiftIt(it, 10, { 3: { routeShortName: '5' } });
+  const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, itineraries: [it, later], direct: [] }, now: BEFORE });
+  const card = page.locator('.trip').nth(1);
+  await card.click(); await card.locator('[data-start]').click();
+  const box = page.locator('#ride');
+  await box.locator('details.rsteps[open]').waitFor();
+  const t = await box.locator('.rsteps').innerText();
+  assert.match(t, /Head along Rue Ontario Est/); assert.match(t, /Arrive/);
+  assert.equal(await box.locator('.rsteps select, .rsteps [data-start], .rsteps .xask').count(), 0, 'no forms or buttons in the copy');
+  assert.equal(await page.locator('.trip.chosen').count(), 1);
+  assert.match(await page.locator('.trip.chosen').innerText(), /✓ Following this trip/);
+  assert.match(await page.locator('.trip.chosen').innerText(), /arrive 08:50 AM/, 'the trip that was picked, not the other one');
+  assert.equal(await page.locator('.trip.chosen [data-start]').count(), 0);
+  // closed with one tap, open again with one tap
+  await box.locator('.rsteps summary').click(); assert.equal(await box.locator('details.rsteps[open]').count(), 0);
+  await box.locator('.rsteps summary').click(); assert.equal(await box.locator('details.rsteps[open]').count(), 1);
+  // still there after the app is reopened
+  await page.reload(); await page.locator('#ride details.rsteps[open]').waitFor();
+  assert.match(await page.locator('#ride .rsteps').innerText(), /Head along Rue Ontario Est/);
+  // stop following: the mark goes away
+  await page.locator('#goBtn').click(); await page.locator('.trip').first().waitFor();
+  assert.equal(await page.locator('.trip.chosen').count(), 1);
+  await page.locator('#ride [data-ride="close"]').first().click();
+  assert.equal(await page.locator('.trip.chosen').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('following a trip: the step you are on is highlighted', async () => {
+  const { page, ctx, errors } = await openTrip({ now: BEFORE });
+  await page.locator('.trip').first().locator('[data-start]').click();
+  await page.clock.setFixedTime(new Date(Date.parse(PLAN.itineraries[0].legs[1].startTime) + 60000));   // on the metro
+  await page.locator('#ride .rsteps li.now').waitFor({ timeout: 20000 });
+  assert.equal(await page.locator('#ride .rsteps li.now').getAttribute('data-leg'), '1');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
