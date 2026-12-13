@@ -1006,8 +1006,12 @@ function render(d){
   /* ranked by arrival; walking is "Fastest" only if it truly arrives earlier (Valéria, 12 Dec 2026): a tie goes to transit */
   const arr=it=>+new Date(it.endTime);
   /* batch 9 (Laurier → Montréal-Nord, bus 48): a connection with 0 min to spare is not the plan to suggest first */
-  const risky=it=>(it.legs||[]).some(l=>l._tight===0)?1:0;
-  its.sort((a,b)=>(a.missed-b.missed)||(risky(a)-risky(b))||(arrive?b.leaveBy-a.leaveBy:arr(a)-arr(b)||(a._walk?1:0)-(b._walk?1:0)));
+  /* batch 10 (Berri 2 → 1, "only 1 min, want 5"): under half the margin you want is risky too. A risky option counts
+     as 10 min later, so a safe one arriving up to 10 min later comes first.
+     Walking is still weighed against a ride by arrival alone ("only if truly faster") */
+  const risky=it=>(it.legs||[]).some(l=>l._tight!=null&&l._tight<Math.ceil(BUF(l)/2))?1:0;
+  const key=it=>arr(it)+risky(it)*10*60000;
+  its.sort((a,b)=>(a.missed-b.missed)||(arrive?(risky(a)-risky(b))||b.leaveBy-a.leaveBy:((a._walk||b._walk)?arr(a)-arr(b):key(a)-key(b))||(a._walk?1:0)-(b._walk?1:0)));
   /* batch 9 (HB → D'Auteuil): next to a short walk, a "too late" option that takes longer than walking, or (walks of
      15 min or less) a ride that gets you there after the walk would, only clutters the list. Kept with Step-free on. */
   const wi0=!arrive&&its.find(i=>i._walk);
@@ -1378,9 +1382,10 @@ function nmFetch(p){
     nmLast=Date.now();
     try{
       const q=new URLSearchParams({format:'jsonv2',lat:p.lat.toFixed(6),lon:p.lon.toFixed(6),zoom:'17',layer:'address',polygon_geojson:'1','accept-language':'fr'});
+      const t0=Date.now(),lg=out=>{if(DEBUG)opLog({at:new Date().toTimeString().slice(0,8),host:'nominatim',what:'street name',ms:Date.now()-t0,out})};
       const r=await fetch(`${NOMINATIM}?${q}`,{referrerPolicy:'strict-origin-when-cross-origin'});
-      return r.ok?await r.json():null;
-    }catch{return null}
+      const j=r.ok?await r.json():null;lg(j?`ok (${j.name||j.address?.road||'no name'})`:`HTTP ${r.status}`);return j;
+    }catch(e){if(DEBUG)opLog({at:new Date().toTimeString().slice(0,8),host:'nominatim',what:'street name',ms:0,out:String(e?.name||'failed')});return null}
   };
   const pr=nmChain.then(go,go);nmChain=pr.catch(()=>{});return pr;
 }
@@ -1629,11 +1634,15 @@ function dirLines(l,cut,final){
       const o=x.way?offLimits(x.wi):null;if(o==='customers'||o==='private'){k=i;why.add(o)}
     }
     if(k>0){for(const x of raw.splice(k))m+=x.m}
-    while(raw.length>1){
-      const x=raw[raw.length-1];if(x.level) break;
+    /* batch 10 (Côte-Vertu, Jean-Talon market): a straight unmapped line at the end is the way to the place; it is
+       cut only together with private, paid or parking ground before it, else the last stretch went missing */
+    let n=raw.length,mm=0;const w2=new Set();
+    while(n>1){
+      const x=raw[n-1];if(x.level) break;
       const k=x.way?offLimits(x.wi):(x.m>20?'line':null);
-      if(!k) break;why.add(k);m+=x.m;raw.pop();
+      if(!k) break;w2.add(k);mm+=x.m;n--;
     }
+    if([...w2].some(k=>k!=='line')){raw.splice(n);m+=mm;for(const k of w2)why.add(k)}
     /* stress test batch 6 (5333 Casgrain): an unmapped straight line to a point inside the block is cut
        quietly; the "private lot" warning only when a path really is a driveway or parking lot */
     if(m&&(why.has('customers')||why.has('private')||why.has('lot'))) trim={m,why:why.has('customers')?'customers':why.has('private')?'private':'lot'};
@@ -1651,7 +1660,12 @@ function dirLines(l,cut,final){
      (sidewalk, crossing, sidewalk…), each too short to look up. Join unnamed pieces going the same way first. */
   for(let i=1;i<raw.length;i++){
     const p=raw[i-1],x=raw[i];
-    if(!p.street&&!x.street&&!p.level&&!x.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(p.d+x.d)&&(x.m<15||near(course(x),course(p)))){p.m+=x.m;p.pts=p.pts.concat(x.pts);raw.splice(i,1);i--}
+    if(!p.street&&!x.street&&!p.level&&!x.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(p.d+x.d)&&(x.m<15||near(course(x),course(p)))){
+      /* batch 10 (Honoré-Beaugrand → Saint-Émile): a crosswalk at a corner, going the new way, starts the next stretch;
+         glued to the end of the one before, it bent its heading and the turn after it was lost */
+      const n=raw[i+1],cx=course(x);
+      if(x.m<15&&cx!=null&&!near(cx,course(p))&&n&&!n.street&&!n.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(n.d)&&near(cx,course(n))){n.m+=x.m;n.pts=x.pts.concat(n.pts);n.d=x.d;raw.splice(i,1);i--;continue}
+      p.m+=x.m;p.pts=p.pts.concat(x.pts);raw.splice(i,1);i--}
   }
   for(const x of raw){const r=x.street;if(!x.street) x.street=wayName(x);
     if(DEBUG)x.dbg=`${x.d} ${r?`"${r}"`:'(no name)'} ${Math.round(x.m)} m way ${x.way||'-'}${x.wi?.g?' ['+Object.entries(x.wi.g).map(([k,v])=>k+'='+v).join(' ')+']':''}${x.street!==r?` → "${x.street}"`:''}`}
@@ -1672,7 +1686,9 @@ function dirLines(l,cut,final){
       /* stress test batch 7 (Parc → 419 Saint-Roch): 8 m of steps became "Stairs 85 m" with the paths after them.
          A path after stairs is its own line. */
       if(p.d==='STAIRS'){out.push({...x,d:'CONTINUE',nm:x.street?x.m:0,pts:x.pts.slice()});continue}
-      if(x.street===p.street||(x.m<20&&!lastTurn)||(!x.street&&!(x.m>=30&&realTurn))){p.m+=x.m;if(x.street&&x.street===p.street)p.nm=(p.nm||0)+x.m;p.pts=p.pts.concat(x.pts);continue}
+      /* batch 10 (Honoré-Beaugrand → Saint-Émile, "Off the train 410 m"): two stretches with no name are not "the same
+         street"; a real turn between them is its own line */
+      if((x.street&&x.street===p.street)||(x.m<20&&!lastTurn)||(!x.street&&!(x.m>=30&&realTurn))){p.m+=x.m;if(x.street&&x.street===p.street)p.nm=(p.nm||0)+x.m;p.pts=p.pts.concat(x.pts);continue}
     }
     out.push({...x,nm:x.street?x.m:0,pts:x.pts.slice()});
   }
@@ -1714,7 +1730,14 @@ function destSide(l,lines){
 function walkSteps(l,prev,next,dest){
   const metroIn=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const cut=metroIn&&!(next&&isT(next))?exitCut(l,prev.to):null;
-  const lines=dirLines(l,cut,!(next&&isT(next)));if(!lines.length) return '';
+  let lines=dirLines(l,cut,!(next&&isT(next)));if(!lines.length) return '';
+  /* batch 10 (Berri-UQAM 2 → 1, "head on Rue Berri" for an 8 m link): a transfer inside one station follows the signs */
+  const stn=t=>norm(String(t||'').replace(/^(station|gare)\s+/i,''));
+  if(prev&&next&&isT(prev)&&isT(next)&&stn(prev.to?.name)&&stn(prev.to?.name)===stn(next.from?.name)){
+    const m=lines.filter(x=>!x.level).reduce((t,x)=>t+x.m,0),lv=lines.filter(x=>x.level);
+    const to=`<b>${esc(next.routeShortName||next.displayName||'the next line')}</b>${next.headsign?` toward <b>${esc(next.headsign)}</b>`:''}`;
+    return `<ol class="dir"><li>${arrow('straight')}<span>Follow the signs to ${to}</span>${m>=10?`<small>${walkDist(m)}</small>`:''}</li>${lv.map(x=>`<li>${arrow(x.elev?'elevator':x.level.up?'up':'down')}<span>${x.elev?'Elevator':x.d==='STAIRS'?'Stairs':'Go'} ${x.level.up?'up':'down'}${x.n>1?` · ${x.n} levels`:''}</span></li>`).join('')}</ol>`;
+  }
   if(DEBUG&&DBGWALK.length<8000){DBGWALK+=`\nWalk to ${dest}:\n  `+(lines.dbg||[]).join('\n  ')+'\n  ⇒ '+lines.map(x=>`${x.d} ${x.street||'(no name)'} ${Math.round(x.m)} m`).join(' | ')+'\n';dbgDraw()}
   const side=next&&isT(next)?'':destSide(l,lines);
   const fromMetro=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
@@ -1953,7 +1976,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.64';
+const APP_VERSION='alpha 0.65';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
