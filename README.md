@@ -42,6 +42,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - When a safer ride is listed above one that arrives sooner (a very tight transfer), its tag says "Safer transfer" instead of "Fastest".
 - Following a trip ("Start this trip"): "On your way" shows what to do now and next, and all the trip's steps (open, one tap to fold), with the step you're on highlighted. The trip you follow is outlined and marked "✓ Following this trip" in the list.
 - Quicker than expected? "✓ Done · recalculate" under the step you're on plans the rest from where you are, and you keep following the new route ("I missed it" too). If location is already allowed and you reach a later stop 3+ min early, Trajet recalculates on its own (at most once every 5 min).
+- At the end of a trip, one quiet "How was Trajet on this trip? 👍 👎" (one vote per trip; 👎 offers the report form). Votes and trips started are counted anonymously (see Privacy).
 - Crash reports: if the app breaks, one tap sends a crash report (error, version, device type, last buttons tapped; never places, locations or typed text) to the Jira board through the same Jotform form as bug reports. The same crash is offered once a day per phone
 - Tip jar in its own sheet, opened from the "Tip jar" button at the top, with shorter text. The first screen is spaced out, with a "More" arrow inviting people to scroll
 - Help & FAQ page (faq.html): every feature explained in plain words, progress, how to report a bug or ask for a feature, privacy and credits
@@ -51,7 +52,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Saved places and your last few searched places, kept only on your phone
 
 ## Privacy
-No accounts, no ads, no tracking, no analytics. Saved places and settings stay in your phone's browser.
+No accounts, no ads, no tracking. Saved places and settings stay in your phone's browser. The only thing sent to the author is an anonymous count (one line per trip started, and per 👍/👎 at the end of a trip: app, version, screen, vote, day), stored in an add-only Supabase table; "Do Not Track" / Global Privacy Control turns the trip count off.
 Searches go straight from your phone to the open services listed below. See the "Your privacy" section in the app.
 
 ## Roadmap
@@ -84,7 +85,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.71") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.72") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```
