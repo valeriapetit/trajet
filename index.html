@@ -1804,7 +1804,16 @@ function walkSteps(l,prev,next,dest){
     if(!x.level&&i>0&&x.d==='CONTINUE'&&x.street&&x.street!==lines[i-1]?.street&&!lines[i-1]?.level){txt='Go straight';const pv=lines[i-1];if(pv.street)txt=`From <b>${esc(pv.street)}</b>, go straight`}
     /* batch 9: on Montreal's tilted grid a compass word alone confuses; the first line also says which street you walk toward */
     const nxs=lines[i+1];
-    if(!x.level&&(i===0||x.d==='DEPART')&&nxs&&!nxs.level&&nxs.street&&nxs.street!==x.street) on+=`, toward <b>${esc(nxs.street)}</b>`;
+    /* Valéria (13 Dec 2026): no compass word on the first step of a walk. "Head along Rue Jean-Talon Est toward
+       Avenue Henri-Julien", not "Head south on …" (212° read as "south" on the tilted grid) */
+    const first=!x.level&&x.d!=='STAIRS'&&((i===0&&(x.d==='DEPART'||x.d==='CONTINUE'))||(i>0&&x.d==='DEPART'&&lines[i-1].level));
+    const tw=nxs&&!nxs.level&&nxs.street&&nxs.street!==x.street?` toward <b>${esc(nxs.street)}</b>`:'';
+    if(first){
+      const train=fromMetro&&i===0;
+      if(x.street){txt=train?'Off the train, head':'Head';on=` along <b>${esc(x.street)}</b>${tw}`}
+      else if(tw){txt=train?'Off the train, head':'Head';on=tw}
+      else{txt=train?'Off the train':i===0?'Start walking':'Head off';on=''}
+    } else if(!x.level&&x.d==='DEPART'&&tw) on+=`,${tw}`;
     /* Valéria (stress test batch 4): anchor each turn on the street you're on, "From Rue Maguire, turn right onto
        Avenue Casgrain"; never a bare "Turn left": with no name, "turn left onto the next street" */
     if(!x.level&&i>0&&/^(SLIGHTLY_|HARD_)?(LEFT|RIGHT)$|^UTURN_/.test(x.d)){
@@ -2031,7 +2040,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.68';
+const APP_VERSION='alpha 0.69';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

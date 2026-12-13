@@ -63,8 +63,8 @@ test('asks the router for detailed transfers', async () => {
 test('walking directions: turns, street names, merged "continue", stairs down', async () => {
   const { page, ctx, errors } = await openTrip();
   const t = await stepsText(page);
-  assert.match(t, /Head off on Rue Ontario Est/);
-  assert.equal((t.match(/ on Rue Ontario Est/g) || []).length, 1, 'continue on the same street is merged');
+  assert.match(t, /Head along Rue Ontario Est/);
+  assert.equal((t.match(/ (on|along) Rue Ontario Est/g) || []).length, 1, 'continue on the same street is merged');
   assert.match(t, /350 m/);
   assert.match(t, /[Tt]urn left onto Avenue Papineau/);
   assert.match(t, /Stairs down/);
@@ -268,12 +268,13 @@ test('the first walk after "Leave" shows no second time', async () => {
 });
 
 /* Stress test batch 2, V3: "Start walking to Rue de Saint-Vallier" gave no direction */
-test('a first step without a usable path still says which way to head, from the walk\'s path', async () => {
+test('a first step without a usable path still says which street to head toward (no compass word, Valéria 13 Dec)', async () => {
   const p = walkPlan([st('DEPART', '', 15, [at2(0, 0), at2(0, 0)]), st('LEFT', 'Rue de Saint-Vallier', 200, [at2(15, 0), at2(15, -200)])]);
   p.itineraries[0].legs[0].legGeometry = encodePl([at2(0, 0), at2(15, 0), at2(15, -200)]);
   const { page, ctx, errors } = await openTrip({ plan: p });
   const first = await page.locator('.trip').first().locator('ol.dir').first().locator('li').first().innerText();
-  assert.match(first, /Head north/, first);
+  assert.match(first, /^Head toward Rue de Saint-Vallier/, first);
+  assert.doesNotMatch(first, /north|south|east|west/, first);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -333,7 +334,7 @@ test('KAN-19: walking steps give a compass heading at the start and a distance o
   p.itineraries[0].legs[4].steps.push({ ...p.itineraries[0].legs[4].steps[4], relativeDirection: 'RIGHT', streetName: 'Avenue Atwater', distance: 1260 });
   const { page, ctx } = await openTrip({ plan: p });
   const t = await stepsText(page);
-  assert.match(t, /Head north on\s+Rue Ontario Est/);
+  assert.match(t, /Head along\s+Rue Ontario Est/);
   assert.match(t, /[Tt]urn left onto\s+Avenue Papineau\s+240 m/);
   assert.match(t, /From Rue Notre-Dame Ouest, turn right onto\s+Avenue Atwater\s+1\.3 km/);
   await ctx.close();
@@ -447,7 +448,7 @@ test('KAN-38: a turn the map shows as right says right, even if the router says 
   const p = walkPlan([st('DEPART', 'Rue A', 200, [at2(0, 0), at2(200, 0)]), st('LEFT', 'Rue B', 150, [at2(200, 0), at2(200, 150)])]);
   const { page, ctx, errors } = await openTrip({ plan: p });
   const t = await stepsText(page);
-  assert.match(t, /Head north on\s+Rue A/);
+  assert.match(t, /Head along\s+Rue A/);
   assert.match(t, /[Tt]urn right onto\s+Rue B/);
   assert.doesNotMatch(t, /[Tt]urn left onto\s+Rue B/);
   assert.deepEqual(errors, []);
@@ -470,7 +471,7 @@ test('KAN-38: the first arrow points the compass way you set off', async () => {
   const { page, ctx } = await openTrip({ plan: p });
   const rot = await page.locator('.trip').first().locator('ol.dir svg').first().getAttribute('style');
   assert.match(rot || '', /rotate\(4[4-6]deg\)/);
-  assert.match(await stepsText(page), /Head northeast on\s+Rue A[\s\S]*[Tt]urn right onto\s+Rue B/);
+  assert.match(await stepsText(page), /Head along\s+Rue A[\s\S]*[Tt]urn right onto\s+Rue B/);
   await ctx.close();
 });
 
@@ -483,7 +484,7 @@ test('KAN-38: her Villa-Maria walk: every step says "continue" and has no path o
   p.itineraries[0].legs[0].legGeometry = encodePl([at2(0, 0), at2(150, 0), at2(300, 0), at2(300, -170), at2(570, -170), at2(570, -440)]);
   const { page, ctx, errors } = await openTrip({ plan: p });
   const t = await stepsText(page);
-  assert.match(t, /Head north, toward Rue de Terrebonne\s+300 m/, 'batch 9: says which street you walk toward');
+  assert.match(t, /Head toward Rue de Terrebonne\s+300 m/, 'batch 9: says which street you walk toward');
   assert.match(t, /[Tt]urn left onto Rue de Terrebonne\s+170 m/);
   assert.match(t, /From Chemin de la Côte-Saint-Luc, turn left onto Boulevard Décarie\s+270 m/, 'no "continue to" on the last step (Valéria, batch 7)');
   assert.match(t, /[Tt]urn left onto\s+Rue de Terrebonne/);
@@ -547,7 +548,7 @@ test('KAN-39: a noisy walk reads like a person would say it: only the real stree
   const { page, ctx, errors } = await openTrip({ plan: p });
   const items = await page.locator('.trip').first().locator('ol.dir').first().locator('li').allInnerTexts();
   assert.equal(items.length, 3, items.join(' | '));
-  assert.match(items[0], /^Head north on Rue A, toward Rue B\s/);
+  assert.match(items[0], /^Head along Rue A toward Rue B\s/);
   assert.match(items[1], /^From Rue A, turn left onto Rue B\s/);
   assert.match(items[2], /^From Rue B, turn right onto Rue C\s/);
   assert.deepEqual(errors, []);
@@ -638,7 +639,7 @@ test('KAN-39: leaves the metro by the exit nearest the destination, not one end 
   const text = items.join(' | ');
   assert.match(items[0], /Exit to the street onto Avenue Laurier Est/, text);
   assert.match(items[0], /Exit: Laurier Est/);
-  assert.match(items[1], /Head west on Avenue Laurier Est(, toward [^\n]+)?\s+260 m/, text);
+  assert.match(items[1], /Head along Avenue Laurier Est( toward [^\n]+)?\s+260 m/, text);
   assert.doesNotMatch(text, /Saint-Joseph|Rivard/);
   assert.doesNotMatch(text, /RÉSO/, 'the skipped stretch before the nearer exit does not count as underground');
   assert.ok(calls.some(c => decodeURIComponent(c).includes('around:300')), 'asked for the station\'s exits');
@@ -1277,13 +1278,13 @@ test('going to the station itself: no short walk "to Station Lionel-Groulx" afte
   assert.deepEqual(errors, []);
   await ctx.close();
 });
-test('wording: "Off the train, head <way>", "Go straight onto" a new street, one line for an unnamed start then the same street', async () => {
+test('wording: "Off the train", "Go straight onto" a new street, one line for an unnamed start then the same street', async () => {
   const steps = [st('DEPART', '', 110, [at2(0, 0), at2(0, 110)]),                       // unnamed, east
     st('CONTINUE', 'Rue Lajeunesse', 360, [at2(0, 110), at2(0, 470)]),                  // same way, named
     st('CONTINUE', 'Boulevard Saint-Michel', 200, [at2(0, 470), at2(0, 670)])];          // straight on, new street
   const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps) });
   const items = await dirItems(page), text = items.join(' | ');
-  assert.match(items[0], /^Head east on Rue Lajeunesse, toward Boulevard Saint-Michel\s+470 m/, text);
+  assert.match(items[0], /^Head along Rue Lajeunesse toward Boulevard Saint-Michel\s+470 m/, text);
   assert.match(text, /From Rue Lajeunesse, go straight onto Boulevard Saint-Michel/);
   assert.doesNotMatch(text, /Continue onto/);
   assert.deepEqual(errors, []);
@@ -1461,7 +1462,7 @@ const angrPlan = () => {
 test('Angrignon: a fork where the route leaves the straight path is a turn, even when the router says CONTINUE', async () => {
   const { page, ctx, errors } = await openTrip({ plan: angrPlan(), toPlace: { lat: 45.4435, lon: -73.6065, name: 'Parc Angrignon' } });
   const items = await dirItems(page), text = items.join(' | ');
-  assert.match(items[0], /^Head southwest[^\n]*\s+100 m/, text);
+  assert.match(items[0], /^Start walking\s+100 m/, text);
   assert.match(items[1], /^Keep left\s+350 m/, text);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -1482,5 +1483,17 @@ test('a park name from Nominatim is never used as a street ("onto Parc du Premie
   await page.waitForTimeout(2500);
   assert.ok(calls.length >= 1);
   assert.doesNotMatch(await stepsText(page), /Parc du Premier/);
+  await ctx.close();
+});
+
+/* Valéria (13 Dec 2026): no compass word on the first step of a walk */
+test('first step: "Head along Rue Jean-Talon Est toward Avenue Henri-Julien", no compass word', async () => {
+  const d = 212 * Math.PI / 180, A = [0, 0], B = [270 * Math.cos(d), 270 * Math.sin(d)], C = [B[0] + 85 * Math.cos(d + Math.PI / 2 * -1), B[1] + 85 * Math.sin(d - Math.PI / 2)];
+  const steps = [st('DEPART', 'Rue Jean-Talon Est', 270, [at2(...A), at2(...B)]), st('LEFT', 'Avenue Henri-Julien', 85, [at2(...B), at2(...C)])];
+  const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps) });
+  const items = await dirItems(page);
+  assert.match(items[0], /^Head along Rue Jean-Talon Est toward Avenue Henri-Julien\s+270 m/, items.join(' | '));
+  assert.doesNotMatch(items[0], /north|south|east|west/);
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
