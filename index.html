@@ -311,7 +311,7 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points (and your stop, if you add one), the time you picked and your walking speed (and that you want step-free walking, if you turn on ♿ Step-free), plus any place name you type to search. It sends back routes, live times and walking directions.</li>
     <li><b>Metro exits, elevators and street names: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></b> (through the Overpass service) receives only the map points of the stations on your route and of the spot where your walk leaves a metro station, to look up exit names and which stations have elevators (♿), the map point in the middle of any walking stretch the trip planner sends without a street name, to name that street (if OpenStreetMap's Overpass service can't name it, that same map point goes to <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>, OpenStreetMap's address service), and the map IDs of the paths your walk uses, to warn about stairs and private or ticketed grounds, and the map ID of your destination, to find its entrances, see whether entry is paid and link its official website. Never your own location. Answers are kept on your phone for 30 days.</li>
     <li><b>Address search: <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (Government of Quebec) and <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> by komoot receive what you type in the From and To boxes, and your "near me" hint.</li>
-    <li id="privCount"><b>Anonymous counts: <a href="https://supabase.com/privacy" target="_blank" rel="noopener">Supabase</a></b> (my database, hosted in Canada) receives one line when you start a trip, and one if you answer 👍 or 👎 at the end of a trip. Each line holds only: "Trajet", the version, which screen, the vote (if any) and the day. No account, device ID, location, route, time of day or text. It's not linked to anything else, and the app can only add lines, never read them. Like any website, Supabase sees the network address the request comes from, but it isn't stored in the line. If your browser asks sites not to track you ("Do Not Track" or Global Privacy Control), the trip count isn't sent.</li>
+    <li id="privCount"><b>Anonymous counts: <a href="https://supabase.com/privacy" target="_blank" rel="noopener">Supabase</a></b> (my database, hosted in Canada) receives one line on a day you start a trip (at most one a day per phone), and one if you answer 👍 or 👎 at the end of a trip (asked once per version, for a few seconds). Each line holds only: "Trajet", the version, which screen, the vote (if any) and the day. No account, device ID, location, route, time of day or text. It's not linked to anything else, and the app can only add lines, never read them. Like any website, Supabase sees the network address the request comes from, but it isn't stored in the line. If your browser asks sites not to track you ("Do Not Track" or Global Privacy Control), nothing is sent and the question isn't asked.</li>
     <li id="privCrash"><b>Crash reports:</b> if Trajet breaks, it offers to send me a crash report. Only if you tap Send, it goes to my private form on <b>Jotform</b>, which files it in my private <b>Jira</b> tracker. It holds the error, the Trajet version, browser and screen size, the part of the app that was open and the names of the last buttons you tapped. Never what you typed, your places, your location or your trip: emails, phone numbers and map coordinates are removed from the error before it is sent.</li>
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
     <li><b>Sharing a route:</b> "Share this route" makes a link that holds the destination, and the start and stop if you typed them. It never includes your own location. Trajet doesn't send it anywhere: you pick who gets it, in your own messaging app.</li>
@@ -1126,12 +1126,26 @@ let shownIts=[],ride=store.get('ride',null),rideAsk=null;
    screen, vote or use, and the day (set by the database). No account, device ID, location, route or free text.
    The table takes new rows only; it can't be read from the app. The key is Supabase's public "publishable" key. */
 const COUNT_URL='https://onvxsclqhqwmgiyrbdwb.supabase.co/rest/v1/feedback_events',COUNT_KEY='sb_publishable_DEn7QVJjH9vLYPkuQ4VOlw_CtywW2nA';
+/* Shared spec with her other app: nothing at all is sent (and nothing is asked) when the browser says
+   "Do Not Track" or Global Privacy Control; the use tick is once a day per phone; the 👍 👎 question once per version. */
+const noCount=()=>!!(navigator.globalPrivacyControl||navigator.doNotTrack==='1');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 function sendCount(kind,screen,vote=null){
-  /* "Do not track" and Global Privacy Control turn off the use count; a vote is something you chose to send */
-  if(kind==='use'&&(navigator.globalPrivacyControl||navigator.doNotTrack==='1')) return;
+  if(noCount()) return;
+  if(kind==='use'){if(store.get('useDay','')===today()) return;store.set('useDay',today())}
   try{fetch(COUNT_URL,{method:'POST',keepalive:true,referrerPolicy:'no-referrer',credentials:'omit',
     headers:{apikey:COUNT_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},
     body:JSON.stringify({app:'trajet',version:APP_VERSION.replace(/^alpha /,''),screen,kind,vote})}).catch(()=>{})}catch{}
+}
+/* the 👍 👎 row: shown once per version, for about 12 s, at the end of a followed trip */
+const VOTE_MS=12000;
+function voteRow(){
+  if(ride.voted) return `<div class="rvote"><small>${ride.voted===1?'Thanks for the 👍':'Thanks. <a href="#feedback" data-ride="tell">Tell me what went wrong</a> (optional)'}</small></div>`;
+  if(noCount()) return '';
+  if(!ride.voteUntil){if(store.get('voteAsked','')===APP_VERSION) return '';
+    ride.voteUntil=Date.now()+VOTE_MS;store.set('ride',ride);store.set('voteAsked',APP_VERSION);setTimeout(()=>{if(ride&&!ride.voted)drawRide()},VOTE_MS+100)}
+  if(Date.now()>=ride.voteUntil) return '';
+  return `<div class="rvote"><small>How was Trajet on this trip?</small><button class="vb" data-ride="up" aria-label="Good">👍</button><button class="vb" data-ride="down" aria-label="Not good">👎</button></div>`;
 }
 function legText(l,legs,j){
   if(l.mode==='PITSTOP') return l.stay?`Your stop at <b>${esc(l.to?.name)}</b> · ${stayTxt(l.stay)}`:`Pass through <b>${esc(l.to?.name)}</b>`;
@@ -1198,9 +1212,8 @@ function drawRide(){
     else if(rideAsk==='no') ask=`<div class="rask"><p>No worries. Want a new route from where you are now?</p><div class="row2"><button class="btn" data-ride="reroute">Reroute from here</button><button class="chip" data-ride="close">Stop</button></div></div>`;
     else ask=`<div class="rask"><p>Did you make it?</p><div class="row2"><button class="btn" data-ride="yes">Yes, I'm there</button><button class="chip" data-ride="no">Not yet</button></div></div>`;
   }
-  /* one quiet question at the end of a trip; ignored, it goes away with the trip */
-  if(done) ask+=ride.voted?`<div class="rvote"><small>${ride.voted===1?'Thanks for the 👍':'Thanks. <a href="#feedback" data-ride="tell">Tell me what went wrong</a> (optional)'}</small></div>`
-    :`<div class="rvote"><small>How was Trajet on this trip?</small><button class="vb" data-ride="up" aria-label="Good">👍</button><button class="vb" data-ride="down" aria-label="Not good">👎</button></div>`;
+  /* one quiet question at the end of a trip, once per version; ignored, it goes away after about 12 s */
+  if(done) ask+=voteRow();
   /* Valéria (13 Dec, live test): "a trip is quicker than expected: this part is done, recalculate". One tap, no confirm */
   const onStep=!done&&!(before&&now<ride.leaveBy);
   box.hidden=false;
@@ -1279,11 +1292,11 @@ function reroute(why='missed'){
   msg('Finding you…');
   navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude,name:'My location'};go()},()=>go(),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 }
-$('out').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b&&shownIts[+b.dataset.start]){startRide(shownIts[+b.dataset.start],b.closest('.trip'));sendCount('use','trip-start')}});
+$('out').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b&&shownIts[+b.dataset.start]){startRide(shownIts[+b.dataset.start],b.closest('.trip'));sendCount('use','trip/start')}});
 $('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');if(!b)return;const a=b.dataset.ride;
   if(a==='focus'){openFocus();return}
   if(a==='close')endRide();else if(a==='yes'){rideAsk='yes';drawRide();confetti()}else if(a==='no'){rideAsk='no';drawRide()}else if(a==='reroute')reroute('missed');else if(a==='done')reroute('done');
-  else if((a==='up'||a==='down')&&ride&&!ride.voted){ride.voted=a==='up'?1:-1;store.set('ride',ride);sendCount('vote','trip-end',ride.voted);drawRide()}
+  else if((a==='up'||a==='down')&&ride&&!ride.voted){ride.voted=a==='up'?1:-1;store.set('ride',ride);sendCount('vote','trip/end',ride.voted);drawRide()}
   else if(a==='tell'){e.preventDefault();const f=$('feedback');f.open=true;f.scrollIntoView({block:'start'})}});
 setInterval(()=>{if(ride&&!document.hidden&&!rideAsk)drawRide()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ride)drawRide()});
@@ -2107,7 +2120,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.72';
+const APP_VERSION='alpha 0.73';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
