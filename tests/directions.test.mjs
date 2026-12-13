@@ -1343,3 +1343,55 @@ test('?debug=1 also lists street-name lookups (Nominatim)', async () => {
   assert.match(await page.locator('#opdebug').textContent(), /nominatim street name \d+ ms ok \(Rue Test\)/);
   await ctx.close();
 });
+
+/* batch 11 (alpha 0.66) */
+const hbPlan = () => {
+  const d = a => a * Math.PI / 180, go = (p, deg, m) => [p[0] + m * Math.cos(d(deg)), p[1] + m * Math.sin(d(deg))];
+  const A = [0, 0], B = go(A, 113, 12), C = go(B, 23, 390), D = go(C, 113, 45);
+  const p = walkPlan([{ ...st('CONTINUE', '', 21, [at2(...A), at2(...A)]) }, { ...st('RIGHT', '', 42, []), polyline: '' },
+    { ...st('CONTINUE', '', 348, []), polyline: '' }, { ...st('RIGHT', 'Rue Saint-Émile', 45, []), polyline: '' }]);
+  p.itineraries[0].legs[0].legGeometry = encodePl([at2(...A), at2(...B), at2(...C), at2(...D)]);
+  return p;
+};
+test('a start that turns onto the sidewalk inside its first step says the turn the map shows (HB → Saint-Émile: left, not right)', async () => {
+  const { page, ctx, errors } = await openTrip({ plan: hbPlan() });
+  const items = await dirItems(page), text = items.join(' | ');
+  assert.match(text, /turn left onto the next street\s+400 m/i, text);
+  assert.doesNotMatch(text, /turn right onto the next street/i, text);
+  assert.match(text, /turn right onto Rue Saint-Émile/i, text);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('while the map servers rest, unnamed stretches still get their name from Nominatim', async () => {
+  const plan = walkPlan([{ ...st('DEPART', 'Rue A', 100, [at2(0, 0), at2(100, 0)]), osmWay: 901 }]), calls = [], ops = [];
+  const nominatim = () => ({ category: 'highway', type: 'residential', name: 'Rue Sherbrooke Est', geojson: { type: 'LineString', coordinates: [at2(-50, 0), at2(300, 0)].map(([la, lo]) => [lo, la]) } });
+  const { page, ctx, errors } = await openTrip({ plan, overpass: r => r.fulfill({ status: 500, body: '' }), nominatim, nominatimCalls: calls, overpassCalls: ops });
+  await page.waitForTimeout(1500);
+  assert.ok(ops.length > 0, 'the first trip asked the map servers, which failed: they rest for a minute');
+  const n0 = calls.length;
+  plan.itineraries[0].legs[0].steps = [st('DEPART', '', 220, [at2(0, 0), at2(220, 0)])];
+  await page.locator('#goBtn').click();
+  await page.locator('.trip').first().waitFor(); await page.locator('.trip').first().click();
+  await page.locator('.trip').first().locator('.steps:has-text("Sherbrooke")').waitFor({ state: 'attached', timeout: 15000 });
+  assert.ok(calls.length > n0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('Lionel-Groulx, 2 toward Côte-Vertu → 1 toward Angrignon: cross the platform, no "Tight" warning', async () => {
+  const it = structuredClone(PLAN.itineraries[0]), L = it.legs;
+  L[1] = { ...L[1], routeShortName: '2', routeColor: 'f58025', headsign: 'Côte-Vertu', to: { name: 'Lionel-Groulx' } };
+  L[2] = { ...L[2], from: { name: 'Lionel-Groulx' }, to: { name: 'Lionel-Groulx' } };
+  L[3] = { ...L[3], routeShortName: '1', routeColor: '00a650', headsign: 'Angrignon', from: { name: 'Lionel-Groulx' }, to: { name: 'Angrignon' }, startTime: L[2].endTime };
+  const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, itineraries: [it], direct: [] }, now: BEFORE });
+  const t = await stepsText(page);
+  assert.match(t, /Cross the platform to 1 toward Angrignon/, t);
+  assert.doesNotMatch(await page.locator('.trip').first().innerText(), /Tight/);
+  await ctx.close();
+  // the other direction is a level change: still "Follow the signs", and a tight time still warns
+  L[3] = { ...L[3], headsign: 'Honoré-Beaugrand' };
+  const b = await openTrip({ plan: { ...PLAN, itineraries: [it], direct: [] }, now: BEFORE });
+  assert.match(await stepsText(b.page), /Follow the signs to 1 toward Honoré-Beaugrand/);
+  assert.match(await b.page.locator('.trip').first().innerText(), /Tight/);
+  assert.deepEqual([...errors, ...b.errors], []);
+  await b.ctx.close();
+});
