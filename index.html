@@ -507,7 +507,7 @@ function remember(p){
 }
 function showRecent(inp,setter){
   if(!recent.length) return;
-  list=recent.map(r=>({...r,recent:true}));active={inp,setter,q:''};sel=-1;paint();
+  list=recent.map(r=>({...r,name:niceName(r.name),recent:true}));   /* batch 13: recents saved in capitals before 0.67 */active={inp,setter,q:''};sel=-1;paint();
 }
 /* KAN-10: the Canada Post option is gone; wipe a key an older version may have saved. */
 try{localStorage.removeItem('cpKey')}catch{}
@@ -1017,7 +1017,8 @@ function render(d){
      Walking is still weighed against a ride by arrival alone ("only if truly faster") */
   const risky=it=>(it.legs||[]).some(l=>l._tight!=null&&l._tight<Math.ceil(BUF(l)/2))?1:0;
   const key=it=>arr(it)+risky(it)*10*60000;
-  its.sort((a,b)=>(a.missed-b.missed)||(arrive?(risky(a)-risky(b))||b.leaveBy-a.leaveBy:((a._walk||b._walk)?arr(a)-arr(b):key(a)-key(b))||(a._walk?1:0)-(b._walk?1:0)));
+  its.sort((a,b)=>(a.missed-b.missed)||(arrive?(risky(a)-risky(b))||b.leaveBy-a.leaveBy:((a._walk||b._walk)?arr(a)-arr(b):key(a)-key(b))||(a._walk?1:0)-(b._walk?1:0)||b.leaveBy-a.leaveBy));
+  /* batch 13: two rides arriving at the same time: the one you leave later for (shorter trip) comes first */
   /* batch 9 (HB → D'Auteuil): next to a short walk, a "too late" option that takes longer than walking, or (walks of
      15 min or less) a ride that gets you there after the walk would, only clutters the list. Kept with Step-free on. */
   const wi0=!arrive&&its.find(i=>i._walk);
@@ -1623,7 +1624,10 @@ function tidyLines(L){
       /* batch 9 (Lajeunesse): "Head east 110 m" then "Continue onto Rue Lajeunesse 360 m" is one line */
       if(x.street&&!p.street&&near(course(p),course(x))){x.m+=p.m;x.pts=p.pts.concat(x.pts);x.d=p.d;L.splice(i-1,1);changed=true;break}
       if(x.street) continue;
-      if(near(course(x),course(p))){join(p,x);L.splice(i,1);changed=true;break}
+      /* batch 13 (Angrignon): same overall way, but a fork where they meet (a 45–75° bend, over 30 m) stays a turn.
+         A square corner between two lines going the same way is a zigzag (Laurier → Casgrain) and still folds */
+      const pg=ends(p.pts),xg=ends(x.pts),fa=pg&&xg?Math.abs(((xg.s-pg.e)%360+540)%360-180):0,fork=x.m>=30&&fa>=45&&fa<75;
+      if(near(course(x),course(p))&&!fork){join(p,x);L.splice(i,1);changed=true;break}
       if(plain(n)&&n.street&&near(course(x),course(n))){n.m+=x.m;n.pts=x.pts.concat(n.pts);n.d=x.d;L.splice(i,1);changed=true;break}
       if(plain(n)&&x.m<80&&near(course(p),course(n))){join(p,x);L.splice(i,1);changed=true;break}
     }
@@ -1724,7 +1728,8 @@ function dirLines(l,cut,final){
     if(p&&p.level&&x.level&&!p.level.exit&&!x.level.exit&&!x.level.enter&&p.level.up===x.level.up&&p.elev===x.elev&&p.d===x.d){p.n=(p.n||1)+1;p.m+=x.m;p.pts=p.pts.concat(x.pts);continue}
     if(p&&!x.level&&!p.level&&!/STAIRS|ELEVATOR|CIRCLE/.test(x.d)){
       const pg=ends(p.pts),xg=ends(x.pts),ang=pg&&xg?Math.abs(((xg.s-pg.e)%360+540)%360-180):null;
-      const realTurn=ang!=null?ang>=60:/LEFT|RIGHT/.test(x.d)&&!/SLIGHTLY/.test(x.d);
+      /* batch 13 (Angrignon): on unnamed paths, a bend of 45° or more that lasts 30 m is a fork, even if the router says CONTINUE */
+      const realTurn=ang!=null?ang>=(!x.street&&!p.street&&x.m>=30?45:60):/LEFT|RIGHT/.test(x.d)&&!/SLIGHTLY/.test(x.d);
       const lastTurn=x===raw[raw.length-1]&&x.street&&realTurn;
       /* stress test batch 7 (Parc → 419 Saint-Roch): 8 m of steps became "Stairs 85 m" with the paths after them.
          A path after stairs is its own line. */
@@ -2026,7 +2031,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.67';
+const APP_VERSION='alpha 0.68';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
