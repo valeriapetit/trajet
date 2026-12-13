@@ -1573,3 +1573,48 @@ test('at the next stop 3+ min early (location already allowed), the trip is reca
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+/* Valéria (13 Dec): anonymous 👍 👎 and use counts, privacy kept */
+const catchCounts = async page => { const sent = [];
+  await page.route('**/rest/v1/feedback_events', r => { sent.push({ body: JSON.parse(r.request().postData()), h: r.request().headers() }); return r.fulfill({ status: 201, body: '' }); });
+  return sent; };
+test('starting a trip sends one anonymous use line: app, version, screen, kind; nothing about you or the route', async () => {
+  const { page, ctx, errors } = await openTrip({ now: BEFORE });
+  const sent = await catchCounts(page);
+  await page.waitForTimeout(300); assert.equal(sent.length, 0, 'nothing sent just for opening the app or planning');
+  await page.locator('.trip').first().locator('[data-start]').click();
+  await page.waitForTimeout(300);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(Object.keys(sent[0].body).sort(), ['app', 'kind', 'screen', 'version', 'vote']);
+  assert.equal(sent[0].body.app, 'trajet'); assert.equal(sent[0].body.kind, 'use'); assert.equal(sent[0].body.screen, 'trip-start'); assert.equal(sent[0].body.vote, null);
+  assert.match(sent[0].body.version, /^0\.\d+$/);
+  assert.ok(!sent[0].h.referer, 'no Referer');
+  assert.match(await page.locator('#privCount').textContent(), /only add lines, never read them/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('at the end of a trip, one quiet 👍 👎; one vote only; 👎 offers the report form', async () => {
+  const { page, ctx, errors } = await openTrip({ now: BEFORE });
+  const sent = await catchCounts(page);
+  await page.locator('.trip').first().locator('[data-start]').click();
+  assert.equal(await page.locator('#ride .rvote').count(), 0, 'not during the trip');
+  await page.clock.setFixedTime(new Date(Date.parse(PLAN.itineraries[0].endTime) + 60000));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.locator('#ride .rvote button[data-ride="down"]').click();
+  await page.waitForTimeout(300);
+  const votes = sent.filter(x => x.body.kind === 'vote');
+  assert.equal(votes.length, 1); assert.equal(votes[0].body.vote, -1); assert.equal(votes[0].body.screen, 'trip-end');
+  assert.equal(await page.locator('#ride .rvote button').count(), 0, 'one vote per trip');
+  await page.locator('#ride [data-ride="tell"]').click();
+  assert.equal(await page.locator('#feedback').getAttribute('open'), '');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('"Do Not Track" / Global Privacy Control: no use count', async () => {
+  const { page, ctx } = await openTrip({ now: BEFORE, init: () => Object.defineProperty(navigator, 'globalPrivacyControl', { get: () => true }) });
+  const sent = await catchCounts(page);
+  await page.locator('.trip').first().locator('[data-start]').click();
+  await page.waitForTimeout(300);
+  assert.equal(sent.length, 0);
+  await ctx.close();
+});
