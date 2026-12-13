@@ -1395,3 +1395,54 @@ test('Lionel-Groulx, 2 toward Côte-Vertu → 1 toward Angrignon: cross the plat
   assert.deepEqual([...errors, ...b.errors], []);
   await b.ctx.close();
 });
+
+/* batch 12 (alpha 0.67) */
+test('Nominatim names a long stretch even when it answers with a short piece of the street (Sherbrooke Est, 378 m)', async () => {
+  const steps = [st('DEPART', '', 380, [at2(0, 0), at2(380, 0)])], calls = [];
+  // each answer is the 80 m piece of the street around the point asked
+  const nominatim = u => { const n = (+u.searchParams.get('lat') - O[0]) * mLat;
+    return { category: 'highway', type: 'primary', name: 'Rue Sherbrooke Est', geojson: { type: 'LineString', coordinates: [at2(n - 40, 8), at2(n + 40, 8)].map(([la, lo]) => [lo, la]) } }; };
+  const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps), overpass: r => r.fulfill({ status: 500, body: '' }), nominatim, nominatimCalls: calls });
+  await page.locator('.trip').first().locator('.steps:has-text("Sherbrooke")').waitFor({ state: 'attached', timeout: 15000 });
+  assert.equal(calls.length, 3, 'the middle, then a quarter and three quarters of the way');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('"no name" answers saved on the phone before 0.67 are dropped once; names are kept', async () => {
+  const init = () => { if (!localStorage.getItem('wnv')) localStorage.setItem('opv', '3'), localStorage.setItem('wnames', JSON.stringify({ a: { n: '', by: 'nominatim', t: Date.now() }, b: { n: 'Rue A', by: 'overpass', t: Date.now() } })); };
+  const { page, ctx } = await openTrip({ init });
+  const c = await page.evaluate(() => JSON.parse(localStorage.getItem('wnames')));
+  assert.ok(!('a' in c) && c.b?.n === 'Rue A', JSON.stringify(c));
+  await ctx.close();
+});
+test('Lionel-Groulx with "Station …" names and headsigns is still cross-platform (Georges-Vanier → Angrignon)', async () => {
+  const it = structuredClone(PLAN.itineraries[0]), L = it.legs;
+  L[1] = { ...L[1], routeShortName: '2', headsign: 'STATION CÔTE-VERTU', to: { name: 'STATION LIONEL-GROULX' } };
+  L[2] = { ...L[2], from: { name: 'STATION LIONEL-GROULX' }, to: { name: 'STATION LIONEL-GROULX' } };
+  L[3] = { ...L[3], routeShortName: '1', headsign: 'Station Angrignon', from: { name: 'Station Lionel-Groulx' }, to: { name: 'Station Angrignon' }, startTime: L[2].endTime };
+  const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, itineraries: [it], direct: [] }, now: BEFORE });
+  assert.match(await stepsText(page), /Cross the platform to 1 toward Station Angrignon/);
+  assert.doesNotMatch(await page.locator('.trip').first().innerText(), /Tight/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('a safer ride listed above one that arrives sooner is tagged "Safer transfer", not "Fastest"', async () => {
+  const it = PLAN.itineraries[0];
+  const keep = i => ({ startTime: it.legs[i].startTime, endTime: it.legs[i].endTime });
+  const safe = shiftIt(it, 7, { 0: keep(0), 1: keep(1), 2: keep(2), 3: { routeShortName: '5' } });
+  const { page, ctx } = await openTrip({ plan: { ...PLAN, itineraries: [it, safe], direct: [] }, now: BEFORE });
+  const first = await page.locator('.trip').first().innerText();
+  assert.match(first, /Safer transfer/); assert.doesNotMatch(first, /Fastest/);
+  await ctx.close();
+  const b = await openTrip({ now: BEFORE });
+  assert.match(await b.page.locator('.trip').first().innerText(), /Fastest/, 'the earliest arrival is still "Fastest"');
+  await b.ctx.close();
+});
+test('stop names in capitals read "Station Berri-UQAM", "Station McGill"', async () => {
+  const it = structuredClone(PLAN.itineraries[0]);
+  it.legs[1].to = { name: 'STATION BERRI-UQAM' }; it.legs[3].to = { name: 'STATION MCGILL' };
+  const { page, ctx } = await openTrip({ plan: { ...PLAN, itineraries: [it], direct: [] }, now: BEFORE });
+  const t = await page.locator('.trip').first().innerText();
+  assert.match(t, /Station Berri-UQAM/); assert.match(t, /Station McGill/);
+  await ctx.close();
+});
