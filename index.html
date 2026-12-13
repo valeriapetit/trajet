@@ -1069,13 +1069,17 @@ function render(d){
     if(w)joke=walkJoke(w.s,w.est,wi?(wi.legs||[]).map((l,j,L)=>step(l,L,j,j===0)).join('')+`<li class="k-arr"><span class="t">${hm(wi.endTime)}</span><span class="rl"></span><span><b>${tx('Arrive','Arrivée')}</b> ${esc(shownTo)}${toSite}</span></li>`:'')}
   if(!its.length){msg(tx('No route found. Try another time or address.','Aucun trajet trouvé. Essaie une autre heure ou une autre adresse.'),true);return}
   its=dedupe(its);
+  /* Valéria (13 Dec): the trip you follow moves to the top of the list, so there's no scrolling to find it.
+     The best one keeps its outline and its tag where it now sits. */
+  const top=its[0];
+  if(ride){const c=its.findIndex(it=>ride.key===tripKey(it));if(c>0) its.unshift(...its.splice(c,1))}
   const ok=its.filter(i=>!i.missed).length;
   msg(tx(`${ok} catchable option${ok===1?'':'s'} · ${set.walk} walking${set.sf?(sfMiss?' · ♿ step-free routes unavailable right now, usual routes shown':' · ♿ step-free'):''} · buffers bus ${set.bus}, metro ${set.rail} min · updated ${hm(lastAt)}`,
     `${ok} option${ok===1?'':'s'} possible${ok===1?'':'s'} · marche ${{slow:'lente',normal:'normale',fast:'rapide'}[set.walk]||set.walk}${set.sf?(sfMiss?' · ♿ trajets sans marches indisponibles pour l’instant, trajets habituels affichés':' · ♿ sans marches'):''} · marges bus ${set.bus}, métro ${set.rail} min · mis à jour à ${hm(lastAt)}`));
   shownIts=its;$('shareBtn').hidden=false;
   $('out').innerHTML=joke+its.map((it,i)=>{
     const legs=it.legs||[];
-    const best=i===0&&!it.missed;
+    const best=it===top&&!it.missed;
     /* batch 12: a safer ride listed first over a tighter one that arrives sooner is not "Fastest" */
     const tag=arrive?tx('Latest departure','Départ le plus tard'):+new Date(it.endTime)<=Math.min(...its.filter(x=>!x.missed).map(x=>+new Date(x.endTime)))?tx('Fastest','Le plus rapide'):tx('Safer transfer','Correspondance plus sûre');
     const chips=legs.map(l=>l.mode==='PITSTOP'?`<span class="w pit">${l.stay?'🛍 '+stayTxt(l.stay):tx('📍 via','📍 par')}</span>`:l.mode==='WALK'?(l.duration>=90?`<span class="w">🚶${Math.round(l.duration/60)}</span>`:''):bullet(l)).filter(Boolean).join('<span class="w">›</span>');
@@ -1089,7 +1093,7 @@ function render(d){
     const walkMin=Math.round(legs.filter(l=>l.mode==='WALK').reduce((s,l)=>s+l.duration,0)/60);
     /* Valéria (13 Dec, live test): "picking one takes it away". The trip you follow stays marked in the list */
     const chosen=!!ride&&ride.key===tripKey(it);
-    return `${it._alt?`<p class="altnote">${tx('No other reasonable route. Here\'s another departure time instead.','Aucun autre trajet raisonnable. Voici plutôt un autre départ.')}</p>`:''}<div class="trip${best?' best':''}${it.missed?' gone':''}${chosen?' chosen':''}" data-i="${i}" tabindex="0">${chosen?`<div class="folw">${tx('✓ Following this trip','✓ Trajet suivi')}</div>`:''}
+    return `${it._alt&&i>0?`<p class="altnote">${tx('No other reasonable route. Here\'s another departure time instead.','Aucun autre trajet raisonnable. Voici plutôt un autre départ.')}</p>`:''}<div class="trip${best?' best':''}${it.missed?' gone':''}${chosen?' chosen':''}" data-i="${i}" tabindex="0">${chosen?`<div class="folw">${tx('✓ Following this trip','✓ Trajet suivi')}</div>`:''}
       <div class="lb">${when}</div>
       <div class="top"><div class="dur">${mins(it.door)}${best?'<span class="tag">'+tag+'</span>':''}</div><div class="span">${tx('arrive','arrivée')} ${hm(it.endTime)}</div></div>
       ${routeLine(legs)}
@@ -1194,7 +1198,12 @@ let rideStepsOpen=true;
 function startRide(it,card){
   ride={key:tripKey(it),steps:rideSteps(card),to:to?.name||tx('your destination','ta destination'),leaveBy:+it.leaveBy,end:+new Date(it.endTime),
     legs:(it.legs||[]).map(l=>({mode:l.mode,stay:l.stay,startTime:l.startTime,endTime:l.endTime,headsign:l.headsign,routeShortName:l.routeShortName,displayName:l.displayName,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,duration:l.duration,from:{name:l.from?.name,lat:l.from?.lat,lon:l.from?.lon},to:{name:l.to?.name,lat:l.to?.lat,lon:l.to?.lon},geo:xpGeo(l),stops:xpStops(l),rt:!!l.realTime}))};
-  rideAsk=null;rideStepsOpen=true;store.set('ride',ride);drawRide();if(last)reRender();$('ride').scrollIntoView({block:'start'});rideWatch();
+  const y0=card?.getBoundingClientRect?.().top;
+  rideAsk=null;rideStepsOpen=true;store.set('ride',ride);drawRide();if(last)reRender();
+  /* the followed card glides up to the top of the list (no movement with reduced motion) */
+  const c=document.querySelector('#out .trip.chosen');
+  if(c&&y0!=null&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const d=y0-c.getBoundingClientRect().top;if(Math.abs(d)>4)c.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:350,easing:'cubic-bezier(.2,.8,.2,1)'})}
+  $('ride').scrollIntoView({block:'start'});rideWatch();
 }
 function endRide(){rideUnwatch();ride=null;rideAsk=null;store.set('ride',null);drawRide();if(focusOn)closeFocus();if(last)reRender()}
 /* KAN-20: start over: clear the trip, back to "from my location, leave now". Settings and saved places stay. */
@@ -2071,7 +2080,9 @@ $('out').addEventListener('click',e=>{
     if(t){t.sent=true;store.set('stand',myStand);reRender()}}
 });
 /* keep open trips open when re-drawing */
-function reRender(){const open=[...document.querySelectorAll('.trip')].map(t=>!t.querySelector('.steps').hidden),wj=document.querySelector('details.walkjoke')?.open;render(last);document.querySelectorAll('.trip').forEach((t,i)=>{if(open[i])t.querySelector('.steps').hidden=false});const d=document.querySelector('details.walkjoke');if(d&&wj)d.open=true}
+/* open cards stay open, wherever they move to in the list */
+const cardKey=t=>{const it=shownIts[+t.dataset.i];return it?tripKey(it):''};
+function reRender(){const open=new Set([...document.querySelectorAll('.trip')].filter(t=>!t.querySelector('.steps').hidden).map(cardKey)),wj=document.querySelector('details.walkjoke')?.open;render(last);document.querySelectorAll('.trip').forEach(t=>{if(open.has(cardKey(t)))t.querySelector('.steps').hidden=false});const d=document.querySelector('details.walkjoke');if(d&&wj)d.open=true}
 $('out').addEventListener('click',e=>{if(e.target.closest('select,a,button'))return;const t=e.target.closest('.trip');if(t){const s=t.querySelector('.steps');s.hidden=!s.hidden}});
 $('out').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.target.closest('select,a,button')){const t=e.target.closest('.trip');if(t)t.click()}});
 
@@ -2164,7 +2175,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 /* (now in ghLinks(), run again after a language switch rebuilds the credit line) */
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.76';
+const APP_VERSION='alpha 0.77';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

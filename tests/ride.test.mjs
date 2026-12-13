@@ -145,3 +145,71 @@ test('KAN-23: no "I missed it" once the trip is over (the end question offers a 
   assert.equal(await card(page).locator('.missed').count(), 0);
   await ctx.close();
 });
+
+/* Valéria (13 Dec): "Make followed route move to the top" */
+function twoTrips() {
+  const p = structuredClone(PLAN), a = p.itineraries[0], b = structuredClone(a);
+  const later = t => new Date(Date.parse(t) + 10 * 60000).toISOString();
+  b.startTime = later(b.startTime); b.endTime = later(b.endTime);
+  b.legs = b.legs.map(l => ({ ...l, startTime: later(l.startTime), endTime: later(l.endTime) }));
+  b.legs[1] = { ...b.legs[1], routeShortName: '1', headsign: 'Angrignon' };
+  p.itineraries.push(b);
+  return p;
+}
+async function openTwo(reducedMotion) {
+  const ctx = await browser.newContext({ timezoneId: 'America/Toronto', reducedMotion, geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install({ time: new Date(NOW.getTime() - 10 * 60000) });
+  await page.addInitScript(() => localStorage.setItem('lastTo', JSON.stringify({ lat: 45.48, lon: -73.58, name: 'Atwater Market' })));
+  await page.route('**/*', r => { const u = r.request().url();
+    if (u.startsWith(base)) return r.continue();
+    if (/\/api\/v\d+\/plan/.test(u)) return r.fulfill({ json: twoTrips() });
+    return r.abort(); });
+  await page.goto(base);
+  await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
+  await page.locator('#goBtn').click();
+  await page.locator('.trip').nth(1).waitFor();
+  return { page, ctx, errors };
+}
+test('the trip you follow moves to the top of the list, still marked, with its steps open', async () => {
+  const { page, ctx, errors } = await openTwo('no-preference');
+  const second = page.locator('.trip').nth(1);
+  assert.match(await second.innerText(), /8:22|08:22/);
+  await second.click();
+  await page.locator('[data-start="1"]').click();
+  const first = page.locator('.trip').first();
+  assert.match(await first.getAttribute('class'), /\bchosen\b/);
+  assert.match(await first.innerText(), /✓ Following this trip/);
+  assert.match(await first.innerText(), /8:22|08:22/);
+  assert.equal(await first.locator('.steps').isHidden(), false, 'its steps stay open');
+  assert.equal(await page.locator('.trip.chosen').count(), 1);
+  assert.match(await page.locator('.trip').nth(1).getAttribute('class'), /\bbest\b/, 'the fastest one keeps its outline');
+  assert.ok(await page.evaluate(() => document.getAnimations().some(a => a.effect?.target?.classList?.contains('chosen'))), 'it glides up');
+  // stays on top after reopening the app
+  await page.reload();
+  await page.locator('#goBtn').click();
+  await page.locator('.trip').nth(1).waitFor();
+  assert.match(await page.locator('.trip').first().getAttribute('class'), /\bchosen\b/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('with reduced motion, the followed trip jumps to the top without moving', async () => {
+  const { page, ctx, errors } = await openTwo('reduce');
+  await page.locator('.trip').nth(1).click();
+  await page.locator('[data-start="1"]').click();
+  assert.match(await page.locator('.trip').first().getAttribute('class'), /\bchosen\b/);
+  assert.equal(await page.evaluate(() => document.getAnimations().filter(a => a.effect?.target?.classList?.contains('trip')).length), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('following the extra departure: no "another departure time" note above it', async () => {
+  const { page, ctx, errors } = await openTwo('reduce');
+  const hasAlt = await page.locator('.altnote').count();
+  await page.locator('.trip').nth(1).click();
+  await page.locator('[data-start="1"]').click();
+  if (hasAlt) assert.equal(await page.locator('.altnote').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
