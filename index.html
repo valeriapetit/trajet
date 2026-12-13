@@ -108,6 +108,10 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .ride{background:var(--card);border:1px solid var(--acc);border-radius:16px;padding:14px;margin-top:12px}
 .rh{display:flex;align-items:baseline;gap:8px}.rh b{font:800 17px -apple-system,'SF Pro Display',system-ui,sans-serif}.rh small{color:var(--mute);font-size:12px}.rh button{margin-left:auto;min-width:44px;min-height:44px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
 .ride .missed,.ride .fbtn{margin-top:8px;width:100%}
+.rsteps{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.rsteps summary{cursor:pointer;font-weight:600;padding:4px 0}
+.rsteps ol.steps{margin-top:6px}.rsteps li.now{background:rgba(10,132,255,.16);border-radius:12px;box-shadow:inset 3px 0 0 var(--acc)}
+.trip.chosen,.trip.chosen.best{border:2px solid var(--acc);box-shadow:0 0 0 3px rgba(10,132,255,.25)}
+.folw{display:inline-block;background:var(--acc);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:8px}
 .altnote{margin:12px 8px 8px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:10px;text-align:center}.altnote::before,.altnote::after{content:'';flex:1;height:1px;background:var(--line)}
 .fare{white-space:nowrap;color:var(--mute);text-decoration:underline;text-underline-offset:2px}
 .rstrip{position:relative;display:flex;gap:3px;height:12px;margin:10px 0 4px}.rstrip b{border-radius:4px;opacity:.28}.rstrip b.done{opacity:.55}.rstrip b.on{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
@@ -1051,16 +1055,19 @@ function render(d){
     const near=f?`<div class="go">${atStop?`<b>Start at ${esc(f.from?.name)}</b>`:`<b>${Math.max(1,Math.round(it.walkS/60))} min walk</b>${it.walkM?` (${Math.round(it.walkM/10)*10} m)`:''} to ${esc(f.from?.name)}`} + ${BUF(f)} min buffer</div>
       <div class="go">${f.realTime?'<span class="live"></span>':''}${bullet(f)} departs <b>${hm(f.startTime)}</b>${f.headsign?` → ${esc(f.headsign)}`:''}</div>`:'<div class="go">Walk the whole way</div>';
     const walkMin=Math.round(legs.filter(l=>l.mode==='WALK').reduce((s,l)=>s+l.duration,0)/60);
-    return `${it._alt?'<p class="altnote">No other reasonable route. Here\'s another departure time instead.</p>':''}<div class="trip${best?' best':''}${it.missed?' gone':''}" data-i="${i}" tabindex="0">
+    /* Valéria (13 Dec, live test): "picking one takes it away". The trip you follow stays marked in the list */
+    const chosen=!!ride&&ride.key===tripKey(it);
+    return `${it._alt?'<p class="altnote">No other reasonable route. Here\'s another departure time instead.</p>':''}<div class="trip${best?' best':''}${it.missed?' gone':''}${chosen?' chosen':''}" data-i="${i}" tabindex="0">${chosen?'<div class="folw">✓ Following this trip</div>':''}
       <div class="lb">${when}</div>
       <div class="top"><div class="dur">${mins(it.door)}${best?'<span class="tag">'+tag+'</span>':''}</div><div class="span">arrive ${hm(it.endTime)}</div></div>
       ${routeLine(legs)}
       <div class="legs">${chips}</div>
       ${near}
       <div class="go">${it.transfers?it.transfers+' transfer'+(it.transfers>1?'s':''):'No transfers'} · ${walkMin} min walking${it.tight?` · <span class="warn">${it.tight} tight transfer${it.tight>1?'s':''}</span>`:''}${(()=>{const f=fare(it);return f?' · '+f:''})()}</div>
-      <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(with ${BUF(f)} min to spare at the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0,!!f&&j===0)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(shownTo)}${toSite}</span></li>${it.missed?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
+      <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(with ${BUF(f)} min to spare at the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0,!!f&&j===0).replace(/^\s*<li\b/,`<li data-leg="${j}"`)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(shownTo)}${toSite}</span></li>${it.missed||chosen?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
     </div>`;
   }).join('');
+  if(ride){const c=document.querySelector('#out .trip.chosen');if(c){const h=rideSteps(c);if(h!==ride.steps){ride.steps=h;store.set('ride',ride);drawRide()}}}
   /* step-free test: the 30 s refresh re-asked flaky servers every time; after a failed lookup, wait a minute */
   if(Date.now()>=opQuiet){fillExits();fillAccess();fillStreets();fillEntrances();fillWays();fillSite();}
   /* batch 11 (HB → Saint-Émile, Jean-Talon market): while the map servers rest, street names still come from Nominatim */
@@ -1114,12 +1121,22 @@ function legText(l,legs,j){
     return n&&legs[j-1]&&isT(legs[j-1])&&isT(n)?`Transfer to ${bullet(n)} at <b>${esc(n.from?.name||dest)}</b>`:`Walk to <b>${esc(dest)}</b>`}
   return `Ride ${bullet(l)} ${l.headsign?'→ '+esc(l.headsign):''} · get off at <b>${esc(l.to?.name)}</b>`;
 }
-function startRide(it){
-  ride={to:to?.name||'your destination',leaveBy:+it.leaveBy,end:+new Date(it.endTime),
-    legs:(it.legs||[]).map(l=>({mode:l.mode,stay:l.stay,startTime:l.startTime,endTime:l.endTime,headsign:l.headsign,routeShortName:l.routeShortName,displayName:l.displayName,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,duration:l.duration,from:{name:l.from?.name},to:{name:l.to?.name}}))};
-  rideAsk=null;store.set('ride',ride);drawRide();$('ride').scrollIntoView({block:'nearest'});
+/* the same trip across refreshes: its lines, stops and first departure */
+const tripKey=it=>`${routeKey(it)}@${(it.legs||[]).find(isT)?.startTime||it.startTime}`;
+/* the chosen trip's steps, as shown in its card (street names included), without the buttons and tip forms */
+function rideSteps(card){
+  const ol=card?.querySelector('ol.steps');if(!ol) return '';
+  const c=ol.cloneNode(true);c.querySelectorAll('.startli,.xask,.sendtip,select').forEach(e=>e.remove());
+  c.querySelectorAll('.stand').forEach(e=>{if(/No tip yet/.test(e.textContent))e.remove()});
+  return c.innerHTML;
 }
-function endRide(){ride=null;rideAsk=null;store.set('ride',null);drawRide();if(focusOn)closeFocus()}
+let rideStepsOpen=true;
+function startRide(it,card){
+  ride={key:tripKey(it),steps:rideSteps(card),to:to?.name||'your destination',leaveBy:+it.leaveBy,end:+new Date(it.endTime),
+    legs:(it.legs||[]).map(l=>({mode:l.mode,stay:l.stay,startTime:l.startTime,endTime:l.endTime,headsign:l.headsign,routeShortName:l.routeShortName,displayName:l.displayName,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,duration:l.duration,from:{name:l.from?.name},to:{name:l.to?.name}}))};
+  rideAsk=null;rideStepsOpen=true;store.set('ride',ride);drawRide();if(last)reRender();$('ride').scrollIntoView({block:'start'});
+}
+function endRide(){ride=null;rideAsk=null;store.set('ride',null);drawRide();if(focusOn)closeFocus();if(last)reRender()}
 /* KAN-20: start over: clear the trip, back to "from my location, leave now". Settings and saved places stay. */
 function resetTrip(){
   to=null;from=null;last=null;shownIts=[];$('shareBtn').hidden=true;
@@ -1168,7 +1185,10 @@ function drawRide(){
     <div class="rstrip" aria-hidden="true">${strip}<i style="left:${pos}%"></i></div>
     <p class="rnow">${nowTxt}</p>${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
     /* KAN-23: missed a bus, a stop or a transfer? One tap: a new route from where you are, leaving now. */
-    `<button class="chip missed" data-ride="reroute" title="Plan a new route from where you are now">↺ I missed it · new route</button><button class="chip fbtn" data-ride="focus" title="One step at a time, full screen">◉ Focus view</button>`}`;
+    `<button class="chip missed" data-ride="reroute" title="Plan a new route from where you are now">↺ I missed it · new route</button><button class="chip fbtn" data-ride="focus" title="One step at a time, full screen">◉ Focus view</button>`}${ride.steps?`<details class="rsteps"${rideStepsOpen?' open':''}><summary>All steps</summary><ol class="steps">${ride.steps}</ol></details>`:''}`;
+  /* Valéria (13 Dec, live test): the route stays readable while you follow it, the step you're on highlighted */
+  box.querySelectorAll('.rsteps [data-leg]').forEach(li=>li.classList.toggle('now',!done&&!(before&&now<ride.leaveBy)&&+li.dataset.leg===cur));
+  box.querySelector('.rsteps')?.addEventListener('toggle',e=>{rideStepsOpen=e.target.open});
   if(focusOn) drawFocus();
 }
 /* KAN-34: focus view. Full screen, one thing at a time: what to do now and for how long. The next step only
@@ -1214,7 +1234,7 @@ function reroute(){
   msg('Finding you…');
   navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude,name:'My location'};go()},()=>go(),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 }
-$('out').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b&&shownIts[+b.dataset.start])startRide(shownIts[+b.dataset.start])});
+$('out').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b&&shownIts[+b.dataset.start])startRide(shownIts[+b.dataset.start],b.closest('.trip'))});
 $('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');if(!b)return;const a=b.dataset.ride;
   if(a==='focus'){openFocus();return}
   if(a==='close')endRide();else if(a==='yes'){rideAsk='yes';drawRide();confetti()}else if(a==='no'){rideAsk='no';drawRide()}else if(a==='reroute')reroute()});
@@ -2040,7 +2060,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.69';
+const APP_VERSION='alpha 0.70';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
