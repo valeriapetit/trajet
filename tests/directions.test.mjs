@@ -1446,3 +1446,41 @@ test('stop names in capitals read "Station Berri-UQAM", "Station McGill"', async
   assert.match(t, /Station Berri-UQAM/); assert.match(t, /Station McGill/);
   await ctx.close();
 });
+
+/* batch 13 (alpha 0.68) */
+const ANGR = 'wkfyaZdktzzj@fe@v}@??fu@rwA??rv@xyA??`IhP??pWph@??jg@vcA??fv@`yA??zY`h@??tt@jzA??~qCeFhVg@??j_@lA??C~V??Trm@??bK}IbN{G|KuBtPn@dQlCfNdEpEtAnYpK`S|KzNfI~VhS??fSrN??ff@tY|\\jVfc@t]tf@lc@??`m@~r@xh@bq@va@rt@??lT|a@xUzh@tLz[fVlr@pC|I??`HrTdOzk@??tLnn@rArH??|Gz_@pDxXvDjYlHvt@??rSwA|XkCbMeDnLwAzLn@hGnB??vVh^xk@feAlsA|dCtu@j_Brl@h{Ah`@npA??tYzmAzz@`gEdSdhA';
+const angrPlan = () => {
+  const W = [[10, 0], [33, 1001792048], [33, 297305513], [22, 1410017645], [30, 546131884], [6, 1001773227], [3, 1001773221], [6, 1001773214], [35, 1001773220],
+    [4, 1008187551], [31, 1008187551], [29, 1008187551], [26, 1008187551], [9, 1008187551], [8, 1008187551], [18, 1008187551], [17, 1076815092], [81, 1076815086], [47, 0]];
+  const base = PLAN.itineraries[0].legs[0].steps[0];
+  const steps = W.map(([m, w], i) => ({ ...base, relativeDirection: i ? 'CONTINUE' : 'DEPART', streetName: '', distance: m, polyline: '', osmWay: w }));
+  const p = structuredClone(PLAN), it = p.itineraries[0];
+  it.legs = [{ ...it.legs[0], distance: 447, duration: 380, steps, legGeometry: { points: ANGR, precision: 7 }, from: { name: 'Angrignon', lat: 45.446465, lon: -73.60312 }, to: { name: 'END', lat: 45.4435, lon: -73.6065 } }];
+  return p;
+};
+test('Angrignon: a fork where the route leaves the straight path is a turn, even when the router says CONTINUE', async () => {
+  const { page, ctx, errors } = await openTrip({ plan: angrPlan(), toPlace: { lat: 45.4435, lon: -73.6065, name: 'Parc Angrignon' } });
+  const items = await dirItems(page), text = items.join(' | ');
+  assert.match(items[0], /^Head southwest[^\n]*\s+100 m/, text);
+  assert.match(items[1], /^Keep left\s+350 m/, text);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('two rides arriving at the same time: the shorter trip (leave later) comes first and is "Fastest"', async () => {
+  const it = PLAN.itineraries[0], mv = (t, m) => new Date(Date.parse(t) + m * 60000).toISOString();
+  const short = { ...it, startTime: mv(it.startTime, 4), legs: it.legs.map((l, i) => i === 0 ? { ...l, startTime: mv(l.startTime, 4), duration: l.duration - 240 } : i === 1 ? { ...l, headsign: 'Honoré-Beaugrand' } : l) };
+  const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, itineraries: [it, short], direct: [] }, now: BEFORE });
+  const first = await page.locator('.trip').first().innerText();
+  assert.match(first, /Fastest/); assert.match(first, /Honoré-Beaugrand/, first);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('a park name from Nominatim is never used as a street ("onto Parc du Premier-Chemin-de-Fer")', async () => {
+  const nominatim = () => ({ category: 'leisure', type: 'park', name: 'Parc du Premier-Chemin-de-Fer', geojson: { type: 'LineString', coordinates: [at2(-50, 0), at2(300, 0)].map(([la, lo]) => [lo, la]) } });
+  const calls = [];
+  const { page, ctx } = await openTrip({ plan: walkPlan([st('DEPART', '', 220, [at2(0, 0), at2(220, 0)])]), overpass: r => r.fulfill({ status: 500, body: '' }), nominatim, nominatimCalls: calls });
+  await page.waitForTimeout(2500);
+  assert.ok(calls.length >= 1);
+  assert.doesNotMatch(await stepsText(page), /Parc du Premier/);
+  await ctx.close();
+});

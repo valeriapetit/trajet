@@ -340,3 +340,14 @@ test('batch 12: suggestions in capitals are written normally (STATION MCGILL →
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('batch 13: recent searches saved in capitals are shown normally', async () => {
+  const ctx = await browser.newContext(); const page = await ctx.newPage();
+  await page.addInitScript(() => localStorage.setItem('recent', JSON.stringify([{ name: 'STATION GEORGES-VANIER', sub: '', lat: 45.489, lon: -73.576 }])));
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base);
+  await page.locator('#to').fill(''); await page.locator('#to').focus();
+  await page.locator('#sugg li').first().waitFor();
+  assert.match((await rows(page))[0], /Station Georges-Vanier/);
+  await ctx.close();
+});
