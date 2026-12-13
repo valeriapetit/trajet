@@ -24,8 +24,8 @@ after(async () => { await browser?.close(); server?.close(); });
 
 import { NOW, PLAN } from './fixture.mjs';
 
-async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' }, nominatim = null, nominatimCalls = [], mirror = null, init = null, query = '', refuseProfile = false } = {}) {
-  const ctx = await browser.newContext({ hasTouch: touch, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
+async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' }, nominatim = null, nominatimCalls = [], mirror = null, init = null, query = '', refuseProfile = false, locale = 'en-US' } = {}) {
+  const ctx = await browser.newContext({ locale, hasTouch: touch, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], planUrls = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -1669,5 +1669,74 @@ test('the 👍 👎 question goes away after about 12 s', async () => {
   assert.equal(await page.locator('#ride .rvote').count(), 0, 'gone after ~12 s');
   assert.equal(sent.filter(x => x.body.kind === 'vote').length, 0);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+/* TRAJ-24 (Valéria: "Make trajet a french option"): follows the phone's language; FR/EN switch, remembered */
+const EN_WORDS = /\b(Head|Turn|Walk|Leave|Arrive|Get off|transfers?|stops|Follow the signs|toward|Exit to)\b/;
+test('a French phone gets Trajet in Quebec French: the page, the trip and the walking directions', async () => {
+  const { page, ctx, errors } = await openTrip({ locale: 'fr-CA', now: BEFORE });
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'fr');
+  assert.deepEqual(await page.evaluate(() => window.__trajetI18nMiss), [], 'every French text found its place');
+  assert.equal(await page.locator('#goBtn').innerText(), 'Trouver le trajet le plus rapide');
+  assert.equal(await page.locator('#langBtn').innerText(), 'EN');
+  assert.match(await page.locator('#msg').innerText(), /option possible · marche normale/);
+  const card = await page.locator('.trip').first().innerText();
+  assert.match(card, /Pars à 7 h 59 · dans 9 min/);
+  assert.match(card, /Le plus rapide/);
+  const t = await stepsText(page);
+  assert.match(t, /Prends Rue Ontario Est vers Avenue Papineau/);
+  assert.match(t, /Depuis Rue Ontario Est, tourne à gauche sur Avenue Papineau/);
+  assert.match(t, /Descends l’escalier/);
+  assert.match(t, /Suis les panneaux vers 2 direction Côte-Vertu/, 'STM’s own words: "direction"');
+  assert.match(t, /Sors à la rue, sur Rue Atwater/);
+  assert.match(t, /Depuis Rue Atwater, tourne à gauche sur Rue Notre-Dame Ouest/);
+  assert.match(t, /Descends à Berri-UQAM/);
+  assert.match(t, /8 h 12/, 'Quebec time format');
+  assert.doesNotMatch(t, EN_WORDS);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('the FR/EN switch: one tap, everything switches at once (results too), and it is remembered', async () => {
+  const { page, ctx, errors } = await openTrip({ now: BEFORE });
+  assert.equal(await page.locator('#langBtn').innerText(), 'FR');
+  assert.match(await stepsText(page), /Head along Rue Ontario Est/);
+  await page.locator('#langBtn').click();
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'fr');
+  assert.equal(await page.locator('#goBtn').innerText(), 'Trouver le trajet le plus rapide');
+  assert.match(await stepsText(page), /Prends Rue Ontario Est vers Avenue Papineau/, 'the trip on screen is redrawn in French');
+  assert.match(await page.locator('#privCount').textContent(), /jamais les lire/);
+  await page.reload(); await page.locator('#goBtn').click(); await page.locator('.trip').first().waitFor();
+  assert.equal(await page.locator('#goBtn').innerText(), 'Trouver le trajet le plus rapide', 'remembered on this phone');
+  await page.locator('#langBtn').click();
+  assert.equal(await page.locator('#goBtn').innerText(), 'Find quickest route');
+  assert.match(await page.locator('#privCount').textContent(), /only add lines, never read them/, 'the English comes back as it was');
+  assert.match(await stepsText(page), /Head along Rue Ontario Est/);
+  assert.equal(await page.locator('#langBtn').innerText(), 'FR');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('an English choice wins over a French phone, and following a trip speaks French on a French phone', async () => {
+  const fr = await openTrip({ locale: 'fr-CA', now: BEFORE });
+  await fr.page.locator('.trip').first().locator('[data-start]').click();
+  const box = fr.page.locator('#ride');
+  assert.match(await box.innerText(), /En route/);
+  assert.match(await box.innerText(), /Toutes les étapes/);
+  await fr.page.clock.setFixedTime(new Date(Date.parse(PLAN.itineraries[0].endTime) + 60000));
+  await fr.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await box.locator('text=Tu y es?').waitFor();
+  assert.match(await box.innerText(), /Trajet t’a bien servi pour ce trajet\?/);
+  assert.deepEqual(fr.errors, []);
+  await fr.ctx.close();
+  const en = await openTrip({ locale: 'fr-CA', now: BEFORE, init: () => localStorage.setItem('lang', JSON.stringify('en')) });
+  assert.equal(await en.page.locator('#goBtn').innerText(), 'Find quickest route');
+  assert.match(await stepsText(en.page), /Head along Rue Ontario Est/);
+  await en.ctx.close();
+});
+test('the crash card follows the language picked in Trajet', async () => {
+  const { page, ctx } = await openTrip({ now: BEFORE });
+  await page.locator('#langBtn').click();
+  await page.evaluate(() => dispatchEvent(new ErrorEvent('error', { error: new Error('boom'), message: 'boom' })));
+  await page.locator('#crash').waitFor();
+  assert.match(await page.locator('#crashTxt').innerText(), /^Oups, quelque chose a planté/);
   await ctx.close();
 });

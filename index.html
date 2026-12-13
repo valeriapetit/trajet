@@ -88,7 +88,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .msg{color:var(--mute);font-size:14px;margin:18px 2px}.msg.err{color:#e5484d}
 .trip{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;cursor:pointer}
 .trip.best{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tright{display:flex;gap:8px;align-items:center;flex:none}.lgbtn{flex:none;font:600 14px -apple-system,system-ui,sans-serif;letter-spacing:.02em;padding:0 12px}
 .dur{font:800 30px/1 -apple-system,'SF Pro Display',system-ui,sans-serif;white-space:nowrap}.dur small{font-size:15px;font-weight:600;color:var(--mute)}
 .span{font:600 15px -apple-system,'SF Pro Display',system-ui,sans-serif;color:var(--mute);white-space:nowrap}
 .lb{font:600 15px -apple-system,'SF Pro Display',system-ui,sans-serif;margin-bottom:6px}.lb b{font-size:18px}.lb .now{color:#30a46c}.warn{color:#e5a000;font-weight:600}.trip.gone{opacity:.45}
@@ -247,7 +247,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 <g fill="#e5e5ea" stroke-width="2.5" opacity=".5"><circle cx="80" cy="154" r="5" stroke="#0083ca"/><circle cx="210" cy="127" r="5" stroke="#0083ca"/><circle cx="320" cy="124" r="5" stroke="#0083ca"/><circle cx="66" cy="640" r="5" stroke="#f58025"/><circle cx="118" cy="400" r="5" stroke="#f58025"/><circle cx="196" cy="230" r="5" stroke="#f58025"/><circle cx="60" cy="654" r="5" stroke="#00a650"/><circle cx="190" cy="636" r="5" stroke="#00a650"/><circle cx="310" cy="614" r="5" stroke="#00a650"/><circle cx="325" cy="772" r="5" stroke="#ffd200"/></g>
 </svg>
 <div class="wrap">
-<div class="top"><h1><img class="logo" src="icons/icon.svg" width="32" height="32" alt="" aria-hidden="true">Trajet<span class="alpha">alpha</span></h1><button class="chip tipbtn" id="tipOpen" aria-haspopup="dialog" aria-controls="tipSheet"><svg width="22" height="22" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="22" r="3.4" fill="#f58025"/><circle cx="24" cy="19" r="3.4" fill="#00a650"/><circle cx="21" cy="27" r="3.4" fill="#ffd200"/></svg>Tip jar</button></div>
+<div class="top"><h1><img class="logo" src="icons/icon.svg" width="32" height="32" alt="" aria-hidden="true">Trajet<span class="alpha">alpha</span></h1><span class="tright"><button class="chip lgbtn" id="langBtn" lang="fr" aria-label="Passer en français">FR</button><button class="chip tipbtn" id="tipOpen" aria-haspopup="dialog" aria-controls="tipSheet"><svg width="22" height="22" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="22" r="3.4" fill="#f58025"/><circle cx="24" cy="19" r="3.4" fill="#00a650"/><circle cx="21" cy="27" r="3.4" fill="#ffd200"/></svg><span id="tipTxt">Tip jar</span></button></span></div>
 
 <div class="box" id="form">
   <div class="row"><span class="dot"></span><input type="text" id="from" placeholder="From — My location" autocomplete="off"><button class="ib" id="loc" title="Use my location" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
@@ -277,8 +277,8 @@ h1{font-weight:700;letter-spacing:-.025em}
   <button class="chip" id="bufReset">Reset to 2 and 5 min</button>
 </details>
 <button class="btn" id="goBtn">Find quickest route</button>
-<a class="pnote" href="#privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Private: no tracking, only anonymous counts · <u>How it works</u></a>
-<button class="more gone" id="more" aria-label="Scroll down for more">More<svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l6 6 6-6"/></svg></button>
+<a class="pnote" href="#privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="pnoteTxt">Private: no tracking, only anonymous counts · <u>How it works</u></span></a>
+<button class="more gone" id="more" aria-label="Scroll down for more"><span id="moreTxt">More</span><svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l6 6 6-6"/></svg></button>
 <div class="msg" id="msg">Tap the target to use your location, then type where you're going.</div>
 <section class="ride" id="ride" hidden aria-live="polite"></section>
 <div id="focus" role="dialog" aria-modal="true" aria-label="Focus view" hidden><button id="focusX" aria-label="Leave focus view">✕ Exit focus</button><div id="focusBody" aria-live="polite"></div></div>
@@ -305,7 +305,7 @@ h1{font-weight:700;letter-spacing:-.025em}
   <summary><h2>Your privacy</h2></summary>
   <p>I don't collect your data: no accounts, no ads, no tracking, nothing that could tell me who you are or where you go. The only thing Trajet sends me is an anonymous count, described below. Here's exactly what goes where.</p>
   <ul>
-    <li><b>Stays on your phone:</b> saved places, your last few searched places, your last destination, settings (walking speed, boarding buffers), your "where to stand" tips. I never see them; clear this site's data to erase them.</li>
+    <li><b>Stays on your phone:</b> saved places, your last few searched places, your last destination, settings (language, walking speed, boarding buffers), your "where to stand" tips. I never see them; clear this site's data to erase them.</li>
     <li><b>Worked out on your phone:</b> walking directions, transfer times, "where to stand" and the rush-hour hint are built from the route you already got. Nothing extra is sent for them.</li>
     <li><b>Your location</b> is read only if you allow it. It's sent as your starting point to the trip planner, and as a "near me" hint to the address services below so nearby results come first. While you follow a trip, and only if you already allowed location, your phone checks where you are to notice when you're ahead of schedule. That check stays on your phone. Only if you're ahead, a new route is asked from where you are, like any trip.</li>
     <li><b>Trip planner: <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> receives your start and destination points (and your stop, if you add one), the time you picked and your walking speed (and that you want step-free walking, if you turn on ♿ Step-free), plus any place name you type to search. It sends back routes, live times and walking directions.</li>
@@ -388,13 +388,16 @@ addEventListener('click',e=>{const el=e.target.closest?.('button,a,summary,[data
 /* strip anything that could be personal: query strings, coordinates, emails */
 /* emails, phone numbers (7+ digits, with or without spaces/dashes) and map coordinates never leave the phone */
 const scrub=t=>String(t||'').replace(/\?[^\s:)'"]*/g,'').replace(/-?\d{1,3}\.\d{3,}/g,'#').replace(/[^\s@]+@[^\s@]+/g,'@').replace(/\+?\(?\d[\d\s().-]{5,}\d/g,m=>m.replace(/\D/g,'').length>=7?'#':m).slice(0,1500);
-/* the crash card speaks French on a French phone (the rest of the app comes with KAN-24) */
-const CR=/^fr\b/i.test(navigator.language||'')
+/* the crash card speaks the app's language: the FR/EN switch if used, else the phone's (TRAJ-24) */
+const crFr=()=>{let s='';try{s=JSON.parse(localStorage.getItem('lang'))||''}catch{}return s==='fr'||(s!=='en'&&/^fr\b/i.test(navigator.language||''))};
+const CRT=()=>crFr()
   ?{ask:'Oups, quelque chose a planté dans Trajet. M\u2019envoyer un rapport pour que je le corrige\u00a0?',go:'Envoyer',no:'Pas maintenant',
     priv:'On retire courriels, numéros de téléphone et lieux avant tout envoi.',ok:'Merci, c\u2019est envoyé. Je m\u2019en occupe.',off:'Envoi impossible (hors ligne\u00a0?). Réessaie dans un instant.'}
   :{ask:'Oups, something broke in Trajet. Send me a crash report so I can fix it?',go:'Send report',no:'Not now',
     priv:'Emails, phone numbers and locations are removed before anything is sent.',ok:'Thanks, sent. I\u2019ll look into it.',off:'Couldn\u2019t send (offline?). Try again in a moment.'};
-[['crashTxt','ask'],['crashGo','go'],['crashX','no'],['crashPriv','priv']].forEach(([id,k])=>{const e=document.getElementById(id);if(e)e.textContent=CR[k]});
+let CR=CRT();
+const crDraw=()=>{CR=CRT();[['crashTxt','ask'],['crashGo','go'],['crashX','no'],['crashPriv','priv']].forEach(([id,k])=>{const e=document.getElementById(id);if(e)e.textContent=CR[k]})};
+crDraw();window.__trajetCrashLang=crDraw;
 const noise=m=>/ResizeObserver|^Script error\.?$|Failed to fetch|NetworkError|Load failed|AbortError|aborted|cancell?ed/i.test(m);
 const ver=()=>$('verNum')?.textContent||'?';
 const where=()=>['form',!$('ride')?.hidden&&'ride',!$('focus')?.hidden&&'focus view',$('out')?.children.length&&'results',$('feedback')?.open&&'report form'].filter(Boolean).join(' + ');
@@ -405,7 +408,7 @@ function caught(msg,stack,src){
   if(sent[sig]&&now-sent[sig]<864e5)return;                // this phone already sent this one today
   if(errs.some(e=>e.sig===sig))return;
   errs.push({sig,msg,stack:scrub(stack),when:new Date().toISOString(),where:where()});
-  if(errs.length===1){$('crash').hidden=false;$('crashGo').disabled=false;$('crashTxt').textContent=CR.ask}
+  if(errs.length===1){crDraw();$('crash').hidden=false;$('crashGo').disabled=false}
 }
 addEventListener('error',e=>{if(e.error||e.message)caught(e.message,e.error?.stack||'',e.filename)});
 addEventListener('unhandledrejection',e=>{const r=e.reason;caught(r?.message||String(r),r?.stack||'')});
@@ -433,26 +436,30 @@ const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+/* TRAJ-24 (Valéria: "Make trajet a french option"): French or English. Follows the phone's language;
+   the FR/EN switch at the top overrides it and is remembered on this phone. tx('English','Français') */
+let LANG=(s=>s==='fr'||s==='en'?s:/^fr\b/i.test(navigator.language||'')?'fr':'en')(store.get('lang',''));
+const tx=(en,fr)=>LANG==='fr'?fr:en;
 const MTL={lat:45.5019,lon:-73.5674};
 let here=null, from=null, to=store.get('lastTo',null), active=null, sel=-1, list=[], planPath=null, last=null;
 let lastAt=Date.now();
 let saved=store.get('saved',[]);
 
 const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};
-const hm=d=>new Date(d).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+const hm=d=>LANG==='fr'?new Date(d).toLocaleTimeString('fr-CA',{hour:'numeric',minute:'2-digit'}):new Date(d).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
 const mins=s=>{const m=Math.round(s/60);if(m<1)return `&lt;1<small> min</small>`;return m<60?`${m}<small> min</small>`:`${Math.floor(m/60)}<small> h </small>${m%60}<small> min</small>`};
 if(to) $('to').value=to.name;
 
 /* ---------- location ---------- */
 function locate(silent){
-  if(!navigator.geolocation){msg('Location not available in this browser — type a starting address.',true);return}
-  if(!silent) msg('Finding you…');
+  if(!navigator.geolocation){msg(tx('Location not available in this browser — type a starting address.','Localisation non disponible dans ce navigateur — tape une adresse de départ.'),true);return}
+  if(!silent) msg(tx('Finding you…','Je te localise…'));
   navigator.geolocation.getCurrentPosition(p=>{
-    here={lat:p.coords.latitude,lon:p.coords.longitude,name:'My location'};
-    if(!silent||!from||from===here){from=here;$('from').value=''}$('from').placeholder='From — My location ✓';
+    here={lat:p.coords.latitude,lon:p.coords.longitude,name:tx('My location','Ma position')};
+    if(!silent||!from||from===here){from=here;$('from').value=''}$('from').placeholder=tx('From — My location ✓','De — Ma position ✓');
     if(linkRun){linkRun=false;run()}
-    if(!silent) msg(to?'Ready.':'Got you. Where to?');
-  },e=>{ if(!silent) msg(e.code===1?'Location permission denied — allow it in Chrome site settings, or type an address.':'Could not get your location — type a starting address.',true)},
+    if(!silent) msg(to?tx('Ready.','Prêt.'):tx('Got you. Where to?','Trouvé. Où vas-tu?'));
+  },e=>{ if(!silent) msg(e.code===1?tx('Location permission denied — allow it in Chrome site settings, or type an address.','Localisation refusée — permets-la dans les paramètres du site de ton navigateur, ou tape une adresse.'):tx('Could not get your location — type a starting address.','Impossible de trouver ta position — tape une adresse de départ.'),true)},
   {enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 }
 $('loc').onclick=()=>locate(false);
@@ -462,14 +469,14 @@ let linkRun=false;
 function readLink(){
   const q=new URLSearchParams(location.search);if(!q.has('to')) return;
   const pl=v=>{if(!v)return null;const m=v.match(/^(-?[\d.]+),(-?[\d.]+),(.*)$/s);if(!m)return null;
-    const p={lat:+m[1],lon:+m[2],name:m[3].slice(0,80)||'Shared place'};return isFinite(p.lat)&&isFinite(p.lon)&&served(p)?p:null};
+    const p={lat:+m[1],lon:+m[2],name:m[3].slice(0,80)||tx('Shared place','Lieu partagé')};return isFinite(p.lat)&&isFinite(p.lon)&&served(p)?p:null};
   const t=pl(q.get('to'));if(!t) return;
   to=t;$('to').value=t.name;
   const f=pl(q.get('from'));if(f){from=f;$('from').value=f.name}
   const st=pl(q.get('stop'));if(st){showStop(true);stop=st;$('stop').value=st.name;stay=[0,15,30,60].includes(+q.get('stay'))?+q.get('stay'):0;drawStay()}
   history.replaceState(null,'',location.pathname+location.hash);
   if(f) setTimeout(run,0); else linkRun=true;
-  msg(f?'Opening the shared route…':'Opening the shared route from where you are…');
+  msg(f?tx('Opening the shared route…','Ouverture du trajet partagé…'):tx('Opening the shared route from where you are…','Ouverture du trajet partagé à partir d’où tu es…'));
 }
 function shareLink(){
   const pt=o=>`${o.lat.toFixed(5)},${o.lon.toFixed(5)},${o.name}`;
@@ -480,11 +487,11 @@ function shareLink(){
 }
 $('shareBtn').onclick=async()=>{
   if(!to) return;
-  const url=shareLink(),text=`How to get to ${to.name} with Trajet`;
+  const url=shareLink(),text=tx(`How to get to ${to.name} with Trajet`,`Comment aller à ${to.name} avec Trajet`);
   try{
     if(navigator.share){await navigator.share({title:'Trajet',text,url});return}
-    await navigator.clipboard.writeText(url);msg('Link copied. Paste it in a message to share this route.');
-  }catch(e){if(e?.name!=='AbortError') prompt('Copy this link to share the route:',url)}
+    await navigator.clipboard.writeText(url);msg(tx('Link copied. Paste it in a message to share this route.','Lien copié. Colle-le dans un message pour partager ce trajet.'));
+  }catch(e){if(e?.name!=='AbortError') prompt(tx('Copy this link to share the route:','Copie ce lien pour partager le trajet :'),url)}
 };
 locate(true);
 
@@ -537,7 +544,7 @@ function km(a,b){const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*
    territory and exo's train lines: Saint-Jérôme, Rigaud/Hudson, Candiac, Mont-Saint-Hilaire, Mascouche. */
 const SERVED={s:45.20,n:45.90,w:-74.40,e:-73.05};
 const served=x=>x.lat>=SERVED.s&&x.lat<=SERVED.n&&x.lon>=SERVED.w&&x.lon<=SERVED.e;
-const OUTSIDE='That place is outside the area served by STM, exo, REM and ARTM, so Trajet can\'t plan a trip there.';
+const OUTSIDE=()=>tx('That place is outside the area served by STM, exo, REM and ARTM, so Trajet can\'t plan a trip there.','Ce lieu est hors du territoire desservi par la STM, exo, le REM et l’ARTM : Trajet ne peut pas y planifier de trajet.');
 /* KAN-27: well-known places people type in English (or by nickname), searched under their real name too. */
 const LANDMARKS={'olympic stadium':'Stade olympique','big o':'Stade olympique','oratory':'Oratoire Saint-Joseph','saint joseph oratory':'Oratoire Saint-Joseph',
   'mount royal':'Parc du Mont-Royal','botanical garden':'Jardin botanique de Montréal','jardin botanique':'Jardin botanique de Montréal','biodome':'Biodôme de Montréal','old port':'Vieux-Port de Montréal',
@@ -611,7 +618,7 @@ async function osmFind(q){
     /* stress test batch 5: say the town or borough (admin levels 8-10), not "Canada, Québec" */
     const ar=(m.areas||[]).filter(a=>a&&a.name),lv=ar.filter(a=>a.adminLevel>=6).sort((a,b)=>b.adminLevel-a.adminLevel);
     const areas=[...new Set((lv.length?lv:ar.filter(a=>!/^(canada|qu[ée]bec)$/i.test(a.name))).map(a=>a.name))].slice(0,2).join(', ');
-    return {lat:m.lat,lon:m.lon,type:m.type,bus:m.type==='STOP'&&busStop(m),train:m.type==='STOP'&&trainStop(m),name:niceName(m.name||street),sub:[m.type==='STOP'?'Station / stop':street!==m.name?street:'',areas].filter(Boolean).join(' · ')};
+    return {lat:m.lat,lon:m.lon,type:m.type,bus:m.type==='STOP'&&busStop(m),train:m.type==='STOP'&&trainStop(m),name:niceName(m.name||street),sub:[m.type==='STOP'?tx('Station / stop','Station / arrêt'):street!==m.name?street:'',areas].filter(Boolean).join(' · ')};
   });
 }
 const AQ='https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/Adresse_Geocodage/GeocodeServer';
@@ -626,8 +633,8 @@ async function aqFind(q){
 async function aqResolve(it){
   const p=new URLSearchParams({SingleLine:it.text,magicKey:it.key,outSR:'4326',outFields:'City,ZIP',maxLocations:'1',f:'json'});
   const d=await (await fetch(`${AQ}/findAddressCandidates?${p}`)).json();
-  const c=d.candidates?.[0];if(!c) throw new Error('Could not place that address on the map.');
-  if(!served({lat:c.location.y,lon:c.location.x})) throw new Error(OUTSIDE);
+  const c=d.candidates?.[0];if(!c) throw new Error(tx('Could not place that address on the map.','Impossible de situer cette adresse sur la carte.'));
+  if(!served({lat:c.location.y,lon:c.location.x})) throw new Error(OUTSIDE());
   return {lat:c.location.y,lon:c.location.x,name:it.name,sub:[c.attributes?.City,c.attributes?.ZIP].filter(Boolean).join(' ')||it.sub};
 }
 async function photonFind(q){
@@ -658,20 +665,20 @@ async function geocode(q,inp,setter){
   if(isPostal(q)) A=A.slice(0,6);
   const other=inp===$('to')?(from||here):inp===$('from')?to:(from||here);
   list=rank(q,A,ok(osm),[...ok(lm),...ok(ph)],alias,other&&other.lat!=null?other:null);
-  if(!list.length&&[ad,osm,ph].every(r=>r.status==='rejected')) msg('Address search unavailable right now.',true);
+  if(!list.length&&[ad,osm,ph].every(r=>r.status==='rejected')) msg(tx('Address search unavailable right now.','Recherche d’adresses indisponible pour l’instant.'),true);
   q=raw;
   active={inp,setter,q};sel=-1;paint();
 }
 function paint(){
   const u=$('sugg');
-  if(!list.length){u.innerHTML='<li><small>No match</small></li>';u.hidden=false;return}
-  u.innerHTML=list.map((p,i)=>`<li data-i="${i}" class="${i===sel?'on':''}">${p.recent?'<span class="cpb rc">🕘</span>':p.type==='STOP'?(p.bus?'<span class="cpb st bus" title="Bus stop">🚏</span>':p.train?'<span class="cpb st" title="Train station">🚆</span>':'<span class="cpb st" title="Station">🚇</span>'):p.aq?'<span class="cpb aq">QC</span>':p.ph?'<span class="cpb ph">OSM</span>':''}${esc(p.name)}<small>${esc(p.sub)}</small></li>`).join('');
+  if(!list.length){u.innerHTML=`<li><small>${tx('No match','Aucun résultat')}</small></li>`;u.hidden=false;return}
+  u.innerHTML=list.map((p,i)=>`<li data-i="${i}" class="${i===sel?'on':''}">${p.recent?'<span class="cpb rc">🕘</span>':p.type==='STOP'?(p.bus?`<span class="cpb st bus" title="${tx('Bus stop','Arrêt de bus')}">🚏</span>`:p.train?`<span class="cpb st" title="${tx('Train station','Gare')}">🚆</span>`:'<span class="cpb st" title="Station">🚇</span>'):p.aq?'<span class="cpb aq">QC</span>':p.ph?'<span class="cpb ph">OSM</span>':''}${esc(p.name)}<small>${esc(p.sub)}</small></li>`).join('');
   const r=active.inp.getBoundingClientRect(),f=$('form').getBoundingClientRect();
   u.style.top=(r.bottom-f.top+4)+'px';u.hidden=false;
 }
 async function pick(i){
   let p=list[i];if(!p)return;
-  if(p.aq){hide();active.inp.value=p.name;msg('Locating address…');try{p=await aqResolve(p);msg('Ready.')}catch(e){msg(e.message||'Could not locate that address.',true);return}}
+  if(p.aq){hide();active.inp.value=p.name;msg(tx('Locating address…','Recherche de l’adresse…'));try{p=await aqResolve(p);msg(tx('Ready.','Prêt.'))}catch(e){msg(e.message||tx('Could not locate that address.','Impossible de trouver cette adresse.'),true);return}}
   if(p.recent){p={...p};delete p.recent}
   active.inp.value=p.name;active.setter(p);hide();remember(p);if(active.inp===$('to'))store.set('lastTo',p);
 }
@@ -693,25 +700,25 @@ document.querySelector('.stay').addEventListener('click',e=>{const b=e.target.cl
 
 $('swap').onclick=()=>{
   const a=from,b=to;from=b;to=a;
-  $('from').value=from&&from!==here?from.name:'';$('to').value=to?(to===here?'My location':to.name):'';
+  $('from').value=from&&from!==here?from.name:'';$('to').value=to?(to===here?tx('My location','Ma position'):to.name):'';
 };
 
 /* ---------- saved places ---------- */
 function drawSaved(){
   $('saved').innerHTML=saved.map((s,i)=>`<button class="chip" data-i="${i}">${esc(s.label)}</button>`).join('')+
-    `<button class="chip" id="addSaved">＋ Save destination</button>`;
+    `<button class="chip" id="addSaved">${tx('＋ Save destination','＋ Enregistrer la destination')}</button>`;
 }
 $('saved').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='addSaved'){
-    if(!to){msg('Pick a destination first, then save it.',true);return}
+    if(!to){msg(tx('Pick a destination first, then save it.','Choisis d’abord une destination, puis enregistre-la.'),true);return}
     const name=to.name.length>18?to.name.slice(0,18)+'…':to.name;
-    saved.push({label:name,...to});store.set('saved',saved);drawSaved();msg(`Saved “${name}”. Long-press a saved place to remove it.`);return;
+    saved.push({label:name,...to});store.set('saved',saved);drawSaved();msg(tx(`Saved “${name}”. Long-press a saved place to remove it.`,`« ${name} » enregistré. Appuie longuement sur un lieu enregistré pour le retirer.`));return;
   }
   const s=saved[+b.dataset.i];to=s;$('to').value=s.name;store.set('lastTo',s);run();
 });
 let pressT;
-$('saved').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-i]');if(!b)return;pressT=setTimeout(()=>{saved.splice(+b.dataset.i,1);store.set('saved',saved);drawSaved();msg('Removed.')},650)});
+$('saved').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-i]');if(!b)return;pressT=setTimeout(()=>{saved.splice(+b.dataset.i,1);store.set('saved',saved);drawSaved();msg(tx('Removed.','Retiré.'))},650)});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('saved').addEventListener(ev,()=>clearTimeout(pressT)));
 drawSaved();
 readLink();
@@ -730,7 +737,7 @@ function drawSet(){
   document.querySelectorAll('.walk .chip[data-s]').forEach(c=>c.classList.toggle('on',c.dataset.s===set.walk));
   $('stepFree').classList.toggle('on',!!set.sf);$('stepFree').setAttribute('aria-pressed',String(!!set.sf));
   $('bufBus').textContent=set.bus+' min';$('bufRail').textContent=set.rail+' min';
-  $('bufSum').textContent=`bus ${set.bus} min · metro ${set.rail} min`;
+  $('bufSum').textContent=tx(`bus ${set.bus} min · metro ${set.rail} min`,`bus ${set.bus} min · métro ${set.rail} min`);
 }
 function saveSet(rerun){store.set('set',set);drawSet();if(rerun&&last&&to&&(from||here))run();else if(last)render(last)}
 document.querySelector('.walk').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;set.walk=b.dataset.s;saveSet(true)});
@@ -772,13 +779,13 @@ async function plan(qs){
 }
 async function run(){
   if(!from&&$('from').value.trim()===''&&here) from=here;
-  if(!from){msg($('from').value.trim()?'Pick your start from the suggestions.':'Need a start point — tap the target or type an address.',true);return}
-  if(!to){msg('Pick a destination from the suggestions.',true);return}
+  if(!from){msg($('from').value.trim()?tx('Pick your start from the suggestions.','Choisis ton départ dans les suggestions.'):tx('Need a start point — tap the target or type an address.','Il faut un point de départ — touche la cible ou tape une adresse.'),true);return}
+  if(!to){msg(tx('Pick a destination from the suggestions.','Choisis une destination dans les suggestions.'),true);return}
   const withStop=!$('stopRow').hidden&&$('stop').value.trim()!=='';
-  if(withStop&&!stop){msg('Pick your stop from the suggestions, or tap ✕ to remove it.',true);return}
+  if(withStop&&!stop){msg(tx('Pick your stop from the suggestions, or tap ✕ to remove it.','Choisis ton arrêt dans les suggestions, ou touche ✕ pour le retirer.'),true);return}
   if(withStop) return runStop();
   const toName=to.name,toOsm=to.osm,To=to,From=from;
-  $('goBtn').disabled=true;msg('Checking live buses and metros…');$('out').innerHTML='';
+  $('goBtn').disabled=true;msg(tx('Checking live buses and metros…','Vérification des bus et métros en direct…'));$('out').innerHTML='';
   /* stress test batch 6: museums, parks, malls… end at their entrance (the main one, else the nearest) */
   const info=toOsm?await placeInfo(toOsm):null,door=info?pickDoor(info.e,To,From):null,dest=door||To;
   const p=new URLSearchParams({fromPlace:`${From.lat},${From.lon}`,toPlace:`${dest.lat},${dest.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)});
@@ -788,7 +795,7 @@ async function run(){
     const d=await planSF(p);d._toName=toName;d._toOsm=toOsm;d._door=door;d._fee=!!info?.fee;
     last=d;lastAt=Date.now();render(d);
   }catch(e){
-    msg(e instanceof TypeError?'Could not reach the routing service (offline, or the page must be opened over https).':'Routing failed — try again in a moment.',true);
+    msg(e instanceof TypeError?tx('Could not reach the routing service (offline, or the page must be opened over https).','Impossible de joindre le service de trajets (hors ligne, ou la page doit être ouverte en https).'):tx('Routing failed — try again in a moment.','La recherche de trajet a échoué — réessaie dans un instant.'),true);
   }finally{$('goBtn').disabled=false}
 }
 $('goBtn').onclick=run;
@@ -817,7 +824,7 @@ async function runStop(){
   const toName=to.name,To=to,From=from,Stop=stop;
   const planP=qs=>planSF(new URLSearchParams(qs));
   const gap=stay*60000,trips=d=>(d.itineraries||[]).map(prep).filter(i=>i.first),walk=d=>(d.direct||[])[0];
-  $('goBtn').disabled=true;msg('Checking live buses and metros, with your stop…');$('out').innerHTML='';
+  $('goBtn').disabled=true;msg(tx('Checking live buses and metros, with your stop…','Vérification des bus et métros en direct, avec ton arrêt…'));$('out').innerHTML='';
   try{
     const joined=[];
     if(!arrive){
@@ -850,7 +857,7 @@ async function runStop(){
     if(!joined.length) throw new Error('none');
     last={itineraries:joined,direct:[],_toName:toName,_toOsm:To.osm};lastAt=Date.now();render(last);
   }catch(e){
-    msg(e instanceof TypeError?'Could not reach the routing service (offline, or the page must be opened over https).':e?.message==='none'?'No route found with that stop. Try another time or stop.':'Routing failed — try again in a moment.',true);
+    msg(e instanceof TypeError?tx('Could not reach the routing service (offline, or the page must be opened over https).','Impossible de joindre le service de trajets (hors ligne, ou la page doit être ouverte en https).'):e?.message==='none'?tx('No route found with that stop. Try another time or stop.','Aucun trajet trouvé avec cet arrêt. Essaie une autre heure ou un autre arrêt.'):tx('Routing failed — try again in a moment.','La recherche de trajet a échoué — réessaie dans un instant.'),true);
   }finally{$('goBtn').disabled=false}
 }
 
@@ -928,14 +935,14 @@ function dedupe(its){
    Since the 2025 fare reform, ARTM sets fares for the whole region (STM, exo, REM, STL, RTL), so its fare
    schedule is the fallback when a route mixes agencies or uses one without its own page here. Checked 2026-12-11. */
 const FARE_PAGES=[
-  [/\bSTM\b|Société de transport de Montréal/i,'STM','https://www.stm.info/en/fares'],
+  [/\bSTM\b|Société de transport de Montréal/i,'STM','https://www.stm.info/en/fares','https://www.stm.info/fr/tarifs'],
   [/\bexo\b/i,'exo','https://exo.quebec/en/fares/metropolitan-fares']];
 const ARTM_FARES=['ARTM','https://www.artm.quebec/en/fare-schedule/'];
 function fare(it){
   const legs=(it.legs||[]).filter(isT);if(!legs.length) return '';
-  const pages=new Set(legs.map(l=>{const a=`${l.agencyName||''} ${l.agencyId||''}`;const m=FARE_PAGES.find(([re])=>re.test(a));return m?m.slice(1).join('|'):ARTM_FARES.join('|')}));
+  const pages=new Set(legs.map(l=>{const a=`${l.agencyName||''} ${l.agencyId||''}`;const m=FARE_PAGES.find(([re])=>re.test(a));return m?[m[1],LANG==='fr'&&m[3]||m[2]].join('|'):ARTM_FARES.join('|')}));
   const [name,url]=(pages.size===1?[...pages][0]:ARTM_FARES.join('|')).split('|');
-  return `<a class="fare" href="${url}" target="_blank" rel="noopener" title="Official fares (${name}). Opens their site.">🎫 Fares · ${name}</a>`;
+  return `<a class="fare" href="${url}" target="_blank" rel="noopener" title="${tx(`Official fares (${name}). Opens their site.`,`Tarifs officiels (${name}). Ouvre leur site.`)}">🎫 ${tx('Fares','Tarifs')} · ${name}</a>`;
 }
 /* the place these results go to: typing a new destination clears `to` while the old results stay up */
 let shownTo='your destination',toSite='';
@@ -988,7 +995,7 @@ function siteLink(id){
   if(!hit||Date.now()-hit.t>30*864e5){sitePending=id;return ''}
   if(!hit.u) return '';
   const host=new URL(hit.u).hostname.replace(/^www\./,'');
-  return ` <a class="tosite" href="${esc(hit.u)}" target="_blank" rel="noopener noreferrer" title="Hours and admission prices">Website · ${esc(host)} ↗</a>`;
+  return ` <a class="tosite" href="${esc(hit.u)}" target="_blank" rel="noopener noreferrer" title="${tx('Hours and admission prices','Heures et prix d’entrée')}">${tx('Website','Site web')} · ${esc(host)} ↗</a>`;
 }
 async function fillSite(){
   const id=sitePending;if(!id) return;sitePending=null;
@@ -1002,10 +1009,10 @@ async function fillSite(){
 }
 function render(d){
   if(!d) return;
-  shownTo=d._toName||to?.name||'your destination';DBGWALK='';
+  shownTo=d._toName||to?.name||tx('your destination','ta destination');DBGWALK='';
   toSite=siteLink(d._toOsm);
   const dr=d._door;
-  toSite=(dr?`<small class="door"> · ${dr.main?'main entrance':'nearest entrance'}${dr.label?`, ${esc(dr.label)}`:''}</small>`:'')+toSite+(d._fee?'<small class="fee">Entry is ticketed: check hours and prices before you go.</small>':'');
+  toSite=(dr?`<small class="door"> · ${dr.main?tx('main entrance','entrée principale'):tx('nearest entrance','entrée la plus proche')}${dr.label?`, ${esc(dr.label)}`:''}</small>`:'')+toSite+(d._fee?`<small class="fee">${tx('Entry is ticketed: check hours and prices before you go.','Entrée payante : vérifie les heures et les prix avant d’y aller.')}</small>`:'');
   let its=(d.itineraries||[]).slice();
   const direct=(d.direct||[])[0];
   if(direct) its.push({...direct,_walk:true});
@@ -1034,46 +1041,47 @@ function render(d){
     its=its.filter(it=>it._walk||!(it.missed&&(it.door||it.duration||0)>(wi0.duration||0)));
     if((wi0.duration||0)<=15*60&&!set.sf) its=its.filter(it=>it._walk||it.missed||arr(it)<arr(wi0));
   }
-  if(!its.length){msg('No route found. Try another time or address.',true);return}
+  if(!its.length){msg(tx('No route found. Try another time or address.','Aucun trajet trouvé. Essaie une autre heure ou une autre adresse.'),true);return}
   /* "just walk it", for fun: unless walking is genuinely the best option (then its own card says so) */
   const firstOk=its.find(i=>!i.missed);
   let joke='';
   if(its.some(i=>i._stop)){}else if(!firstOk?._walk){const wi=its.find(i=>i._walk);its=its.filter(i=>!i._walk);const w=direct?{s:direct.duration,est:false}:walkEstimate();
-    if(w)joke=walkJoke(w.s,w.est,wi?(wi.legs||[]).map((l,j,L)=>step(l,L,j,j===0)).join('')+`<li class="k-arr"><span class="t">${hm(wi.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(shownTo)}${toSite}</span></li>`:'')}
-  if(!its.length){msg('No route found. Try another time or address.',true);return}
+    if(w)joke=walkJoke(w.s,w.est,wi?(wi.legs||[]).map((l,j,L)=>step(l,L,j,j===0)).join('')+`<li class="k-arr"><span class="t">${hm(wi.endTime)}</span><span class="rl"></span><span><b>${tx('Arrive','Arrivée')}</b> ${esc(shownTo)}${toSite}</span></li>`:'')}
+  if(!its.length){msg(tx('No route found. Try another time or address.','Aucun trajet trouvé. Essaie une autre heure ou une autre adresse.'),true);return}
   its=dedupe(its);
   const ok=its.filter(i=>!i.missed).length;
-  msg(`${ok} catchable option${ok===1?'':'s'} · ${set.walk} walking${set.sf?(sfMiss?' · ♿ step-free routes unavailable right now, usual routes shown':' · ♿ step-free'):''} · buffers bus ${set.bus}, metro ${set.rail} min · updated ${hm(lastAt)}`);
+  msg(tx(`${ok} catchable option${ok===1?'':'s'} · ${set.walk} walking${set.sf?(sfMiss?' · ♿ step-free routes unavailable right now, usual routes shown':' · ♿ step-free'):''} · buffers bus ${set.bus}, metro ${set.rail} min · updated ${hm(lastAt)}`,
+    `${ok} option${ok===1?'':'s'} possible${ok===1?'':'s'} · marche ${{slow:'lente',normal:'normale',fast:'rapide'}[set.walk]||set.walk}${set.sf?(sfMiss?' · ♿ trajets sans marches indisponibles pour l’instant, trajets habituels affichés':' · ♿ sans marches'):''} · marges bus ${set.bus}, métro ${set.rail} min · mis à jour à ${hm(lastAt)}`));
   shownIts=its;$('shareBtn').hidden=false;
   $('out').innerHTML=joke+its.map((it,i)=>{
     const legs=it.legs||[];
     const best=i===0&&!it.missed;
     /* batch 12: a safer ride listed first over a tighter one that arrives sooner is not "Fastest" */
-    const tag=arrive?'Latest departure':+new Date(it.endTime)<=Math.min(...its.filter(x=>!x.missed).map(x=>+new Date(x.endTime)))?'Fastest':'Safer transfer';
-    const chips=legs.map(l=>l.mode==='PITSTOP'?`<span class="w pit">${l.stay?'🛍 '+stayTxt(l.stay):'📍 via'}</span>`:l.mode==='WALK'?(l.duration>=90?`<span class="w">🚶${Math.round(l.duration/60)}</span>`:''):bullet(l)).filter(Boolean).join('<span class="w">›</span>');
+    const tag=arrive?tx('Latest departure','Départ le plus tard'):+new Date(it.endTime)<=Math.min(...its.filter(x=>!x.missed).map(x=>+new Date(x.endTime)))?tx('Fastest','Le plus rapide'):tx('Safer transfer','Correspondance plus sûre');
+    const chips=legs.map(l=>l.mode==='PITSTOP'?`<span class="w pit">${l.stay?'🛍 '+stayTxt(l.stay):tx('📍 via','📍 par')}</span>`:l.mode==='WALK'?(l.duration>=90?`<span class="w">🚶${Math.round(l.duration/60)}</span>`:''):bullet(l)).filter(Boolean).join('<span class="w">›</span>');
     const inMin=Math.round((it.leaveBy-Date.now())/60000);
-    const when=it.missed?'Too late to catch':inMin<=0?'<b class="now">Leave now</b>':`Leave by <b>${hm(it.leaveBy)}</b> · in ${inMin} min`;
+    const when=it.missed?tx('Too late to catch','Trop tard pour celui-ci'):inMin<=0?`<b class="now">${tx('Leave now','Pars maintenant')}</b>`:tx(`Leave by <b>${hm(it.leaveBy)}</b> · in ${inMin} min`,`Pars à <b>${hm(it.leaveBy)}</b> · dans ${inMin} min`);
     const f=it.first;
     /* stress test batch 3: starting at the stop itself said "1 min walk (0 m)" */
     const atStop=it.walkS<45||(it.walkM>0&&it.walkM<20);
-    const near=f?`<div class="go">${atStop?`<b>Start at ${esc(f.from?.name)}</b>`:`<b>${Math.max(1,Math.round(it.walkS/60))} min walk</b>${it.walkM?` (${Math.round(it.walkM/10)*10} m)`:''} to ${esc(f.from?.name)}`} + ${BUF(f)} min buffer</div>
-      <div class="go">${f.realTime?'<span class="live"></span>':''}${bullet(f)} departs <b>${hm(f.startTime)}</b>${f.headsign?` → ${esc(f.headsign)}`:''}</div>`:'<div class="go">Walk the whole way</div>';
+    const near=f?`<div class="go">${atStop?`<b>${tx('Start at','Départ à')} ${esc(f.from?.name)}</b>`:`<b>${Math.max(1,Math.round(it.walkS/60))} min ${tx('walk','à pied')}</b>${it.walkM?` (${Math.round(it.walkM/10)*10} m)`:''} ${tx('to','jusqu’à')} ${esc(f.from?.name)}`} + ${BUF(f)} min ${tx('buffer','de marge')}</div>
+      <div class="go">${f.realTime?'<span class="live"></span>':''}${bullet(f)} ${tx('departs','part à')} <b>${hm(f.startTime)}</b>${f.headsign?` → ${esc(f.headsign)}`:''}</div>`:`<div class="go">${tx('Walk the whole way','À pied tout le long')}</div>`;
     const walkMin=Math.round(legs.filter(l=>l.mode==='WALK').reduce((s,l)=>s+l.duration,0)/60);
     /* Valéria (13 Dec, live test): "picking one takes it away". The trip you follow stays marked in the list */
     const chosen=!!ride&&ride.key===tripKey(it);
-    return `${it._alt?'<p class="altnote">No other reasonable route. Here\'s another departure time instead.</p>':''}<div class="trip${best?' best':''}${it.missed?' gone':''}${chosen?' chosen':''}" data-i="${i}" tabindex="0">${chosen?'<div class="folw">✓ Following this trip</div>':''}
+    return `${it._alt?`<p class="altnote">${tx('No other reasonable route. Here\'s another departure time instead.','Aucun autre trajet raisonnable. Voici plutôt un autre départ.')}</p>`:''}<div class="trip${best?' best':''}${it.missed?' gone':''}${chosen?' chosen':''}" data-i="${i}" tabindex="0">${chosen?`<div class="folw">${tx('✓ Following this trip','✓ Trajet suivi')}</div>`:''}
       <div class="lb">${when}</div>
-      <div class="top"><div class="dur">${mins(it.door)}${best?'<span class="tag">'+tag+'</span>':''}</div><div class="span">arrive ${hm(it.endTime)}</div></div>
+      <div class="top"><div class="dur">${mins(it.door)}${best?'<span class="tag">'+tag+'</span>':''}</div><div class="span">${tx('arrive','arrivée')} ${hm(it.endTime)}</div></div>
       ${routeLine(legs)}
       <div class="legs">${chips}</div>
       ${near}
-      <div class="go">${it.transfers?it.transfers+' transfer'+(it.transfers>1?'s':''):'No transfers'} · ${walkMin} min walking${it.tight?` · <span class="warn">${it.tight} tight transfer${it.tight>1?'s':''}</span>`:''}${(()=>{const f=fare(it);return f?' · '+f:''})()}</div>
-      <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>Leave</b> <small>(with ${BUF(f)} min to spare at the ${isBus(f)?'stop':'platform'})</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0,!!f&&j===0).replace(/^\s*<li\b/,`<li data-leg="${j}"`)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>Arrive</b> ${esc(shownTo)}${toSite}</span></li>${it.missed||chosen?'':`<li class="startli"><button class="btn" data-start="${i}">Start this trip</button></li>`}</ol>
+      <div class="go">${it.transfers?it.transfers+tx(' transfer',' correspondance')+(it.transfers>1?'s':''):tx('No transfers','Aucune correspondance')} · ${walkMin} min ${tx('walking','de marche')}${it.tight?` · <span class="warn">${tx(`${it.tight} tight transfer${it.tight>1?'s':''}`,`${it.tight} correspondance${it.tight>1?'s':''} serrée${it.tight>1?'s':''}`)}</span>`:''}${(()=>{const f=fare(it);return f?' · '+f:''})()}</div>
+      <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>${tx('Leave','Départ')}</b> <small>${tx(`(with ${BUF(f)} min to spare at the ${isBus(f)?'stop':'platform'})`,`(avec ${BUF(f)} min de marge ${isBus(f)?'à l’arrêt':'sur le quai'})`)}</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0,!!f&&j===0).replace(/^\s*<li\b/,`<li data-leg="${j}"`)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>${tx('Arrive','Arrivée')}</b> ${esc(shownTo)}${toSite}</span></li>${it.missed||chosen?'':`<li class="startli"><button class="btn" data-start="${i}">${tx('Start this trip','Commencer ce trajet')}</button></li>`}</ol>
     </div>`;
   }).join('');
   if(autoFollow&&Date.now()-autoFollow<90000){autoFollow=0;const k=its.findIndex(x=>!x.missed);
     if(k>=0){startRide(its[k],document.querySelector(`#out .trip[data-i="${k}"]`));
-      msg(autoWhy==='ahead'?'You\'re ahead of schedule: route recalculated from here. Following it.':'Recalculated from where you are now. Following the new route.');return}}
+      msg(autoWhy==='ahead'?tx('You\'re ahead of schedule: route recalculated from here. Following it.','Tu es en avance : trajet recalculé à partir d’ici. Je le suis.'):tx('Recalculated from where you are now. Following the new route.','Recalculé à partir d’où tu es. Je suis le nouveau trajet.'));return}}
   if(ride){const c=document.querySelector('#out .trip.chosen');if(c){const h=rideSteps(c);if(h!==ride.steps){ride.steps=h;store.set('ride',ride);drawRide()}}}
   /* step-free test: the 30 s refresh re-asked flaky servers every time; after a failed lookup, wait a minute */
   if(Date.now()>=opQuiet){fillExits();fillAccess();fillStreets();fillEntrances();fillWays();fillSite();}
@@ -1088,35 +1096,35 @@ function walkEstimate(){
   return {s:m*1.3/(SPEEDS[set.walk]||1.3),est:true};
 }
 function walkJoke(sec,est,steps){
-  const m=Math.max(1,Math.round(sec/60)),t=(est?'about ':'')+(m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+m%60+' min':''}`);
-  const quip=m<20?'Honestly, your legs might win.':m<60?'Good podcast length.':m<180?'Bring snacks.':m<480?'Maybe pack a lunch.':'Maybe not today.';
+  const m=Math.max(1,Math.round(sec/60)),t=(est?tx('about ','environ '):'')+(m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+m%60+' min':''}`);
+  const quip=m<20?tx('Honestly, your legs might win.','Franchement, tes jambes pourraient gagner.'):m<60?tx('Good podcast length.','Parfait pour un balado.'):m<180?tx('Bring snacks.','Apporte des collations.'):m<480?tx('Maybe pack a lunch.','Prévois un lunch.'):tx('Maybe not today.','Peut-être pas aujourd’hui.');
   /* stress test batch 1: with the router's walk, the line opens to show its steps */
-  return steps?`<details class="walkjoke"><summary><span>🚶 Or just walk it: <b>${t}</b>. ${quip}</span><span class="wjm">Steps</span></summary><ol class="steps">${steps}</ol></details>`
-    :`<p class="walkjoke">🚶 Or just walk it: <b>${t}</b>. ${quip}</p>`;
+  return steps?`<details class="walkjoke"><summary><span>🚶 ${tx('Or just walk it:','Ou juste à pied :')} <b>${t}</b>. ${quip}</span><span class="wjm">${tx('Steps','Étapes')}</span></summary><ol class="steps">${steps}</ol></details>`
+    :`<p class="walkjoke">🚶 ${tx('Or just walk it:','Ou juste à pied :')} <b>${t}</b>. ${quip}</p>`;
 }
 setInterval(()=>{if(last&&!document.hidden&&!document.activeElement?.closest?.('#out select'))reRender()},30000);
 const stayTxt=n=>n>=60?`${n/60} h`:`${n} min`;
 /* noT: the first walk right after "Leave" starts at the Leave time, so it shows no second time (stress test R1) */
 function step(l,legs=[],j=0,start=false,noT=false){
-  if(l.mode==='PITSTOP') return `<li class="k-stop"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${l.stay?`🛍 <b>Stop at ${esc(l.to.name)}</b> · ${stayTxt(l.stay)}<br><small>Head off again at ${hm(l.endTime)}</small>`:`📍 <b>Pass through ${esc(l.to.name)}</b>`}</span></li>`;
+  if(l.mode==='PITSTOP') return `<li class="k-stop"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${l.stay?`🛍 <b>${tx('Stop at','Arrêt à')} ${esc(l.to.name)}</b> · ${stayTxt(l.stay)}<br><small>${tx('Head off again at','Repars à')} ${hm(l.endTime)}</small>`:`📍 <b>${tx('Pass through','Passe par')} ${esc(l.to.name)}</b>`}</span></li>`;
   if(l.mode==='WALK'){
     const prev=legs[j-1],next=legs[j+1],xfer=prev&&next&&isT(prev)&&isT(next);
     /* batch 9: going to a station, no "Off the train, to Station Laurier 15 m" at the end */
     const stn=t=>norm(String(t||'').replace(/^(station|gare)\s+/i,''));
     if(!next&&prev&&isT(prev)&&(l.distance||0)<150){const a=stn(prev.to?.name),b=stn(shownTo);if(a&&b&&(a===b||b.startsWith(a+' ')||a.startsWith(b+' ')))return ''}
     const dest=l.to?.name==='END'?shownTo:l.to?.name;
-    const head=xfer?`${crossPlat(prev,next)?'<span class="xfer q">Cross-platform transfer</span>':xferTag(l)} to ${bullet(next)} <b>${esc(next.from?.name||dest)}</b>`:`Walk ${Math.max(1,Math.round(l.duration/60))} min${l.distance?` <small>(${Math.round(l.distance)} m)</small>`:''} to <b>${esc(dest)}</b>`;
+    const head=xfer?`${crossPlat(prev,next)?`<span class="xfer q">${tx('Cross-platform transfer','Correspondance quai à quai')}</span>`:xferTag(l)} ${tx('to','vers')} ${bullet(next)} <b>${esc(next.from?.name||dest)}</b>`:`${tx('Walk','Marche')} ${Math.max(1,Math.round(l.duration/60))} min${l.distance?` <small>(${Math.round(l.distance)} m)</small>`:''} ${tx('to','jusqu’à')} <b>${esc(dest)}</b>`;
     return `<li class="k-walk${start?' k-start':''}"><span class="t">${noT?'':hm(l.startTime)}</span><span class="rl"></span><span>${head}${walkSteps(l,prev,next,dest)}${xfer&&inApp()?xferAsk(l,prev,next):''}</span></li>`;
   }
   const late=l.realTime&&l.scheduledStartTime&&l.scheduledStartTime!==l.startTime?Math.round((new Date(l.startTime)-new Date(l.scheduledStartTime))/60000):0;
   const stops=(l.intermediateStops||[]).length+1;
-  const tw=l._tight!=null?`<br><span class="warn">Tight: only ${l._tight} min to make this ${isBus(l)?'bus':'connection'} (want ${BUF(l)})</span>`:'';
+  const tw=l._tight!=null?`<br><span class="warn">${tx(`Tight: only ${l._tight} min to make this ${isBus(l)?'bus':'connection'} (want ${BUF(l)})`,`Serré : seulement ${l._tight} min pour ${isBus(l)?'ce bus':'cette correspondance'} (tu en veux ${BUF(l)})`)}</span>`:'';
   const c=`--c:${esc(lineColor(l))}`,bus=isBus(l)?' k-bus':'';
   const mids=isBus(l)?[]:(l.intermediateStops||[]).map(x=>x?.name).filter(Boolean);
-  const shown=mids.length>10?[...mids.slice(0,4),`… ${mids.length-6} more stops`,...mids.slice(-2)]:mids;
+  const shown=mids.length>10?[...mids.slice(0,4),tx(`… ${mids.length-6} more stops`,`… ${mids.length-6} autres arrêts`),...mids.slice(-2)]:mids;
   const midRows=shown.map(n=>`<li class="k-mid" style="${c}"><span></span><span class="rl"></span><span>${esc(n)}</span></li>`).join('');
-  const offRow=`<li class="k-off${bus}${j===legs.length-1?' last':''}" style="${c}"><span class="t">${hm(l.endTime)}</span><span class="rl"></span><span><b>Get off</b> at ${esc(l.to?.name)}</span></li>`;
-  return `<li class="k-ride${bus}" style="${c}"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${bullet(l)} ${esc(l.headsign?'→ '+l.headsign:'')}${rush(l)}<br><small>${l.realTime?'<span class="live"></span>Live'+(late?` (${late>0?'+':''}${late} min)`:' · on time')+' · ':''}${stn(l,l.from)} → ${stn(l,l.to)} · ${stops} stop${stops>1?'s':''} · ${Math.round(l.duration/60)} min</small>${tw}${standRow(l,legs,j)}</span></li>${midRows}${offRow}`;
+  const offRow=`<li class="k-off${bus}${j===legs.length-1?' last':''}" style="${c}"><span class="t">${hm(l.endTime)}</span><span class="rl"></span><span>${tx(`<b>Get off</b> at ${esc(l.to?.name)}`,`<b>Descends</b> à ${esc(l.to?.name)}`)}</span></li>`;
+  return `<li class="k-ride${bus}" style="${c}"><span class="t">${hm(l.startTime)}</span><span class="rl"></span><span>${bullet(l)} ${esc(l.headsign?'→ '+l.headsign:'')}${rush(l)}<br><small>${l.realTime?'<span class="live"></span>'+tx('Live','En direct')+(late?` (${late>0?'+':''}${late} min)`:tx(' · on time',' · à l’heure'))+' · ':''}${stn(l,l.from)} → ${stn(l,l.to)} · ${stops} ${tx('stop','arrêt')}${stops>1?'s':''} · ${Math.round(l.duration/60)} min</small>${tw}${standRow(l,legs,j)}</span></li>${midRows}${offRow}`;
 }
 
 /* ---------- on the way: where you are along the trip ---------- */
@@ -1140,18 +1148,18 @@ function sendCount(kind,screen,vote=null){
 /* the 👍 👎 row: shown once per version, for about 12 s, at the end of a followed trip */
 const VOTE_MS=12000;
 function voteRow(){
-  if(ride.voted) return `<div class="rvote"><small>${ride.voted===1?'Thanks for the 👍':'Thanks. <a href="#feedback" data-ride="tell">Tell me what went wrong</a> (optional)'}</small></div>`;
+  if(ride.voted) return `<div class="rvote"><small>${ride.voted===1?tx('Thanks for the 👍','Merci pour le 👍'):tx('Thanks. <a href="#feedback" data-ride="tell">Tell me what went wrong</a> (optional)','Merci. <a href="#feedback" data-ride="tell">Dis-moi ce qui a cloché</a> (facultatif)')}</small></div>`;
   if(noCount()) return '';
   if(!ride.voteUntil){if(store.get('voteAsked','')===APP_VERSION) return '';
     ride.voteUntil=Date.now()+VOTE_MS;store.set('ride',ride);store.set('voteAsked',APP_VERSION);setTimeout(()=>{if(ride&&!ride.voted)drawRide()},VOTE_MS+100)}
   if(Date.now()>=ride.voteUntil) return '';
-  return `<div class="rvote"><small>How was Trajet on this trip?</small><button class="vb" data-ride="up" aria-label="Good">👍</button><button class="vb" data-ride="down" aria-label="Not good">👎</button></div>`;
+  return `<div class="rvote"><small>${tx('How was Trajet on this trip?','Trajet t’a bien servi pour ce trajet?')}</small><button class="vb" data-ride="up" aria-label="${tx('Good','Oui')}">👍</button><button class="vb" data-ride="down" aria-label="${tx('Not good','Non')}">👎</button></div>`;
 }
 function legText(l,legs,j){
-  if(l.mode==='PITSTOP') return l.stay?`Your stop at <b>${esc(l.to?.name)}</b> · ${stayTxt(l.stay)}`:`Pass through <b>${esc(l.to?.name)}</b>`;
+  if(l.mode==='PITSTOP') return l.stay?`${tx('Your stop at','Ton arrêt à')} <b>${esc(l.to?.name)}</b> · ${stayTxt(l.stay)}`:`${tx('Pass through','Passe par')} <b>${esc(l.to?.name)}</b>`;
   if(l.mode==='WALK'){const n=legs[j+1],dest=l.to?.name==='END'?ride.to:l.to?.name;
-    return n&&legs[j-1]&&isT(legs[j-1])&&isT(n)?`Transfer to ${bullet(n)} at <b>${esc(n.from?.name||dest)}</b>`:`Walk to <b>${esc(dest)}</b>`}
-  return `Ride ${bullet(l)} ${l.headsign?'→ '+esc(l.headsign):''} · get off at <b>${esc(l.to?.name)}</b>`;
+    return n&&legs[j-1]&&isT(legs[j-1])&&isT(n)?`${tx('Transfer to','Correspondance vers')} ${bullet(n)} ${tx('at','à')} <b>${esc(n.from?.name||dest)}</b>`:`${tx('Walk to','Marche jusqu’à')} <b>${esc(dest)}</b>`}
+  return `${tx('Ride','Prends')} ${bullet(l)} ${l.headsign?'→ '+esc(l.headsign):''} · ${tx('get off at','descends à')} <b>${esc(l.to?.name)}</b>`;
 }
 /* the same trip across refreshes: its lines, stops and first departure */
 const tripKey=it=>`${routeKey(it)}@${(it.legs||[]).find(isT)?.startTime||it.startTime}`;
@@ -1159,12 +1167,12 @@ const tripKey=it=>`${routeKey(it)}@${(it.legs||[]).find(isT)?.startTime||it.star
 function rideSteps(card){
   const ol=card?.querySelector('ol.steps');if(!ol) return '';
   const c=ol.cloneNode(true);c.querySelectorAll('.startli,.xask,.sendtip,select').forEach(e=>e.remove());
-  c.querySelectorAll('.stand').forEach(e=>{if(/No tip yet/.test(e.textContent))e.remove()});
+  c.querySelectorAll('.stand').forEach(e=>{if(/No tip yet|Pas encore de conseil/.test(e.textContent))e.remove()});
   return c.innerHTML;
 }
 let rideStepsOpen=true;
 function startRide(it,card){
-  ride={key:tripKey(it),steps:rideSteps(card),to:to?.name||'your destination',leaveBy:+it.leaveBy,end:+new Date(it.endTime),
+  ride={key:tripKey(it),steps:rideSteps(card),to:to?.name||tx('your destination','ta destination'),leaveBy:+it.leaveBy,end:+new Date(it.endTime),
     legs:(it.legs||[]).map(l=>({mode:l.mode,stay:l.stay,startTime:l.startTime,endTime:l.endTime,headsign:l.headsign,routeShortName:l.routeShortName,displayName:l.displayName,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,duration:l.duration,from:{name:l.from?.name,lat:l.from?.lat,lon:l.from?.lon},to:{name:l.to?.name,lat:l.to?.lat,lon:l.to?.lon}}))};
   rideAsk=null;rideStepsOpen=true;store.set('ride',ride);drawRide();if(last)reRender();$('ride').scrollIntoView({block:'start'});rideWatch();
 }
@@ -1175,7 +1183,7 @@ function resetTrip(){
   $('to').value='';$('from').value='';showStop(false);hide();
   $('mode').value='now';$('time').hidden=true;
   store.set('lastTo',null);endRide();
-  $('out').innerHTML='';msg(here?'Where to? Type a destination.':'Tap the target to use your location, then type where you\'re going.');
+  $('out').innerHTML='';msg(here?tx('Where to? Type a destination.','Où vas-tu? Tape une destination.'):msg0());
   scrollTo({top:0,behavior:'smooth'});$('to').focus({preventScroll:true});
 }
 $('resetBtn').onclick=resetTrip;
@@ -1186,12 +1194,12 @@ const ptrOn=()=>window.__trajetPTR||matchMedia('(display-mode: standalone)').mat
 let ptrY=null,ptrD=0;
 addEventListener('touchstart',e=>{ptrY=(ptrOn()&&scrollY<=0&&e.touches.length===1&&!e.target.closest('input,textarea,select,.sugg'))?e.touches[0].clientY:null;ptrD=0},{passive:true});
 addEventListener('touchmove',e=>{if(ptrY==null)return;ptrD=e.touches[0].clientY-ptrY;const p=$('ptr');
-  if(ptrD>20){p.classList.add('show');p.textContent=ptrD>PTR_PULL?'↻ Release to refresh':'↓ Pull to refresh'}else p.classList.remove('show')},{passive:true});
+  if(ptrD>20){p.classList.add('show');p.textContent=ptrD>PTR_PULL?tx('↻ Release to refresh','↻ Relâche pour actualiser'):tx('↓ Pull to refresh','↓ Tire pour actualiser')}else p.classList.remove('show')},{passive:true});
 addEventListener('touchend',()=>{if(ptrY==null)return;const go=ptrD>PTR_PULL;ptrY=null;ptrD=0;const p=$('ptr');
   if(!go){p.classList.remove('show');return}
-  p.textContent='Refreshing…';setTimeout(()=>p.classList.remove('show'),900);
+  p.textContent=tx('Refreshing…','Actualisation…');setTimeout(()=>p.classList.remove('show'),900);
   if(to&&last) run(); else location.reload()});
-const inMin=t=>{const m=Math.round((t-Date.now())/60000);return m<=0?'now':m===1?'in 1 min':`in ${m} min`};
+const inMin=t=>{const m=Math.round((t-Date.now())/60000);return m<=0?tx('now','maintenant'):tx(`in ${m} min`,`dans ${m} min`)};
 function drawRide(){
   const box=$('ride');
   if(!ride){box.hidden=true;box.innerHTML='';return}
@@ -1202,26 +1210,26 @@ function drawRide(){
   const strip=legs.map((l,j)=>`<b class="${j<cur?'done':j===cur?'on':''}" style="flex:${l.duration||1};background:${l.mode==='PITSTOP'?'#ff9f0a':l.mode==='WALK'?'var(--walk)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')};color:${l.mode==='WALK'?'var(--mute)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')}"></b>`).join('');
   const pos=Math.min(100,Math.max(0,(now-t0)/span*100));
   let nowTxt,nextTxt='';
-  if(done) nowTxt=`You should be at <b>${esc(ride.to)}</b> by now.`;
-  else if(before&&now<ride.leaveBy) nowTxt=`Leave by <b>${hm(ride.leaveBy)}</b> · ${inMin(ride.leaveBy)}`,nextTxt='Then: '+legText(legs[0],legs,0);
-  else{const l=legs[cur];nowTxt=`Now: ${legText(l,legs,cur)}`+(l.mode==='WALK'&&cur===0&&before?'':` <small>· done ${inMin(+new Date(l.endTime))}</small>`);
-    if(legs[cur+1]) nextTxt='Next: '+legText(legs[cur+1],legs,cur+1); else nextTxt=`Then you're there: arrive ${hm(ride.end)}`}
+  if(done) nowTxt=tx(`You should be at <b>${esc(ride.to)}</b> by now.`,`Tu devrais être à <b>${esc(ride.to)}</b> maintenant.`);
+  else if(before&&now<ride.leaveBy) nowTxt=`${tx('Leave by','Pars à')} <b>${hm(ride.leaveBy)}</b> · ${inMin(ride.leaveBy)}`,nextTxt=tx('Then: ','Ensuite : ')+legText(legs[0],legs,0);
+  else{const l=legs[cur];nowTxt=`${tx('Now:','Maintenant :')} ${legText(l,legs,cur)}`+(l.mode==='WALK'&&cur===0&&before?'':` <small>· ${tx('done','fini')} ${inMin(+new Date(l.endTime))}</small>`);
+    if(legs[cur+1]) nextTxt=tx('Next: ','Puis : ')+legText(legs[cur+1],legs,cur+1); else nextTxt=tx(`Then you're there: arrive ${hm(ride.end)}`,`Puis tu y es : arrivée à ${hm(ride.end)}`)}
   let ask='';
   if(done){
-    if(rideAsk==='yes') ask=`<div class="rask"><p class="yay">Congrats, you made it on time, I hope.</p><div class="row2"><button class="chip" data-ride="close">Close</button></div></div>`;
-    else if(rideAsk==='no') ask=`<div class="rask"><p>No worries. Want a new route from where you are now?</p><div class="row2"><button class="btn" data-ride="reroute">Reroute from here</button><button class="chip" data-ride="close">Stop</button></div></div>`;
-    else ask=`<div class="rask"><p>Did you make it?</p><div class="row2"><button class="btn" data-ride="yes">Yes, I'm there</button><button class="chip" data-ride="no">Not yet</button></div></div>`;
+    if(rideAsk==='yes') ask=`<div class="rask"><p class="yay">${tx('Congrats, you made it on time, I hope.','Bravo, te voilà rendu, à l’heure j’espère.')}</p><div class="row2"><button class="chip" data-ride="close">${tx('Close','Fermer')}</button></div></div>`;
+    else if(rideAsk==='no') ask=`<div class="rask"><p>${tx('No worries. Want a new route from where you are now?','Pas de souci. Un nouveau trajet à partir d’où tu es?')}</p><div class="row2"><button class="btn" data-ride="reroute">${tx('Reroute from here','Nouveau trajet d’ici')}</button><button class="chip" data-ride="close">${tx('Stop','Arrêter')}</button></div></div>`;
+    else ask=`<div class="rask"><p>${tx('Did you make it?','Tu y es?')}</p><div class="row2"><button class="btn" data-ride="yes">${tx('Yes, I\'m there','Oui, j’y suis')}</button><button class="chip" data-ride="no">${tx('Not yet','Pas encore')}</button></div></div>`;
   }
   /* one quiet question at the end of a trip, once per version; ignored, it goes away after about 12 s */
   if(done) ask+=voteRow();
   /* Valéria (13 Dec, live test): "a trip is quicker than expected: this part is done, recalculate". One tap, no confirm */
   const onStep=!done&&!(before&&now<ride.leaveBy);
   box.hidden=false;
-  box.innerHTML=`<div class="rh"><b>On your way</b><small>estimate from the timetable</small><button data-ride="close" aria-label="Stop following this trip">✕</button></div>
+  box.innerHTML=`<div class="rh"><b>${tx('On your way','En route')}</b><small>${tx('estimate from the timetable','estimation selon l’horaire')}</small><button data-ride="close" aria-label="${tx('Stop following this trip','Arrêter de suivre ce trajet')}">✕</button></div>
     <div class="rstrip" aria-hidden="true">${strip}<i style="left:${pos}%"></i></div>
-    <p class="rnow">${nowTxt}</p>${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="Plan the rest from where you are now">✓ Done · recalculate</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
+    <p class="rnow">${nowTxt}</p>${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="${tx('Plan the rest from where you are now','Planifier la suite à partir d’où tu es')}">${tx('✓ Done · recalculate','✓ Fait · recalculer')}</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
     /* KAN-23: missed a bus, a stop or a transfer? One tap: a new route from where you are, leaving now. */
-    `<button class="chip missed" data-ride="reroute" title="Plan a new route from where you are now">↺ I missed it · new route</button><button class="chip fbtn" data-ride="focus" title="One step at a time, full screen">◉ Focus view</button>`}${ride.steps?`<details class="rsteps"${rideStepsOpen?' open':''}><summary>All steps</summary><ol class="steps">${ride.steps}</ol></details>`:''}`;
+    `<button class="chip missed" data-ride="reroute" title="${tx('Plan a new route from where you are now','Planifier un nouveau trajet à partir d’où tu es')}">${tx('↺ I missed it · new route','↺ Je l’ai manqué · nouveau trajet')}</button><button class="chip fbtn" data-ride="focus" title="${tx('One step at a time, full screen','Une étape à la fois, plein écran')}">${tx('◉ Focus view','◉ Vue focus')}</button>`}${ride.steps?`<details class="rsteps"${rideStepsOpen?' open':''}><summary>${tx('All steps','Toutes les étapes')}</summary><ol class="steps">${ride.steps}</ol></details>`:''}`;
   /* Valéria (13 Dec, live test): the route stays readable while you follow it, the step you're on highlighted */
   box.querySelectorAll('.rsteps [data-leg]').forEach(li=>li.classList.toggle('now',!done&&!(before&&now<ride.leaveBy)&&+li.dataset.leg===cur));
   box.querySelector('.rsteps')?.addEventListener('toggle',e=>{rideStepsOpen=e.target.open});
@@ -1231,7 +1239,7 @@ function drawRide(){
    shows up in the last 2 minutes before you need it. Look: same colours as the app (dark glass, white, green for time), monospace. Silent. */
 let focusOn=false;
 const plainTxt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
-const forMin=t=>{const m=Math.max(0,Math.round((t-Date.now())/60000));return m<1?'less than a minute':`${m} min`};
+const forMin=t=>{const m=Math.max(0,Math.round((t-Date.now())/60000));return m<1?tx('less than a minute','moins d’une minute'):`${m} min`};
 function openFocus(){focusOn=true;$('focus').hidden=false;document.body.classList.add('focusing');drawFocus();$('focusX').focus()}
 function closeFocus(){focusOn=false;$('focus').hidden=true;document.body.classList.remove('focusing')}
 function drawFocus(){
@@ -1241,11 +1249,11 @@ function drawFocus(){
   let cur=legs.findIndex(l=>now<+new Date(l.endTime));
   const before=now<ride.leaveBy;
   let big,small,next='',ends;
-  if(now>=ride.end||cur<0){big=`You're there.`;small=plainTxt(esc(ride.to));}
-  else if(before){big='Get ready to leave';ends=ride.leaveBy;small=`Leave in ${forMin(ends)}`;next=legText(legs[0],legs,0)}
-  else{const l=legs[cur];big=plainTxt(legText(l,legs,cur));ends=+new Date(l.endTime);small=`for ${forMin(ends)}`;if(legs[cur+1])next=legText(legs[cur+1],legs,cur+1);else next=`Arrive at ${esc(ride.to)}`}
+  if(now>=ride.end||cur<0){big=tx(`You're there.`,'Tu y es.');small=plainTxt(esc(ride.to));}
+  else if(before){big=tx('Get ready to leave','Prépare-toi à partir');ends=ride.leaveBy;small=tx(`Leave in ${forMin(ends)}`,`Pars dans ${forMin(ends)}`);next=legText(legs[0],legs,0)}
+  else{const l=legs[cur];big=plainTxt(legText(l,legs,cur));ends=+new Date(l.endTime);small=tx(`for ${forMin(ends)}`,`pendant ${forMin(ends)}`);if(legs[cur+1])next=legText(legs[cur+1],legs,cur+1);else next=tx(`Arrive at ${esc(ride.to)}`,`Arrivée à ${esc(ride.to)}`)}
   const showNext=next&&ends&&ends-now<=SOON;
-  f.innerHTML=`<p class="fto">→ ${esc(ride.to)} · arrive ${hm(ride.end)}</p><p class="fnow">${esc(big)}</p><p class="fsmall">${esc(small)}</p>${showNext?`<p class="fnext"><span>Up next</span>${esc(plainTxt(next))}</p>`:''}`;
+  f.innerHTML=`<p class="fto">→ ${esc(ride.to)} · ${tx('arrive','arrivée')} ${hm(ride.end)}</p><p class="fnow">${esc(big)}</p><p class="fsmall">${esc(small)}</p>${showNext?`<p class="fnext"><span>${tx('Up next','Ensuite')}</span>${esc(plainTxt(next))}</p>`:''}`;
 }
 $('focusX').onclick=closeFocus;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&focusOn)closeFocus()});
@@ -1277,20 +1285,20 @@ function ridePos(p){
   for(let k=L.length-1;k>cur;k--){
     const a=L[k].from;if(!Number.isFinite(a?.lat)||!Number.isFinite(a?.lon)||!(isT(L[k])||L[k].mode==='PITSTOP')) continue;
     if(hav(me,a)<=50&&now<+new Date(L[k-1].endTime)-3*60000&&!(ride.ahead>=k)&&!(now-aheadAt<5*60000)){
-      ride.ahead=k;aheadAt=now;store.set('ride',ride);here={...me,name:'My location'};reroute('ahead');return}
+      ride.ahead=k;aheadAt=now;store.set('ride',ride);here={...me,name:tx('My location','Ma position')};reroute('ahead');return}
   }
 }
 /* a new route from here, and you keep following the best one: no second "Start this trip" */
 let autoFollow=0,autoWhy='';
 function reroute(why='missed'){
-  msg('Finding a new route from where you are…');
+  msg(tx('Finding a new route from where you are…','Recherche d’un nouveau trajet à partir d’où tu es…'));
   /* KAN-30: once you've reached your stop, the new route goes straight to the destination */
   const pit=ride?.legs?.find(l=>l.mode==='PITSTOP');
   if(pit&&Date.now()>=+new Date(pit.startTime)) showStop(false);
   const go=()=>{from=here;$('from').value='';$('mode').value='now';$('time').hidden=true;endRide();autoFollow=Date.now();autoWhy=why;run()};
   if(!navigator.geolocation){go();return}
-  msg('Finding you…');
-  navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude,name:'My location'};go()},()=>go(),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+  msg(tx('Finding you…','Je te localise…'));
+  navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude,name:tx('My location','Ma position')};go()},()=>go(),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 }
 $('out').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b&&shownIts[+b.dataset.start]){startRide(shownIts[+b.dataset.start],b.closest('.trip'));sendCount('use','trip/start')}});
 $('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');if(!b)return;const a=b.dataset.ride;
@@ -1381,7 +1389,7 @@ function fillExits(){
   document.querySelectorAll('#out li[data-ex]:not(.exq)').forEach(li=>{
     li.classList.add('exq');
     const [lat,lon]=li.dataset.ex.split(',').map(Number),station=li.dataset.st||'';
-    exitName(lat,lon,station).then(n=>{const sm=li.querySelector('.exn');if(n&&sm){sm.textContent=`Exit: ${n}`;sm.hidden=false}});
+    exitName(lat,lon,station).then(n=>{const sm=li.querySelector('.exn');if(n&&sm){sm.textContent=exitTxt(n);sm.hidden=false}});
   });
 }
 
@@ -1391,7 +1399,9 @@ function fillExits(){
    Only station coordinates are sent, never your location; answers are kept on the phone for 30 days. */
 const stn=(l,p)=>isRailish(l)&&Number.isFinite(p?.lat)&&Number.isFinite(p?.lon)
   ?`<span class="stn" data-st="${p.lat.toFixed(4)},${p.lon.toFixed(4)}">${esc(p.name)}</span>`:esc(p?.name);
-const ACC_MARK='<span class="acc" role="img" aria-label="elevator, step-free access" title="Elevator: step-free access">♿</span>';
+const ACC_MARK=()=>`<span class="acc" role="img" aria-label="${tx('elevator, step-free access','ascenseur, accès sans marches')}" title="${tx('Elevator: step-free access','Ascenseur : accès sans marches')}">♿</span>`;
+/* an exit's name as found ("exit 3" when only its number is known), said in the app's language */
+const exitTxt=n=>{const r=/^exit (.+)$/.exec(n||'');return tx(`Exit: ${n}`,r?`Sortie : n° ${r[1]}`:`Sortie : ${n}`)};
 async function fillAccess(){
   const els=[...document.querySelectorAll('#out .stn:not(.accq)')];if(!els.length) return;
   els.forEach(e=>e.classList.add('accq'));
@@ -1408,7 +1418,7 @@ async function fillAccess(){
         const keys=Object.keys(c);while(keys.length>300)delete c[keys.shift()];store.set('acc',c)}
     }catch{}
   }
-  els.forEach(e=>{if(c[e.dataset.st]?.a&&!e.querySelector('.acc'))e.insertAdjacentHTML('beforeend',' '+ACC_MARK)});
+  els.forEach(e=>{if(c[e.dataset.st]?.a&&!e.querySelector('.acc'))e.insertAdjacentHTML('beforeend',' '+ACC_MARK())});
 }
 
 /* ---------- KAN-39: names for walk pieces the router sends without a street name ---------- */
@@ -1615,6 +1625,13 @@ function offLimits(w){
 const TURN={DEPART:['↑','Head off'],CONTINUE:['↑','Continue'],SLIGHTLY_LEFT:['↖','Keep left'],LEFT:['↰','Turn left'],HARD_LEFT:['↰','Sharp left'],
   SLIGHTLY_RIGHT:['↗','Keep right'],RIGHT:['↱','Turn right'],HARD_RIGHT:['↱','Sharp right'],UTURN_LEFT:['↶','Turn around'],UTURN_RIGHT:['↷','Turn around'],
   CIRCLE_CLOCKWISE:['↻','Roundabout'],CIRCLE_COUNTERCLOCKWISE:['↺','Roundabout'],STAIRS:['⇅','Stairs'],ELEVATOR:['⇅','Elevator']};
+const TURN_FR={DEPART:'Pars',CONTINUE:'Continue',SLIGHTLY_LEFT:'Garde la gauche',LEFT:'Tourne à gauche',HARD_LEFT:'Tourne franchement à gauche',
+  SLIGHTLY_RIGHT:'Garde la droite',RIGHT:'Tourne à droite',HARD_RIGHT:'Tourne franchement à droite',UTURN_LEFT:'Fais demi-tour',UTURN_RIGHT:'Fais demi-tour',
+  CIRCLE_CLOCKWISE:'Carrefour giratoire',CIRCLE_COUNTERCLOCKWISE:'Carrefour giratoire',STAIRS:'Escalier',ELEVATOR:'Ascenseur'};
+const turnTxt=d=>tx(TURN[d][1],TURN_FR[d]);
+/* a change of level: "Stairs down", "Escalier : descends" */
+const lvTxt=x=>{const up=x.level.up,n=x.n>1?tx(` · ${x.n} levels`,` · ${x.n} niveaux`):'';
+  return tx(`${x.elev?'Elevator':x.d==='STAIRS'?'Stairs':'Go'} ${up?'up':'down'}`,x.elev?(up?'Monte en ascenseur':'Descends en ascenseur'):x.d==='STAIRS'?(up?'Monte l’escalier':'Descends l’escalier'):(up?'Monte':'Descends'))+n};
 /* KAN-26: a drawn arrow for each kind of step, big enough to read at a glance while walking */
 const ARROW={
   straight:'M12 20V5M6 11l6-6 6 6',
@@ -1650,6 +1667,8 @@ function decodePl(pl){
 const enu=(p,o)=>({x:(p.lon-o.lon)*111320*Math.cos(o.lat*Math.PI/180),y:(p.lat-o.lat)*110540});
 const metres=(a,b)=>{const v=enu(a,b);return Math.hypot(v.x,v.y)};
 const COMPASS=['north','northeast','east','southeast','south','southwest','west','northwest'];
+const COMPASS_FR=['vers le nord','vers le nord-est','vers l’est','vers le sud-est','vers le sud','vers le sud-ouest','vers l’ouest','vers le nord-ouest'];
+const headFr=h=>COMPASS_FR[COMPASS.indexOf(h)]||'';
 const bearing=(a,b)=>{const v=enu(b,a);return (Math.atan2(v.x,v.y)*180/Math.PI+360)%360};
 function headDeg(pts){const a=pts[0];const b=pts.find(p=>metres(p,a)>=10);return a&&b?bearing(a,b):null}
 function heading(pts){const d=headDeg(pts);return d==null?'':COMPASS[Math.round(d/45)%8]}
@@ -1666,7 +1685,7 @@ const turnOf=deg=>{const a=((deg%360)+540)%360-180,m=Math.abs(a),L=a<0;
   return m<30?'CONTINUE':m<60?(L?'SLIGHTLY_LEFT':'SLIGHTLY_RIGHT'):m<135?(L?'LEFT':'RIGHT'):m<165?(L?'HARD_LEFT':'HARD_RIGHT'):(L?'UTURN_LEFT':'UTURN_RIGHT')};
 const MEASURED=/^(CONTINUE|SLIGHTLY_|LEFT|RIGHT|HARD_|UTURN_)/;
 /* how far to walk, rounded for reading at a glance */
-const walkDist=m=>m<100?`${Math.max(5,Math.round(m/5)*5)} m`:m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(1)} km`;
+const walkDist=m=>m<100?`${Math.max(5,Math.round(m/5)*5)} m`:m<1000?`${Math.round(m/10)*10} m`:`${tx((m/1000).toFixed(1),(m/1000).toFixed(1).replace('.',','))} km`;
 /* one line per decision: merges "continue" on the same street, drops tiny wiggles, keeps level changes */
 /* KAN-38: when a step comes without its own path, cut the walk's whole path at the step lengths */
 function stepPaths(l){
@@ -1837,9 +1856,9 @@ function dirLines(l,cut,final){
 }
 /* where a walk ends, for "continue to …": a station or stop by name, else the destination */
 function lastStop(l,next,dest){
-  if(next&&isT(next)) return `<b>${esc(next.from?.name||l.to?.name||'the stop')}</b>`;
-  if(next?.mode==='PITSTOP') return `<b>${esc(next.from?.name||'your stop')}</b>`;
-  return dest&&dest!=='END'?`<b>${esc(dest)}</b>`:'your destination';
+  if(next&&isT(next)) return `<b>${esc(next.from?.name||l.to?.name||tx('the stop','l’arrêt'))}</b>`;
+  if(next?.mode==='PITSTOP') return `<b>${esc(next.from?.name||tx('your stop','ton arrêt'))}</b>`;
+  return dest&&dest!=='END'?`<b>${esc(dest)}</b>`:tx('your destination','ta destination');
 }
 /* KAN-39: which side of the street the place is on, at the end of a walk (like "on your right") */
 function destSide(l,lines){
@@ -1859,54 +1878,56 @@ function walkSteps(l,prev,next,dest){
   const metroIn=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const cut=metroIn&&!(next&&isT(next))?exitCut(l,prev.to):null;
   let lines=dirLines(l,cut,!(next&&isT(next)));if(!lines.length) return '';
-  if(crossPlat(prev,next)) return `<ol class="dir"><li>${arrow('straight')}<span>Cross the platform to <b>${esc(next.routeShortName||'the next line')}</b>${next.headsign?` toward <b>${esc(next.headsign)}</b>`:''}</span></li></ol>`;
+  /* STM's own words in French: "direction Montmorency" */
+  const toward=n=>n.headsign?tx(` toward <b>${esc(n.headsign)}</b>`,` direction <b>${esc(n.headsign)}</b>`):'';
+  if(crossPlat(prev,next)) return `<ol class="dir"><li>${arrow('straight')}<span>${tx('Cross the platform to','Traverse le quai vers')} <b>${esc(next.routeShortName||tx('the next line','la ligne suivante'))}</b>${toward(next)}</span></li></ol>`;
   /* batch 10 (Berri-UQAM 2 → 1, "head on Rue Berri" for an 8 m link): a transfer inside one station follows the signs */
   const stn=stnKey;
   if(prev&&next&&isT(prev)&&isT(next)&&stn(prev.to?.name)&&stn(prev.to?.name)===stn(next.from?.name)){
     const m=lines.filter(x=>!x.level).reduce((t,x)=>t+x.m,0),lv=lines.filter(x=>x.level);
-    const to=`<b>${esc(next.routeShortName||next.displayName||'the next line')}</b>${next.headsign?` toward <b>${esc(next.headsign)}</b>`:''}`;
-    return `<ol class="dir"><li>${arrow('straight')}<span>Follow the signs to ${to}</span>${m>=10?`<small>${walkDist(m)}</small>`:''}</li>${lv.map(x=>`<li>${arrow(x.elev?'elevator':x.level.up?'up':'down')}<span>${x.elev?'Elevator':x.d==='STAIRS'?'Stairs':'Go'} ${x.level.up?'up':'down'}${x.n>1?` · ${x.n} levels`:''}</span></li>`).join('')}</ol>`;
+    const to=`<b>${esc(next.routeShortName||next.displayName||tx('the next line','la ligne suivante'))}</b>${toward(next)}`;
+    return `<ol class="dir"><li>${arrow('straight')}<span>${tx('Follow the signs to','Suis les panneaux vers')} ${to}</span>${m>=10?`<small>${walkDist(m)}</small>`:''}</li>${lv.map(x=>`<li>${arrow(x.elev?'elevator':x.level.up?'up':'down')}<span>${lvTxt(x)}</span></li>`).join('')}</ol>`;
   }
   if(DEBUG&&DBGWALK.length<8000){DBGWALK+=`\nWalk to ${dest}:\n  `+(lines.dbg||[]).join('\n  ')+'\n  ⇒ '+lines.map(x=>`${x.d} ${x.street||'(no name)'} ${Math.round(x.m)} m`).join(' | ')+'\n';dbgDraw()}
   const side=next&&isT(next)?'':destSide(l,lines);
   const fromMetro=prev&&(prev.mode==='SUBWAY'||prev.mode==='METRO');
   const items=lines.map((x,i)=>{
-    let [,txt]=TURN[x.d],ic=TURN_ARROW[x.d];
+    let txt=turnTxt(x.d),ic=TURN_ARROW[x.d];
     if(x.level){
-      const how=x.elev?'Elevator':x.d==='STAIRS'?'Stairs':'Go';
-      if(x.level.exit){const onto=x.street||lines[i+1]?.street;txt=`${fromMetro?'Exit':'Up'} to the street${onto?` onto <b>${esc(onto)}</b>`:''}`;const ex=x.ex?` data-ex="${x.ex.lat.toFixed(6)},${x.ex.lon.toFixed(6)}" data-st="${esc(prev?.to?.name||'')}"`:'',known=x.exName?`<small class="exn">Exit: ${esc(x.exName)}</small>`:'<small class="exn" hidden></small>';
+      if(x.level.exit){const onto=x.street||lines[i+1]?.street;txt=tx(`${fromMetro?'Exit':'Up'} to the street${onto?` onto <b>${esc(onto)}</b>`:''}`,`${fromMetro?'Sors':'Monte'} à la rue${onto?`, sur <b>${esc(onto)}</b>`:''}`);const ex=x.ex?` data-ex="${x.ex.lat.toFixed(6)},${x.ex.lon.toFixed(6)}" data-st="${esc(prev?.to?.name||'')}"`:'',known=x.exName?`<small class="exn">${esc(exitTxt(x.exName))}</small>`:'<small class="exn" hidden></small>';
         return `<li${x.exName?'':ex}>${arrow('exit')}<span>${txt}${known}</span></li>`}
-      txt=`${how} ${x.level.up?'up':'down'}${x.n>1?` · ${x.n} levels`:''}`;ic=x.elev?'elevator':x.level.up?'up':'down';
-    } else if(x.d==='STAIRS'&&x.stairM) txt=`Path with about ${walkDist(x.stairM)} of stairs`; else if(i>0&&x.d==='DEPART'&&lines[i-1].level) txt=x.head?`Head ${x.head}`:'Head off';
-    else if(i===0&&(x.d==='DEPART'||x.d==='CONTINUE')) txt=fromMetro?(x.head?`Off the train, head ${x.head}`:'Off the train'):x.head?`Head ${x.head}`:(x.street?'Head off':'Start walking');
-    let on=x.street&&!x.level?` ${i===0||x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`:'';
+      txt=lvTxt(x);ic=x.elev?'elevator':x.level.up?'up':'down';
+    } else if(x.d==='STAIRS'&&x.stairM) txt=tx(`Path with about ${walkDist(x.stairM)} of stairs`,`Chemin avec environ ${walkDist(x.stairM)} d’escalier`); else if(i>0&&x.d==='DEPART'&&lines[i-1].level) txt=x.head?tx(`Head ${x.head}`,`Va ${headFr(x.head)}`):tx('Head off','Pars');
+    else if(i===0&&(x.d==='DEPART'||x.d==='CONTINUE')) txt=fromMetro?(x.head?tx(`Off the train, head ${x.head}`,`En sortant du train, va ${headFr(x.head)}`):tx('Off the train','Sors du train')):x.head?tx(`Head ${x.head}`,`Va ${headFr(x.head)}`):(x.street?tx('Head off','Pars'):tx('Start walking','Commence à marcher'));
+    let on=x.street&&!x.level?tx(` ${i===0||x.d==='DEPART'||(x.d==='CONTINUE'&&x.street===lines[i-1]?.street)?'on':'onto'} <b>${esc(x.street)}</b>`,` sur <b>${esc(x.street)}</b>`):'';
     /* batch 9 (HB → Saint-Michel): a change of street is never "Continue onto"; straight on, it's "Go straight onto" */
-    if(!x.level&&i>0&&x.d==='CONTINUE'&&x.street&&x.street!==lines[i-1]?.street&&!lines[i-1]?.level){txt='Go straight';const pv=lines[i-1];if(pv.street)txt=`From <b>${esc(pv.street)}</b>, go straight`}
+    if(!x.level&&i>0&&x.d==='CONTINUE'&&x.street&&x.street!==lines[i-1]?.street&&!lines[i-1]?.level){txt=tx('Go straight','Continue tout droit');const pv=lines[i-1];if(pv.street)txt=tx(`From <b>${esc(pv.street)}</b>, go straight`,`Depuis <b>${esc(pv.street)}</b>, continue tout droit`)}
     /* batch 9: on Montreal's tilted grid a compass word alone confuses; the first line also says which street you walk toward */
     const nxs=lines[i+1];
     /* Valéria (13 Dec 2026): no compass word on the first step of a walk. "Head along Rue Jean-Talon Est toward
        Avenue Henri-Julien", not "Head south on …" (212° read as "south" on the tilted grid) */
     const first=!x.level&&x.d!=='STAIRS'&&((i===0&&(x.d==='DEPART'||x.d==='CONTINUE'))||(i>0&&x.d==='DEPART'&&lines[i-1].level));
-    const tw=nxs&&!nxs.level&&nxs.street&&nxs.street!==x.street?` toward <b>${esc(nxs.street)}</b>`:'';
+    /* in French: "Prends Rue Ontario Est vers Avenue Papineau" ("vers", never "en direction de", which would need "d’" before a vowel) */
+    const tw=nxs&&!nxs.level&&nxs.street&&nxs.street!==x.street?tx(` toward <b>${esc(nxs.street)}</b>`,` vers <b>${esc(nxs.street)}</b>`):'';
     if(first){
       const train=fromMetro&&i===0;
-      if(x.street){txt=train?'Off the train, head':'Head';on=` along <b>${esc(x.street)}</b>${tw}`}
-      else if(tw){txt=train?'Off the train, head':'Head';on=tw}
-      else{txt=train?'Off the train':i===0?'Start walking':'Head off';on=''}
+      if(x.street){txt=train?tx('Off the train, head','En sortant du train, prends'):tx('Head','Prends');on=tx(` along <b>${esc(x.street)}</b>${tw}`,` <b>${esc(x.street)}</b>${tw}`)}
+      else if(tw){txt=train?tx('Off the train, head','En sortant du train, va'):tx('Head','Va');on=tw}
+      else{txt=train?tx('Off the train','Sors du train'):i===0?tx('Start walking','Commence à marcher'):tx('Head off','Pars');on=''}
     } else if(!x.level&&x.d==='DEPART'&&tw) on+=`,${tw}`;
     /* Valéria (stress test batch 4): anchor each turn on the street you're on, "From Rue Maguire, turn right onto
        Avenue Casgrain"; never a bare "Turn left": with no name, "turn left onto the next street" */
     if(!x.level&&i>0&&/^(SLIGHTLY_|HARD_)?(LEFT|RIGHT)$|^UTURN_/.test(x.d)){
       const pv=lines[i-1];
-      if(!pv.level&&pv.street&&pv.street!==x.street) txt=`From <b>${esc(pv.street)}</b>, ${txt[0].toLowerCase()}${txt.slice(1)}`;
-      if(!x.street&&/^(HARD_)?(LEFT|RIGHT)$/.test(x.d)) on=' onto the next street';
+      if(!pv.level&&pv.street&&pv.street!==x.street) txt=`${tx('From','Depuis')} <b>${esc(pv.street)}</b>, ${txt[0].toLowerCase()}${txt.slice(1)}`;
+      if(!x.street&&/^(HARD_)?(LEFT|RIGHT)$/.test(x.d)) on=tx(' onto the next street',' sur la prochaine rue');
     }
     /* where the walk ends (a stop or the place); the next street is no longer repeated (Valéria, batch 4) */
     const nx=lines[i+1],end=lastStop(l,next,dest);
     const to=x.level||nx||side?'':end;
     /* Valéria (stress test batch 7): no ", continue to <place>" on the last line either; the walk's heading already
        says where it ends ("Walk 10 min to …"), and the side of the street still shows below */
-    const until=to&&!x.street&&i===0?`<span class="tow"> to ${to}</span>`:'';
+    const until=to&&!x.street&&i===0?`<span class="tow"> ${tx('to','jusqu’à')} ${to}</span>`:'';
     /* the first arrow points the compass way you set off (north up, like a map) */
     const rot=i===0&&(x.d==='DEPART'||x.d==='CONTINUE')&&x.head&&!fromMetro?x.hd:null;
     return `<li>${arrow(ic,rot)}<span>${txt}${on}${until}</span>${x.m>=10?`<small>${walkDist(x.m)}</small>`:''}</li>`;
@@ -1915,16 +1936,16 @@ function walkSteps(l,prev,next,dest){
   /* stress test batch 3 (D2): a real-world warning when much of the walk is underground (Montreal's RÉSO) */
   const under=(l.steps||[]).filter((s,j)=>!(cut&&j<cut.j)&&lvl(s.fromLevel)<0&&lvl(s.toLevel)<0&&!/STAIRS|ELEVATOR/.test(s.relativeDirection)).reduce((t,s)=>t+(s.distance||0),0);
   const xferWalk=prev&&next&&isT(prev)&&isT(next);   /* a transfer inside a station is not the RÉSO */
-  const reso=under>=150&&!xferWalk?`<li class="dwarn">${arrow('warn')}<span>About ${walkDist(under)} of this walk is indoors, in the underground city (RÉSO). Follow the signs; some passages close at night.</span></li>`:'';
+  const reso=under>=150&&!xferWalk?`<li class="dwarn">${arrow('warn')}<span>${tx(`About ${walkDist(under)} of this walk is indoors, in the underground city (RÉSO). Follow the signs; some passages close at night.`,`Environ ${walkDist(under)} de cette marche se fait à l’intérieur, dans la ville souterraine (RÉSO). Suis les panneaux; certains passages ferment la nuit.`)}</span></li>`:'';
   /* stress test batch 4: private or ticketed grounds */
   const tr=lines.trim;
-  const offl=tr?`<li class="dwarn">${arrow('warn')}<span>${tr.why==='customers'?`Ticketed or customers-only grounds start here (the last ${walkDist(tr.m)}). Use the public entrance.`:`The place is set back from the street: the way in crosses a private lot or driveway, so the directions stop on the sidewalk.`}</span></li>`:'';
-  const A=lines.acc,notSF=set.sf&&A?[A.stairs>=1?`${A.stairs>=10?`about ${walkDist(A.stairs)} of `:''}stairs${A.rail==='no'?' with no handrail':A.rail==='yes'?' (with a handrail)':''}`:'',
-    A.levels?`${A.levels} level change${A.levels>1?'s':''} without an elevator`:'',A.rough>=20?`about ${walkDist(A.rough)} of rough or uneven sidewalk`:''].filter(Boolean):[];
-  const sfw=notSF.length?`<li class="dwarn">${arrow('warn')}<span>Not step-free: ${notSF.join(', ')}.</span></li>`:'';
-  const midw=lines.warn?`<li class="dwarn">${arrow('warn')}<span>Part of this walk is on a private or customers-only path. It may be closed.</span></li>`:'';
-  const there=side?`<li class="dside">${arrow('pin')}<span>${lastStop(l,next,dest).replace(/^your destination$/,'Your destination')} is on your <b>${side}</b></span></li>`:'';
-  return `<ol class="dir">${sfw}${reso}${midw}${items.slice(0,MAX).join('')}${offl}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${more} more small turns</span></li>`:''}${there}</ol>`;
+  const offl=tr?`<li class="dwarn">${arrow('warn')}<span>${tr.why==='customers'?tx(`Ticketed or customers-only grounds start here (the last ${walkDist(tr.m)}). Use the public entrance.`,`Un terrain payant ou réservé à la clientèle commence ici (les derniers ${walkDist(tr.m)}). Utilise l’entrée publique.`):tx(`The place is set back from the street: the way in crosses a private lot or driveway, so the directions stop on the sidewalk.`,`Le lieu est en retrait de la rue : l’accès traverse un stationnement ou une entrée privée, alors l’itinéraire s’arrête sur le trottoir.`)}</span></li>`:'';
+  const A=lines.acc,notSF=set.sf&&A?[A.stairs>=1?tx(`${A.stairs>=10?`about ${walkDist(A.stairs)} of `:''}stairs${A.rail==='no'?' with no handrail':A.rail==='yes'?' (with a handrail)':''}`,`${A.stairs>=10?`environ ${walkDist(A.stairs)} d’`:''}escalier${A.rail==='no'?' sans main courante':A.rail==='yes'?' (avec main courante)':''}`):'',
+    A.levels?tx(`${A.levels} level change${A.levels>1?'s':''} without an elevator`,`${A.levels} changement${A.levels>1?'s':''} de niveau sans ascenseur`):'',A.rough>=20?tx(`about ${walkDist(A.rough)} of rough or uneven sidewalk`,`environ ${walkDist(A.rough)} de trottoir abîmé ou inégal`):''].filter(Boolean):[];
+  const sfw=notSF.length?`<li class="dwarn">${arrow('warn')}<span>${tx('Not step-free:','Pas sans marches :')} ${notSF.join(', ')}.</span></li>`:'';
+  const midw=lines.warn?`<li class="dwarn">${arrow('warn')}<span>${tx('Part of this walk is on a private or customers-only path. It may be closed.','Une partie de cette marche passe par un chemin privé ou réservé à la clientèle. Il peut être fermé.')}</span></li>`:'';
+  const there=side?`<li class="dside">${arrow('pin')}<span>${tx(`${lastStop(l,next,dest).replace(/^your destination$/,'Your destination')} is on your <b>${side}</b>`,`${lastStop(l,next,dest).replace(/^ta destination$/,'Ta destination')} est à ta <b>${side==='left'?'gauche':'droite'}</b>`)}</span></li>`:'';
+  return `<ol class="dir">${sfw}${reso}${midw}${items.slice(0,MAX).join('')}${offl}${more>0?`<li><i class="ta" aria-hidden="true">…</i><span>${tx(`${more} more small turns`,`${more} autres petits virages`)}</span></li>`:''}${there}</ol>`;
 }
 /* Valéria (stress test batch 6): "Allow user to report inaccurate transfer time". One tap under a transfer: it took
    longer, or less. The trip details are filled in for you and go to the same private reports as bugs and ideas:
@@ -1936,14 +1957,14 @@ function xferAsk(l,prev,next){
   xferInfo.set(k,`Transfer from ${name(prev)} at ${at} to ${name(next)} at ${to}: Trajet showed ${mins} min${l.distance?` (${Math.round(l.distance)} m)`:''}.`);
   const done=xferSent.get(k);
   if(done) return `<div class="xask"><small>${done}</small></div>`;
-  return `<div class="xask"><small>Transfer time off?</small><button type="button" class="xb" data-xk="${esc(k)}" data-xr="longer">Took longer</button><button type="button" class="xb" data-xk="${esc(k)}" data-xr="shorter">Took less</button></div>`;
+  return `<div class="xask"><small>${tx('Transfer time off?','Temps de correspondance erroné?')}</small><button type="button" class="xb" data-xk="${esc(k)}" data-xr="longer">${tx('Took longer','Plus long')}</button><button type="button" class="xb" data-xk="${esc(k)}" data-xr="shorter">${tx('Took less','Plus court')}</button></div>`;
 }
 $('out').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-xk]');if(!b) return;
   const k=b.dataset.xk,msg0=xferInfo.get(k);if(!msg0) return;
   const box=b.closest('.xask');box.querySelectorAll('button').forEach(x=>x.disabled=true);
   const r=await sendReport('Transfer time',`${msg0} Rider says: it took ${b.dataset.xr==='longer'?'longer':'less time'}.`,'');
-  const txt=r==='sent'?'Thanks, noted ✓':r==='wait'?'You just sent one. Try again in a minute.':'Couldn\'t send. Try again later.';
+  const txt=r==='sent'?tx('Thanks, noted ✓','Merci, c’est noté ✓'):r==='wait'?tx('You just sent one. Try again in a minute.','Tu viens d’en envoyer un. Réessaie dans une minute.'):tx('Couldn\'t send. Try again later.','Envoi impossible. Réessaie plus tard.');
   if(r==='sent') xferSent.set(k,txt);
   box.innerHTML=`<small>${txt}</small>`;
   if(r!=='sent') setTimeout(()=>{if(last)reRender()},4000);
@@ -1951,21 +1972,23 @@ $('out').addEventListener('click',async e=>{
 /* transfer effort from the router's real walking time between the two platforms/stops */
 function xferTag(l){
   const s=l.duration||0,ups=dirLines(l).filter(x=>x.level).length;
-  const t=s<60?'under 1 min':`${Math.round(s/60)} min`;
-  const extra=ups?` · ${ups} level change${ups>1?'s':''}`:'';
-  return s<=120?`<span class="xfer q">Quick transfer · ${t}${extra}</span>`:s>=240?`<span class="xfer l">Long transfer · ${t}${extra}</span>`:`<span class="xfer">Transfer · ${t}${extra}</span>`;
+  const t=s<60?tx('under 1 min','moins de 1 min'):`${Math.round(s/60)} min`;
+  const extra=ups?tx(` · ${ups} level change${ups>1?'s':''}`,` · ${ups} changement${ups>1?'s':''} de niveau`):'';
+  return s<=120?`<span class="xfer q">${tx('Quick transfer','Correspondance rapide')} · ${t}${extra}</span>`:s>=240?`<span class="xfer l">${tx('Long transfer','Longue correspondance')} · ${t}${extra}</span>`:`<span class="xfer">${tx('Transfer','Correspondance')} · ${t}${extra}</span>`;
 }
 /* typical weekday rush hours in Montreal: a rule of thumb, not live crowding data */
 const MTL_TIME=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'});
 function rush(l){
   const p=Object.fromEntries(MTL_TIME.formatToParts(new Date(l.startTime)).map(x=>[x.type,x.value]));
   const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),h=+p.hour+(+p.minute)/60;
-  return wd>0&&wd<6&&((h>=7&&h<9.5)||(h>=15.5&&h<18.5))?'<span class="busy" title="Typical weekday rush hour. Not live crowding data.">Rush hour · usually busy</span>':'';
+  return wd>0&&wd<6&&((h>=7&&h<9.5)||(h>=15.5&&h<18.5))?`<span class="busy" title="${tx('Typical weekday rush hour. Not live crowding data.','Heure de pointe habituelle en semaine. Pas des données d’achalandage en direct.')}">${tx('Rush hour · usually busy','Heure de pointe · souvent bondé')}</span>`:'';
 }
 
 /* ---------- where to stand on the platform ---------- */
 /* Shared tips (reviewed from reports) go in #standData; your own stay on this phone. */
-const POS={front:'Front of the train',fmid:'Front half',mid:'Middle',bmid:'Back half',back:'Back of the train'};
+const POS_EN={front:'Front of the train',fmid:'Front half',mid:'Middle',bmid:'Back half',back:'Back of the train'};
+const POS_FR={front:'Avant du train',fmid:'Moitié avant',mid:'Milieu',bmid:'Moitié arrière',back:'Arrière du train'};
+const posTxt=()=>LANG==='fr'?POS_FR:POS_EN;
 /* batch 11 (Lionel-Groulx): cross-platform interchange. Lower level: trains toward Côte-Vertu and Angrignon; upper
    level: toward Montmorency and Honoré-Beaugrand. Between two trains on the same level you just cross the platform. */
 const SAME_LEVEL={'lionel groulx':[['cote vertu','angrignon'],['montmorency','honore beaugrand']]};
@@ -2005,15 +2028,16 @@ function standRow(l,legs,j){
   if(!isRailish(l)||!l.to?.name) return '';
   const {key,goal,nxt}=standKey(l,legs,j);
   const mine=myStand[key],sh=shared.find(t=>t.key===key);
-  const why=goal==='exit'?`for the exit at ${esc(l.to.name)}`:`to transfer to ${esc(nxt.routeShortName||nxt.displayName||'the next line')}`;
+  const POS=posTxt();
+  const why=goal==='exit'?tx(`for the exit at ${esc(l.to.name)}`,`pour la sortie à ${esc(l.to.name)}`):tx(`to transfer to ${esc(nxt.routeShortName||nxt.displayName||'the next line')}`,`pour la correspondance vers ${esc(nxt.routeShortName||nxt.displayName||'la ligne suivante')}`);
   if(mine||sh){
     const t=mine||sh;
-    const send=mine&&!mine.sent?`<div class="stand sendtip"><small>Saved on this phone. Send it to Trajet so everyone gets it?</small><button class="chip" data-share="${esc(key)}">Send tip</button><a href="#" data-nosend="${esc(key)}">not now</a></div>`:'';
-    return `<div class="stand">🧍 Stand: <b>${esc(POS[t.pos]||t.pos)}</b>${t.car?` · car ${esc(t.car)}`:''}${t.exit?` · exit <b>${esc(t.exit)}</b>`:''} <small>${why} · ${mine?(mine.sent===true?'your tip, sent':'your tip'):'shared tip'}</small>${mine?` <a href="#" data-unstand="${esc(key)}">change</a>${mine.sent==='skipped'?` <a href="#" data-share="${esc(key)}">send</a>`:''}`:''}</div>${send}`;
+    const send=mine&&!mine.sent?`<div class="stand sendtip"><small>${tx('Saved on this phone. Send it to Trajet so everyone gets it?','Enregistré sur ce téléphone. L’envoyer à Trajet pour que tout le monde en profite?')}</small><button class="chip" data-share="${esc(key)}">${tx('Send tip','Envoyer')}</button><a href="#" data-nosend="${esc(key)}">${tx('not now','pas maintenant')}</a></div>`:'';
+    return `<div class="stand">🧍 ${tx('Stand:','Place-toi :')} <b>${esc(POS[t.pos]||t.pos)}</b>${t.car?` · ${tx('car','voiture')} ${esc(t.car)}`:''}${t.exit?` · ${tx('exit','sortie')} <b>${esc(t.exit)}</b>`:''} <small>${why} · ${mine?(mine.sent===true?tx('your tip, sent','ton conseil, envoyé'):tx('your tip','ton conseil')):tx('shared tip','conseil partagé')}</small>${mine?` <a href="#" data-unstand="${esc(key)}">${tx('change','modifier')}</a>${mine.sent==='skipped'?` <a href="#" data-share="${esc(key)}">${tx('send','envoyer')}</a>`:''}`:''}</div>${send}`;
   }
   const est=posEstimate(l,legs,j);
-  if(est) return `<div class="stand est">🧍 Stand: <b>${esc(POS[est])}</b> <small>${why} · estimate from the map</small><select data-stand="${esc(key)}" aria-label="Correct where to stand"><option value="">Wrong? Fix it…</option>${Object.entries(POS).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
-  return `<div class="stand"><small>Where to stand ${why}? No tip yet.</small><select data-stand="${esc(key)}" aria-label="Save where to stand"><option value="">Add yours…</option>${Object.entries(POS).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
+  if(est) return `<div class="stand est">🧍 ${tx('Stand:','Place-toi :')} <b>${esc(POS[est])}</b> <small>${why} · ${tx('estimate from the map','estimé d’après la carte')}</small><select data-stand="${esc(key)}" aria-label="${tx('Correct where to stand','Corriger où se placer')}"><option value="">${tx('Wrong? Fix it…','Erreur? Corrige…')}</option>${Object.entries(POS).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
+  return `<div class="stand"><small>${tx(`Where to stand ${why}? No tip yet.`,`Où se placer ${why}? Pas encore de conseil.`)}</small><select data-stand="${esc(key)}" aria-label="${tx('Save where to stand','Enregistrer où se placer')}"><option value="">${tx('Add yours…','Ajoute le tien…')}</option>${Object.entries(POS).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
 }
 $('out').addEventListener('change',e=>{const s=e.target.closest('select[data-stand]');if(!s||!s.value)return;myStand[s.dataset.stand]={pos:s.value,at:Date.now()};store.set('stand',myStand);if(last)reRender()});
 $('out').addEventListener('click',e=>{
@@ -2021,9 +2045,9 @@ $('out').addEventListener('click',e=>{
   if(ns){e.preventDefault();myStand[ns.dataset.nosend].sent='skipped';store.set('stand',myStand);reRender()}
   if(u){e.preventDefault();delete myStand[u.dataset.unstand];store.set('stand',myStand);reRender()}
   if(sh){e.preventDefault();const [st,line,dir,goal]=sh.dataset.share.split('|'),t=myStand[sh.dataset.share];
-    if(inApp()){sendReport('Stand tip',`${st} · line ${line} → ${dir}\nFor: ${goal}\nStand: ${POS[t?.pos]||''}`,'').then(r=>{if(r==='sent'&&t){t.sent=true;store.set('stand',myStand);reRender()}});return}
-    if(toJira()) openMail(mailUrl(`Trajet [Stand] ${st} · line ${line} → ${dir}`,`Where to stand tip\nStation where I get off: ${st}\nLine: ${line}\nDirection: ${dir}\nFor: ${goal}\nStand: ${POS[t?.pos]||''}\nExit name (optional): `));
-    else window.open(`https://github.com/${FEEDBACK.repo}/issues/new?${new URLSearchParams({template:'stand_tip.yml',title:`[Stand] ${st} · line ${line} → ${dir}`,station:st,line,direction:dir,goal,position:POS[t?.pos]||'',version:APP_VERSION})}`,'_blank','noopener');
+    if(inApp()){sendReport('Stand tip',`${st} · line ${line} → ${dir}\nFor: ${goal}\nStand: ${POS_EN[t?.pos]||''}`,'').then(r=>{if(r==='sent'&&t){t.sent=true;store.set('stand',myStand);reRender()}});return}
+    if(toJira()) openMail(mailUrl(`Trajet [Stand] ${st} · line ${line} → ${dir}`,`Where to stand tip\nStation where I get off: ${st}\nLine: ${line}\nDirection: ${dir}\nFor: ${goal}\nStand: ${POS_EN[t?.pos]||''}\nExit name (optional): `));
+    else window.open(`https://github.com/${FEEDBACK.repo}/issues/new?${new URLSearchParams({template:'stand_tip.yml',title:`[Stand] ${st} · line ${line} → ${dir}`,station:st,line,direction:dir,goal,position:POS_EN[t?.pos]||'',version:APP_VERSION})}`,'_blank','noopener');
     if(t){t.sent=true;store.set('stand',myStand);reRender()}}
 });
 /* keep open trips open when re-drawing */
@@ -2055,13 +2079,13 @@ const amtTxt=()=>(Number.isInteger(amt)?amt:amt.toFixed(2).replace('.',','))+'$'
 /* custom amount: rounded to the cent, capped; null when it isn't a usable tip */
 const parseAmt=v=>{const n=Math.round(parseFloat(v)*100)/100;return Number.isFinite(n)&&n>=0.01?Math.min(n,AMT_MAX):null};
 function drawTip(){
-  const pp=$('payPP');pp.disabled=!ppHandle();pp.textContent=ppHandle()?`PayPal ${amtTxt()}`:'PayPal · soon';
+  const pp=$('payPP');pp.disabled=!ppHandle();pp.textContent=ppHandle()?`PayPal ${amtTxt()}`:tx('PayPal · soon','PayPal · bientôt');
   $('etAmt').textContent=amtTxt();$('etMail').textContent=revealed?mail():'••••••@••••••';
   $('wsLine').hidden=!TIP.wealthsimple;$('wsHandle').textContent=TIP.wealthsimple;
   const et=$('payET');et.disabled=!mail();
   if(et.disabled){$('etp').hidden=true}
   et.setAttribute('aria-expanded',String(!$('etp').hidden));
-  if(!copyT) $('cpMail').textContent=revealed?'Copy':'Show';
+  if(!copyT) $('cpMail').textContent=revealed?tx('Copy','Copier'):tx('Show','Afficher');
   document.querySelectorAll('#amts .chip').forEach(c=>{const on=!custom&&+c.dataset.a===chip;c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))});
   /* "not connected yet" only when no way to tip actually works */
   document.querySelector('.proto').hidden=!!(ppHandle()||(mail()&&!isDemo()));
@@ -2075,7 +2099,7 @@ function selectMail(){const r=document.createRange();r.selectNodeContents($('etM
 $('cpMail').onclick=async()=>{
   if(!revealed){revealed=true;drawTip();return}
   const b=$('cpMail');clearTimeout(copyT);
-  try{await navigator.clipboard.writeText(mail());b.textContent='Copied ✓'}catch{selectMail();b.textContent='Selected: press & hold to copy'}
+  try{await navigator.clipboard.writeText(mail());b.textContent=tx('Copied ✓','Copié ✓')}catch{selectMail();b.textContent=tx('Selected: press & hold to copy','Sélectionné : appuie longuement pour copier')}
   tipAway();
   copyT=setTimeout(()=>{copyT=0;drawTip()},2500)};
 /* Thank-you: Trajet can't see whether a tip went through, so it thanks people when they come back
@@ -2117,15 +2141,15 @@ setTimeout(drawMore,300);
 const FEEDBACK={repoCode:'dGVqYXJ0L3RpdGVwYWlyZWxhdg==',jira:''};
 FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join('');return /^[\w.-]+\/[\w.-]+$/.test(r)?r:''}catch{return ''}})();
 /* license and fork-notice links: the copies served next to this page work without JS; with JS they point at GitHub */
-if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
+/* (now in ghLinks(), run again after a language switch rebuilds the credit line) */
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.74';
+const APP_VERSION='alpha 0.75';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
-  bug:{tpl:'bug_report.yml',type:'Bug',body:'What happened?',ph:'e.g. From Berri-UQAM at 8:10, the 747 bus was missing',pre:'[Bug] '},
-  feature:{tpl:'feature_request.yml',type:'Idea',body:'What would you like Trajet to do?',ph:'e.g. Warn me when my metro line has a disruption',pre:'[Idea] '}
+  bug:{tpl:'bug_report.yml',type:'Bug',body:'What happened?',ph:'e.g. From Berri-UQAM at 8:10, the 747 bus was missing',pre:'[Bug] ',bodyFr:'Qu’est-ce qui s’est passé?',phFr:'p. ex. À Berri-UQAM à 8 h 10, le bus 747 n’est pas passé'},
+  feature:{tpl:'feature_request.yml',type:'Idea',body:'What would you like Trajet to do?',ph:'e.g. Warn me when my metro line has a disruption',pre:'[Idea] ',bodyFr:'Qu’aimerais-tu que Trajet fasse?',phFr:'p. ex. M’avertir quand ma ligne de métro a une interruption'}
 };
 /* Reports are sent straight from the app to a Jotform form (no account, nothing to open).
    The form id isn't a secret: anyone can already fill in a public form. Jotform then files each
@@ -2148,7 +2172,7 @@ const devInfo=()=>[`Trajet ${APP_VERSION}`,`Browser: ${navigator.userAgent}`,`Sc
 function drawFb(){
   const k=FB[fbKind];
   document.querySelectorAll('#feedback [data-k]').forEach(c=>{const on=c.dataset.k===fbKind;c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))});
-  $('fbBodyL').textContent=k.body;$('fbBody').placeholder=k.ph;
+  $('fbBodyL').textContent=tx(k.body,k.bodyFr);$('fbBody').placeholder=tx(k.ph,k.phFr);
   $('fbDevTxt').hidden=!$('fbDev').checked;$('fbDevTxt').textContent=devInfo();
   $('fbGo').disabled=!$('fbBody').value.trim();
 }
@@ -2163,10 +2187,19 @@ const FB_NOTE={
   app:"Goes straight to my private tracker. No account, nothing public. Please leave out home addresses.",
   jira:"Opens your email app with the report filled in, addressed to my private Jira help desk. It isn't public. Your email address comes with it so I can reply.",
   gh:'Opens a pre-filled report on GitHub in a new tab. Nothing is sent until you press Submit there, and reports on GitHub are public, so leave out personal details.'};
+const FB_NOTE_FR={
+  app:'Va directement à mon suivi privé. Aucun compte, rien de public. Évite d’y mettre une adresse personnelle, s’il te plaît.',
+  jira:'Ouvre ton app de courriel avec le signalement déjà rempli, adressé à mon centre d’aide Jira privé. Ce n’est pas public. Ton adresse courriel vient avec pour que je puisse te répondre.',
+  gh:'Ouvre un signalement prérempli sur GitHub dans un nouvel onglet. Rien n’est envoyé avant que tu touches Submit là-bas, et les signalements sur GitHub sont publics : évite les détails personnels.'};
 function fbDest(){
   const d=inApp()?'app':toJira()?'jira':'gh';
-  $('fbGo').textContent=d==='gh'?'Continue on GitHub':'Send';
-  $('fbNote').textContent=FB_NOTE[d];
+  $('fbGo').textContent=d==='gh'?tx('Continue on GitHub','Continuer sur GitHub'):tx('Send','Envoyer');
+  $('fbNote').textContent=tx(FB_NOTE[d],FB_NOTE_FR[d]);
+  if(LANG==='fr'){$('privReports').innerHTML=d==='app'
+    ?'<b>Les signalements de bogues, les idées et les conseils « où se placer »</b> sont envoyés, seulement quand tu touches Envoyer, à mon formulaire privé sur <b>Jotform</b>, qui les classe dans mon suivi privé <b>Jira</b> (Atlassian). Ils contiennent ce que tu as écrit et la version de Trajet, plus les infos de l’appareil (navigateur, taille de l’écran) seulement si tu coches la case. Aucun nom ni courriel n’est demandé. Toucher <b>Plus long / Plus court</b> sous une correspondance envoie seulement les deux lignes, la station ou les arrêts et le temps de correspondance affiché. Comme tout site web, Jotform voit ton adresse IP quand il reçoit le signalement. Rien ne va sur GitHub.'
+    :d==='jira'
+    ?'<b>Les signalements de bogues, les idées et les conseils « où se placer »</b> vont à mon centre d’aide privé <b>Jira</b> (Atlassian), seulement par un courriel que tu envoies toi-même de ta propre app de courriel. Il contient ce que tu as écrit, ton adresse courriel, la version de Trajet, et les infos de l’appareil (navigateur, taille de l’écran) seulement si tu coches la case; tu le vois avant l’envoi. Rien ne va sur GitHub.'
+    :'<b>Les signalements de bogues, les idées et les conseils « où se placer »</b> vont sur <b>GitHub</b> seulement si tu touches Submit là-bas, sous ton compte GitHub, et ils sont publics. Ils contiennent ce que tu as écrit et la version de Trajet, plus les infos de l’appareil (navigateur, taille de l’écran) seulement si tu coches la case; tu le vois avant l’envoi. Une étape automatique copie ensuite le titre, le texte et le lien de ton signalement dans mon tableau privé <b>Jira</b> (Atlassian) pour que je puisse le suivre. Rien d’autre de ton téléphone n’y va.';return}
   $('privReports').innerHTML=d==='app'
     ?'<b>Bug reports, ideas and "where to stand" tips</b> are sent, only when you press Send, to my private form on <b>Jotform</b>, which files them in my private <b>Jira</b> (Atlassian) tracker. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box. No name or email is asked for. A <b>Took longer / Took less</b> tap under a transfer sends only the two lines, the station or stops and the transfer time shown. Like any website, Jotform sees your IP address when it receives the report. Nothing goes to GitHub.'
     :d==='jira'
@@ -2188,13 +2221,13 @@ $('feedback').addEventListener('click',e=>{const b=e.target.closest('[data-k]');
 $('fbBody').addEventListener('input',drawFb);$('fbDev').addEventListener('change',drawFb);
 $('fbGo').onclick=async()=>{const msg=$('fbBody').value.trim();if(!msg)return;const k=FB[fbKind];
   if(inApp()){
-    const b=$('fbGo');b.disabled=true;b.textContent='Sending…';
+    const b=$('fbGo');b.disabled=true;b.textContent=tx('Sending…','Envoi…');
     const r=await sendReport(k.type,msg,$('fbDev').checked?devInfo():'');
-    b.textContent='Send';
-    if(r==='sent'){$('fbBody').value='';$('fbNote').textContent='Sent ✓ Thank you! It\'s in my tracker.';drawFb()}
+    b.textContent=tx('Send','Envoyer');
+    if(r==='sent'){$('fbBody').value='';$('fbNote').textContent=tx('Sent ✓ Thank you! It\'s in my tracker.','Envoyé ✓ Merci! C’est dans mon suivi.');drawFb()}
     else{b.disabled=false;$('fbNote').innerHTML=r==='wait'
-      ?'Easy there: please wait a moment before sending another one.'
-      :`Couldn't send (no connection?). Try again, or <a href="${esc(fbUrl())}" target="_blank" rel="noopener">send it on GitHub</a>.`}
+      ?tx('Easy there: please wait a moment before sending another one.','Doucement : attends un instant avant d’en envoyer un autre.')
+      :tx(`Couldn't send (no connection?). Try again, or <a href="${esc(fbUrl())}" target="_blank" rel="noopener">send it on GitHub</a>.`,`Envoi impossible (pas de connexion?). Réessaie, ou <a href="${esc(fbUrl())}" target="_blank" rel="noopener">envoie-le sur GitHub</a>.`)}
     return}
   if(toJira()) openMail(mailUrl('Trajet '+k.pre+fbTitle(),msg+($('fbDev').checked?'\n\n--\n'+devInfo():'')));
   else window.open(fbUrl(),'_blank','noopener')};
@@ -2214,9 +2247,117 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]'),d
 /* ---------- hosting info: fill in once you pick a host ---------- */
 /* KAN-14: the site is served by GitHub Pages */
 const HOST={name:'GitHub Pages',policy:'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement'};
-$('hostLine').innerHTML=HOST.name
-  ?`this site is hosted by ${esc(HOST.name)}. Like any web host, they may keep basic visit logs (such as IP address, time and browser type) to run and protect the service. I don't use those logs to track you. <a href="${esc(HOST.policy)}" target="_blank" rel="noopener">${esc(HOST.name)} privacy policy</a>.`
-  :'hosting provider to be confirmed. Like any web host, it may keep basic visit logs; this section will link to its privacy policy.';
+function drawHost(){$('hostLine').innerHTML=HOST.name
+  ?tx(`this site is hosted by ${esc(HOST.name)}. Like any web host, they may keep basic visit logs (such as IP address, time and browser type) to run and protect the service. I don't use those logs to track you. <a href="${esc(HOST.policy)}" target="_blank" rel="noopener">${esc(HOST.name)} privacy policy</a>.`,
+      `ce site est hébergé par ${esc(HOST.name)}. Comme tout hébergeur web, il peut garder des journaux de visite de base (comme l’adresse IP, l’heure et le type de navigateur) pour faire fonctionner et protéger le service. Je n’utilise pas ces journaux pour te suivre. <a href="${esc(HOST.policy)}" target="_blank" rel="noopener">Politique de confidentialité de ${esc(HOST.name)}</a>.`)
+  :tx('hosting provider to be confirmed. Like any web host, it may keep basic visit logs; this section will link to its privacy policy.','hébergeur à confirmer. Comme tout hébergeur web, il peut garder des journaux de visite de base; cette section donnera le lien vers sa politique de confidentialité.')}
+drawHost();
+
+/* ---------- TRAJ-24: French ---------- */
+/* The page's fixed text in French: [where, what, French]. 'text' and 'html' replace the content, anything else is an
+   attribute. The English stays in the page and comes back when you switch. Only leaf elements: no button that has
+   its own click handler is ever rebuilt. */
+const STATIC_FR=[
+  ['#tipTxt','text','Pourboire'],
+  ['#from','placeholder','De — Ma position'],
+  ['#loc','title','Utiliser ma position'],['#loc','aria-label','Utiliser ma position'],
+  ['#stop','placeholder','Arrêt à — station ou lieu'],
+  ['#noStop','title','Retirer l’arrêt'],['#noStop','aria-label','Retirer l’arrêt'],
+  ['.stay','aria-label','Combien de temps tu t’arrêtes'],['.stay [data-stay="0"]','text','Juste passer'],
+  ['#to','placeholder','À — adresse ou lieu'],
+  ['#swap','title','Inverser'],['#swap','aria-label','Inverser le départ et l’arrivée'],
+  ['#addStop','text','＋ Ajouter un arrêt'],
+  ['#mode','aria-label','Quand'],['#mode option[value="now"]','text','Partir maintenant'],['#mode option[value="dep"]','text','Partir à'],['#mode option[value="arr"]','text','Arriver avant'],
+  ['#time','aria-label','Heure'],
+  ['#resetBtn','text','↺ Recommencer'],['#resetBtn','title','Effacer le trajet et recommencer'],
+  ['.walk','aria-label','Vitesse de marche'],['.walk > span','text','Marche'],
+  ['.walk [data-s="slow"]','text','Lente'],['.walk [data-s="normal"]','text','Normale'],['.walk [data-s="fast"]','text','Rapide'],
+  ['#stepFree','text','♿ Sans marches'],['#stepFree','title','Éviter les escaliers si possible, et avertir des escaliers et des trottoirs abîmés'],
+  ['.bufs > summary','html','Marges d’embarquement : <span id="bufSum"></span>'],
+  ['.bufs > p','text','Du temps en plus pour rejoindre l’arrêt ou descendre au quai, ajouté avant chaque départ.'],
+  ['label[for="bufRail"]','text','Métro, REM, train'],
+  ['[data-b="bus"][data-d="-1"]','aria-label','Moins de marge pour le bus'],['[data-b="bus"][data-d="1"]','aria-label','Plus de marge pour le bus'],
+  ['[data-b="rail"][data-d="-1"]','aria-label','Moins de marge pour le métro'],['[data-b="rail"][data-d="1"]','aria-label','Plus de marge pour le métro'],
+  ['#bufReset','text','Revenir à 2 et 5 min'],
+  ['#goBtn','text','Trouver le trajet le plus rapide'],
+  ['#pnoteTxt','html','Privé : aucun suivi, seulement des comptes anonymes · <u>Comment ça marche</u>'],
+  ['#more','aria-label','Défiler pour voir la suite'],['#moreTxt','text','Plus'],
+  ['#focus','aria-label','Vue focus'],['#focusX','text','✕ Quitter le focus'],['#focusX','aria-label','Quitter la vue focus'],
+  ['#thanks b','text','Merci!'],['#thanks small','text','Chaque pourboire aide à garder Trajet gratuit.'],['#thanksX','aria-label','Fermer'],
+  ['#shareBtn','text','↗ Partager ce trajet'],
+  ['#feedback h2','text','Un bogue? Une idée?'],
+  ['#feedback > p:not(.small)','text','Trajet est en alpha et chaque signalement aide. Aucun compte requis.'],
+  ['#feedback .chips','aria-label','Type de signalement'],['#feedback [data-k="bug"]','text','Quelque chose ne marche pas'],['#feedback [data-k="feature"]','text','Idée'],
+  ['#feedback label.ck span','text','Ajouter mon navigateur et la taille de l’écran (sans lieu ni adresse)'],
+  ['#privacy h2','text','Ta vie privée'],
+  ['#privacy > p:first-of-type','text','Je ne collecte pas tes données : pas de compte, pas de pub, aucun suivi, rien qui pourrait me dire qui tu es ou où tu vas. La seule chose que Trajet m’envoie, c’est un compte anonyme, décrit plus bas. Voici exactement ce qui va où.'],
+  ['#privacy li:nth-child(1)','html','<b>Reste sur ton téléphone :</b> les lieux enregistrés, tes derniers lieux cherchés, ta dernière destination, tes réglages (langue, vitesse de marche, marges d’embarquement), tes conseils « où se placer ». Je ne les vois jamais; efface les données de ce site pour les supprimer.'],
+  ['#privacy li:nth-child(2)','html','<b>Calculé sur ton téléphone :</b> l’itinéraire à pied, les temps de correspondance, « où se placer » et l’indice d’heure de pointe viennent du trajet déjà reçu. Rien de plus n’est envoyé pour ça.'],
+  ['#privacy li:nth-child(3)','html','<b>Ta position</b> n’est lue que si tu le permets. Elle est envoyée comme point de départ au planificateur de trajets, et comme indice « près de moi » aux services d’adresses plus bas, pour que les résultats proches viennent en premier. Pendant que tu suis un trajet, et seulement si tu as déjà permis la localisation, ton téléphone vérifie où tu es pour voir si tu es en avance sur l’horaire. Cette vérification reste sur ton téléphone. Seulement si tu es en avance, un nouveau trajet est demandé à partir d’où tu es, comme n’importe quel trajet.'],
+  ['#privacy li:nth-child(4)','html','<b>Planificateur de trajets : <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a></b> reçoit tes points de départ et d’arrivée (et ton arrêt, si tu en ajoutes un), l’heure choisie et ta vitesse de marche (et que tu veux marcher sans marches, si tu actives ♿ Sans marches), plus tout nom de lieu que tu tapes pour chercher. Il renvoie des trajets, des heures en direct et l’itinéraire à pied.'],
+  ['#privacy li:nth-child(5)','html','<b>Sorties de métro, ascenseurs et noms de rues : <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></b> (par le service Overpass) reçoit seulement : les points sur la carte des stations de ton trajet et de l’endroit où ta marche quitte une station de métro, pour trouver le nom des sorties et quelles stations ont un ascenseur (♿); le point au milieu de tout bout de marche que le planificateur envoie sans nom de rue, pour nommer cette rue (si le service Overpass ne peut pas la nommer, ce même point va à <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>, le service d’adresses d’OpenStreetMap); les identifiants des chemins de ta marche, pour avertir des escaliers et des terrains privés ou payants; et l’identifiant de ta destination, pour trouver ses entrées, voir si l’entrée est payante et donner le lien vers son site officiel. Jamais ta propre position. Les réponses sont gardées sur ton téléphone 30 jours.'],
+  ['#privacy li:nth-child(6)','html','<b>Recherche d’adresses : <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Adresses Québec</a></b> (gouvernement du Québec) et <b><a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a></b> de komoot reçoivent ce que tu tapes dans les champs De et À, et ton indice « près de moi ».'],
+  ['#privCount','html','<b>Comptes anonymes : <a href="https://supabase.com/privacy" target="_blank" rel="noopener">Supabase</a></b> (ma base de données, hébergée au Canada) reçoit une ligne les jours où tu commences un trajet (au plus une par jour par téléphone), et une si tu réponds 👍 ou 👎 à la fin d’un trajet (demandé une fois par version, pendant quelques secondes). Chaque ligne contient seulement : « Trajet », la version, l’écran, le vote (s’il y en a un) et le jour. Aucun compte, identifiant d’appareil, lieu, trajet, heure ou texte. Ce n’est relié à rien d’autre, et l’app peut seulement ajouter des lignes, jamais les lire. Comme pour tout site web, Supabase voit l’adresse réseau d’où vient la requête, mais elle n’est pas gardée dans la ligne. Si ton navigateur demande aux sites de ne pas te suivre (« Do Not Track » ou Global Privacy Control), rien n’est envoyé et la question n’est pas posée.'],
+  ['#privCrash','html','<b>Rapports de plantage :</b> si Trajet plante, il propose de m’envoyer un rapport. Seulement si tu touches Envoyer, il va à mon formulaire privé sur <b>Jotform</b>, qui le classe dans mon suivi privé <b>Jira</b>. Il contient l’erreur, la version de Trajet, le navigateur et la taille de l’écran, la partie de l’app qui était ouverte et le nom des derniers boutons touchés. Jamais ce que tu as tapé, tes lieux, ta position ou ton trajet : les courriels, numéros de téléphone et coordonnées sont retirés de l’erreur avant l’envoi.'],
+  ['#privacy li:nth-child(10)','html','<b>Partager un trajet :</b> « Partager ce trajet » crée un lien qui contient la destination, et le départ et l’arrêt si tu les as tapés. Il n’inclut jamais ta propre position. Trajet ne l’envoie nulle part : tu choisis qui le reçoit, dans ta propre app de messagerie.'],
+  ['#privacy li:nth-child(11)','html','<b>Hébergement :</b> <span id="hostLine"></span>'],
+  ['#privacyTips','text','Pourboires'],
+  ['#privacyTips + p','text','Trajet ne touche jamais à ton argent. Les pourboires passent par Virement Interac ou PayPal, qui gèrent le paiement selon leurs propres politiques de confidentialité. Trajet ne voit et ne garde jamais ta carte ou tes coordonnées bancaires. Quand tu donnes un pourboire, je reçois seulement ce que ces services transmettent. Interac me montre ton nom, le montant et ton message s’il y en a un, et certaines banques montrent aussi ton courriel ou ton numéro de téléphone. PayPal me montre ton nom, ton courriel et le montant. Les boutons de pourboire sont de simples liens : aucun code de PayPal ou d’Interac ne s’exécute dans Trajet avant que tu en touches un.'],
+  ['#privacy > p.small','text','Chaque service a ses propres conditions de confidentialité.'],
+  ['#faqlink span','text','Aide et FAQ : comment tout fonctionne'],
+  ['#roadfold h2','text','Feuille de route'],
+  ['#roadfold > p:first-of-type','html','<b>Pour l’instant : du solide pour Montréal et le Grand Montréal.</b> Trajet est en <b>alpha</b> : ça marche, mais c’est encore en début de tests, alors attends-toi à des imperfections et dis-moi quand quelque chose cloche.'],
+  ['#roadfold .roadlink span','text','Voir ce qui s’en vient'],
+  ['#install h2','text','Ajouter Trajet à ton écran d’accueil'],
+  ['#install > p:nth-of-type(1)','text','Trajet s’ouvre en plein écran comme une app. Pas de magasin d’apps, rien à installer de qui que ce soit d’autre.'],
+  ['#installBtn','text','Installer Trajet'],
+  ['#install > p:nth-of-type(2)','html','<b>iPhone :</b> ouvre cette page dans <b>Safari</b>, touche <b>Partager</b> <span aria-hidden="true">(le carré avec une flèche)</span>, puis <b>Sur l’écran d’accueil</b>.'],
+  ['#install > p:nth-of-type(3)','html','<b>Android :</b> ouvre cette page dans <b>Chrome</b>, touche le menu <b>⋮</b>, puis <b>Ajouter à l’écran d’accueil</b> ou <b>Installer l’application</b>.'],
+  ['#credits h2','text','Crédits et notes'],
+  ['#credits li:nth-child(1)','html','<b>Planification des trajets et véhicules en direct :</b> <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a>, propulsé par le routeur libre <a href="https://github.com/motis-project/motis" target="_blank" rel="noopener">MOTIS</a>. <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Sources des données de transport</a> (flux GTFS et GTFS-Realtime ouverts, publiés par les sociétés de transport).'],
+  ['#credits li:nth-child(2)','html','<b>Adresses :</b> <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Référentiel québécois des adresses</a> / Adresses Québec — © Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>.'],
+  ['#credits li:nth-child(3)','html','<b>Recherche de lieux :</b> <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> de komoot (libre, Apache 2.0).'],
+  ['#credits li:nth-child(4)','html','<b>Carte et données de lieux :</b> © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, ODbL.'],
+  ['#credits li:nth-child(5)','html','<b>Pourboires :</b> PayPal et Virement Interac® sont des marques de commerce de leurs propriétaires; Trajet n’y est pas affilié.'],
+  ['#credits > p','text','Projet personnel, non commercial. Les heures sont des estimations — vérifie toujours sur le quai.'],
+  ['#madeBy','html','Trajet : idée originale, design et code de Valeria Petit. Code ouvert sous la <a href="LICENSE" data-gh="blob/main/LICENSE" target="_blank" rel="noopener">licence MIT</a>. Tu fais ta propre version? Garde ce crédit, s’il te plaît (voir l’<a href="NOTICE.md" data-gh="blob/main/NOTICE.md" target="_blank" rel="noopener">avis pour les copies</a>).'],
+  ['#tipH','text','Pourboire'],
+  ['#tipH + p','text','Je fais Trajet dans mes temps libres : gratuit, sans pub, sans les géants de la techno. Il reste gratuit tant qu’il ne me coûte que du temps. Trajet t’a fait arriver à l’heure? Paie-moi mon prochain passage de métro!'],
+  ['#tipClose','aria-label','Fermer le pourboire'],
+  ['#amtC','placeholder','Autre'],['#amtC','aria-label','Autre montant'],
+  ['#payET','text','Virement Interac'],
+  ['#payNote','text','Au Canada? Le virement Interac est l’idéal. PayPal, c’est pour les autres devises.'],
+  ['#etp > p:first-child','html','Envoie <b id="etAmt"></b> depuis ton app bancaire à :'],
+  ['#etp > p.small:not(#wsLine)','text','Dépôt automatique : aucune question de sécurité.'],
+  ['#wsLine','html','Sur Wealthsimple? Envoie à <b id="wsHandle"></b> : c’est instantané.'],
+  ['.proto','text','Prototype : les liens de paiement ne sont pas encore branchés.'],
+];
+const I18N_EN=new Map();
+const MSG0='Tap the target to use your location, then type where you\'re going.';
+const msg0=()=>tx(MSG0,'Touche la cible pour utiliser ta position, puis tape où tu vas.');
+function ghLinks(){if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`})}
+function applyLang(switched){
+  document.documentElement.lang=LANG;
+  const miss=[];
+  for(const [sel,prop,fr] of STATIC_FR){
+    const els=document.querySelectorAll(sel);if(!els.length){miss.push(sel);continue}
+    els.forEach(el=>{let m=I18N_EN.get(el);if(!m){m={};I18N_EN.set(el,m)}
+      if(!(prop in m)) m[prop]=prop==='html'?el.innerHTML:prop==='text'?el.textContent:el.getAttribute(prop);
+      const v=LANG==='fr'?fr:m[prop];
+      if(prop==='html') el.innerHTML=v; else if(prop==='text') el.textContent=v; else if(v==null) el.removeAttribute(prop); else el.setAttribute(prop,v)});
+  }
+  window.__trajetI18nMiss=miss;
+  const b=$('langBtn');b.textContent=LANG==='fr'?'EN':'FR';b.lang=LANG==='fr'?'en':'fr';b.setAttribute('aria-label',LANG==='fr'?'Switch to English':'Passer en français');
+  if(here) $('from').placeholder=tx('From — My location ✓','De — Ma position ✓');
+  if(here) here.name=tx('My location','Ma position');
+  ghLinks();drawHost();drawSaved();drawSet();drawTip();fbDest();drawFb();
+  window.__trajetCrashLang?.();
+  const m0=['Tap the target to use your location, then type where you\'re going.','Touche la cible pour utiliser ta position, puis tape où tu vas.'];
+  if(last) reRender(); else if(switched||m0.includes($('msg').textContent)) msg(here?tx('Where to? Type a destination.','Où vas-tu? Tape une destination.'):msg0());
+  drawRide();if(focusOn) drawFocus();
+}
+$('langBtn').onclick=()=>{LANG=LANG==='fr'?'en':'fr';store.set('lang',LANG);applyLang(true)};
+applyLang();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&last&&$('mode').value==='now'){locate(true)}});
 }
 </script>
