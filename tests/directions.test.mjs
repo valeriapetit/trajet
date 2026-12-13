@@ -483,7 +483,7 @@ test('KAN-38: her Villa-Maria walk: every step says "continue" and has no path o
   p.itineraries[0].legs[0].legGeometry = encodePl([at2(0, 0), at2(150, 0), at2(300, 0), at2(300, -170), at2(570, -170), at2(570, -440)]);
   const { page, ctx, errors } = await openTrip({ plan: p });
   const t = await stepsText(page);
-  assert.match(t, /Head north\s+300 m/);
+  assert.match(t, /Head north, toward Rue de Terrebonne\s+300 m/, 'batch 9: says which street you walk toward');
   assert.match(t, /[Tt]urn left onto Rue de Terrebonne\s+170 m/);
   assert.match(t, /From Chemin de la Côte-Saint-Luc, turn left onto Boulevard Décarie\s+270 m/, 'no "continue to" on the last step (Valéria, batch 7)');
   assert.match(t, /[Tt]urn left onto\s+Rue de Terrebonne/);
@@ -547,7 +547,7 @@ test('KAN-39: a noisy walk reads like a person would say it: only the real stree
   const { page, ctx, errors } = await openTrip({ plan: p });
   const items = await page.locator('.trip').first().locator('ol.dir').first().locator('li').allInnerTexts();
   assert.equal(items.length, 3, items.join(' | '));
-  assert.match(items[0], /^Head north on Rue A\s/);
+  assert.match(items[0], /^Head north on Rue A, toward Rue B\s/);
   assert.match(items[1], /^From Rue A, turn left onto Rue B\s/);
   assert.match(items[2], /^From Rue B, turn right onto Rue C\s/);
   assert.deepEqual(errors, []);
@@ -638,7 +638,7 @@ test('KAN-39: leaves the metro by the exit nearest the destination, not one end 
   const text = items.join(' | ');
   assert.match(items[0], /Exit to the street onto Avenue Laurier Est/, text);
   assert.match(items[0], /Exit: Laurier Est/);
-  assert.match(items[1], /Head west on Avenue Laurier Est\s+260 m/, text);
+  assert.match(items[1], /Head west on Avenue Laurier Est(, toward [^\n]+)?\s+260 m/, text);
   assert.doesNotMatch(text, /Saint-Joseph|Rivard/);
   assert.doesNotMatch(text, /RÉSO/, 'the skipped stretch before the nearer exit does not count as underground');
   assert.ok(calls.some(c => decodeURIComponent(c).includes('around:300')), 'asked for the station\'s exits');
@@ -1237,5 +1237,54 @@ test('after a failed map lookup, refreshing the list does not ask the servers ag
   assert.ok(n > 0);
   await page.evaluate(() => reRender()); await page.evaluate(() => reRender()); await page.waitForTimeout(800);
   assert.equal(calls.length, n, 'no new lookups while the servers are failing');
+  await ctx.close();
+});
+
+/* batch 9, metro exit survey from Henri-Bourassa */
+const shiftIt = (it, min, patch = {}) => { const mv = t => new Date(Date.parse(t) + min * 60000).toISOString();
+  return { ...it, startTime: mv(it.startTime), endTime: mv(it.endTime), legs: it.legs.map((l, i) => ({ ...l, startTime: mv(l.startTime), endTime: mv(l.endTime), ...(patch[i] || {}) })) }; };
+test('a connection with 0 min to spare is not suggested first (Laurier → Montréal-Nord, bus 48)', async () => {
+  const it = PLAN.itineraries[0];
+  const risky = { ...it, legs: it.legs.map((l, i) => i === 3 ? { ...l, startTime: '2026-12-15T13:20:00.000Z' } : l) };
+  const safe = shiftIt(it, 5, { 3: { routeShortName: '5' } });
+  const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, itineraries: [risky, safe], direct: [] }, now: BEFORE });
+  const first = await page.locator('.trip').first().innerText();
+  assert.match(first, /arrive 08:45 AM/, 'the safe option, 5 min later, comes first: ' + first);
+  assert.match(await page.locator('.trip').nth(1).innerText(), /arrive 08:40 AM/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('next to a 6 min walk, rides that arrive later and "too late" options are dropped (HB → D\'Auteuil); kept with Step-free', async () => {
+  const { page, ctx } = await openTrip({ plan: { ...PLAN, direct: [walkLeg(6 * 60)] }, now: BEFORE });
+  assert.equal(await page.locator('.trip').count(), 1);
+  assert.match(await page.locator('.trip').first().innerText(), /Walk the whole way/);
+  await ctx.close();
+  const late = await openTrip({ plan: { ...PLAN, direct: [walkLeg(6 * 60)] }, now: new Date(Date.parse(NOW) + 20 * 60000) });
+  assert.doesNotMatch(await late.page.locator('#out').innerText(), /Too late/i);
+  await late.ctx.close();
+  const sf = await openTrip({ plan: { ...PLAN, direct: [walkLeg(6 * 60)] }, now: BEFORE, init: sfOn });
+  assert.equal(await sf.page.locator('.trip').count(), 2, 'with Step-free on, the ride stays');
+  await sf.ctx.close();
+});
+test('going to the station itself: no short walk "to Station Lionel-Groulx" after getting off', async () => {
+  const it = PLAN.itineraries[0], legs = it.legs.slice();
+  legs[4] = { ...legs[4], distance: 15, duration: 20, to: { ...legs[4].to, name: 'Station Lionel-Groulx' }, steps: [st('DEPART', '', 15, [at2(0, 0), at2(15, 0)])] };
+  const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, itineraries: [{ ...it, legs }], direct: [] }, now: BEFORE, toPlace: { lat: 45.4829, lon: -73.5795, name: 'Station Lionel-Groulx' } });
+  const t = await stepsText(page);
+  assert.doesNotMatch(t, /Walk \d+ min[^\n]*to\s+Station Lionel-Groulx/, t);
+  assert.match(t, /Arrive/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('wording: "Off the train, head <way>", "Go straight onto" a new street, one line for an unnamed start then the same street', async () => {
+  const steps = [st('DEPART', '', 110, [at2(0, 0), at2(0, 110)]),                       // unnamed, east
+    st('CONTINUE', 'Rue Lajeunesse', 360, [at2(0, 110), at2(0, 470)]),                  // same way, named
+    st('CONTINUE', 'Boulevard Saint-Michel', 200, [at2(0, 470), at2(0, 670)])];          // straight on, new street
+  const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps) });
+  const items = await dirItems(page), text = items.join(' | ');
+  assert.match(items[0], /^Head east on Rue Lajeunesse, toward Boulevard Saint-Michel\s+470 m/, text);
+  assert.match(text, /From Rue Lajeunesse, go straight onto Boulevard Saint-Michel/);
+  assert.doesNotMatch(text, /Continue onto/);
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
