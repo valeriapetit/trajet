@@ -603,7 +603,7 @@ async function osmFind(q){
     /* stress test batch 5: say the town or borough (admin levels 8-10), not "Canada, Québec" */
     const ar=(m.areas||[]).filter(a=>a&&a.name),lv=ar.filter(a=>a.adminLevel>=6).sort((a,b)=>b.adminLevel-a.adminLevel);
     const areas=[...new Set((lv.length?lv:ar.filter(a=>!/^(canada|qu[ée]bec)$/i.test(a.name))).map(a=>a.name))].slice(0,2).join(', ');
-    return {lat:m.lat,lon:m.lon,type:m.type,bus:m.type==='STOP'&&busStop(m),train:m.type==='STOP'&&trainStop(m),name:m.name||street,sub:[m.type==='STOP'?'Station / stop':street!==m.name?street:'',areas].filter(Boolean).join(' · ')};
+    return {lat:m.lat,lon:m.lon,type:m.type,bus:m.type==='STOP'&&busStop(m),train:m.type==='STOP'&&trainStop(m),name:niceName(m.name||street),sub:[m.type==='STOP'?'Station / stop':street!==m.name?street:'',areas].filter(Boolean).join(' · ')};
   });
 }
 const AQ='https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Territoire/Adresse_Geocodage/GeocodeServer';
@@ -875,7 +875,10 @@ const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon
 const SMALL=new Set(['de','du','des','la','le','les','et','d','l','à','au','aux']);
 function niceName(n){
   if(typeof n!=='string'||n==='START'||n==='END'||!/[A-ZÀ-Ý]{3}/.test(n)||n!==n.toUpperCase()) return n;
-  let k=0;return n.toLowerCase().replace(/[\p{L}]+/gu,w=>(k++&&SMALL.has(w))?w:w[0].toUpperCase()+w.slice(1));
+  let k=0;return n.toLowerCase().replace(/[\p{L}]+/gu,w=>(k++&&SMALL.has(w))?w:w[0].toUpperCase()+w.slice(1))
+    /* batch 12: "Station Berri-Uqam", "Station Mcgill" */
+    .replace(/\b(Uqam|Hec|Ets|Éts|Chum|Cusm|Muhc|Rem|Stm|Ymca|Clsc|Cegep|Cégep)\b/g,w=>/^C[eé]gep$/.test(w)?w:w.toUpperCase())
+    .replace(/\b(Ma?c)(\p{Ll})(?=\p{Ll}{2})/gu,(m,a,b)=>a+b.toUpperCase());
 }
 function prep(it){
   for(const l of it.legs||[]){for(const p of [l.from,l.to,...(l.intermediateStops||[])])if(p&&p.name)p.name=niceName(p.name);if(l.headsign)l.headsign=niceName(l.headsign)}
@@ -1036,6 +1039,8 @@ function render(d){
   $('out').innerHTML=joke+its.map((it,i)=>{
     const legs=it.legs||[];
     const best=i===0&&!it.missed;
+    /* batch 12: a safer ride listed first over a tighter one that arrives sooner is not "Fastest" */
+    const tag=arrive?'Latest departure':+new Date(it.endTime)<=Math.min(...its.filter(x=>!x.missed).map(x=>+new Date(x.endTime)))?'Fastest':'Safer transfer';
     const chips=legs.map(l=>l.mode==='PITSTOP'?`<span class="w pit">${l.stay?'🛍 '+stayTxt(l.stay):'📍 via'}</span>`:l.mode==='WALK'?(l.duration>=90?`<span class="w">🚶${Math.round(l.duration/60)}</span>`:''):bullet(l)).filter(Boolean).join('<span class="w">›</span>');
     const inMin=Math.round((it.leaveBy-Date.now())/60000);
     const when=it.missed?'Too late to catch':inMin<=0?'<b class="now">Leave now</b>':`Leave by <b>${hm(it.leaveBy)}</b> · in ${inMin} min`;
@@ -1047,7 +1052,7 @@ function render(d){
     const walkMin=Math.round(legs.filter(l=>l.mode==='WALK').reduce((s,l)=>s+l.duration,0)/60);
     return `${it._alt?'<p class="altnote">No other reasonable route. Here\'s another departure time instead.</p>':''}<div class="trip${best?' best':''}${it.missed?' gone':''}" data-i="${i}" tabindex="0">
       <div class="lb">${when}</div>
-      <div class="top"><div class="dur">${mins(it.door)}${best?'<span class="tag">'+(arrive?'Latest departure':'Fastest')+'</span>':''}</div><div class="span">arrive ${hm(it.endTime)}</div></div>
+      <div class="top"><div class="dur">${mins(it.door)}${best?'<span class="tag">'+tag+'</span>':''}</div><div class="span">arrive ${hm(it.endTime)}</div></div>
       ${routeLine(legs)}
       <div class="legs">${chips}</div>
       ${near}
@@ -1230,6 +1235,8 @@ const OVERPASS_ALL=[OVERPASS,'https://overpass.private.coffee/api/interpreter','
 /* stress test batch 8 recheck: answers saved by 0.58–0.60 lacked the crosswalk tag, and some servers answered the old
    entrance query with nothing, kept as "no entrance" for 30 days. Dropped once more (opv 3). */
 if(store.get('opv',0)<3){for(const k of ['exits','acc','wnames','ents','winfo','sites','doors'])try{localStorage.removeItem(k)}catch{};store.set('opv',3)}
+/* batch 12: "no name" answers saved before 0.67 are dropped once (now kept 1 day, a name 30 days) */
+if(store.get('wnv',0)<1){try{const c=store.get('wnames',{});for(const k in c)if(!c[k].n)delete c[k];store.set('wnames',c)}catch{};store.set('wnv',1)}
 let opChain=Promise.resolve(),opRetries=0,opRetryT=0,opQuiet=0;
 const opBad=j=>!j||typeof j!=='object'||/runtime error|timed out|out of memory|rate_limited/i.test(String(j.remark||''));
 /* stress test batch 8: a server that is down can hang. Each request waits at most 7 s, a server that failed is
@@ -1348,7 +1355,7 @@ function wayName(x){
   if(x.street||x.level||x.m<40||x.pts.length<2) return '';
   const c=course(x);if(c==null) return '';
   const m=midOf(x.pts),k=`${m.lat.toFixed(4)},${m.lon.toFixed(4)},${Math.round(c/10)%18},${Math.round(x.m/10)}`,hit=store.get('wnames',{})[k];
-  if(hit&&Date.now()-hit.t<30*864e5){if(hit.n)namedLog(hit.n,x.m,hit.by||'cache');return hit.n}
+  if(hit&&Date.now()-hit.t<(hit.n?30:1)*864e5){if(hit.n)namedLog(hit.n,x.m,hit.by||'cache');return hit.n}
   if(wnPending.size<12) wnPending.set(k,{lat:m.lat,lon:m.lon,c,m:x.m,at:[0.25,0.5,0.75].map(f=>alongOf(x.pts,f))});
   return '';
 }
@@ -1394,6 +1401,11 @@ function nmFetch(p){
   };
   const pr=nmChain.then(go,go);nmChain=pr.catch(()=>{});return pr;
 }
+function nmWays(j){
+  const g=j?.geojson,name=j?.name||j?.address?.road;if(!j||j.category!=='highway'||!g||!name) return [];
+  const lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+  return lines.map(l=>({name,geometry:l.map(([lon,lat])=>({lat,lon}))}));
+}
 function nmStreet(j,p){
   const g=j?.geojson;if(!j||j.category!=='highway'||!g) return '';
   const name=j.name||j.address?.road;if(!name) return '';
@@ -1412,7 +1424,16 @@ async function fillStreets(nmOnly=false){
   }
   /* second try, one at a time: up to 6 stretches per trip */
   for(const [k,p] of need.filter(([k])=>!got[k]).slice(0,6)){
-    const r=await nmFetch(p);if(r){got[k]=nmStreet(r,p);p.by='nominatim'}
+    const r=await nmFetch(p);if(!r) continue;
+    let n=nmStreet(r,p);
+    /* batch 12 (Sherbrooke Est, 378 m): Nominatim answers with one piece of the street, often shorter than the stretch,
+       so the quarter/three-quarter check failed. Then the street is also asked at those two points, and the pieces
+       with the same name are checked together. */
+    if(!n&&p.at&&sameWayStreet(nmWays(r),{...p,at:null})){
+      const ways=nmWays(r);for(const q of [p.at[0],p.at[2]]){const r2=await nmFetch(q);ways.push(...nmWays(r2))}
+      n=sameWayStreet(ways,p);
+    }
+    got[k]=n;p.by='nominatim';
   }
   const c=store.get('wnames',{});
   for(const [k,p] of need) if(k in got){const by=p.by||'overpass';c[k]={n:got[k]||'',by,t:Date.now()};if(got[k]){found=true;namedLog(got[k],p.m||0,by)}}
@@ -1856,7 +1877,7 @@ const POS={front:'Front of the train',fmid:'Front half',mid:'Middle',bmid:'Back 
 const SAME_LEVEL={'lionel groulx':[['cote vertu','angrignon'],['montmorency','honore beaugrand']]};
 const stnKey=t=>norm(String(t||'').replace(/^(station|gare)\s+/i,''));
 const crossPlat=(a,b)=>!!(a&&b&&isT(a)&&isT(b)&&(a.routeShortName||'')!==(b.routeShortName||'')&&stnKey(a.to?.name)===stnKey(b.from?.name)
-  &&(SAME_LEVEL[stnKey(a.to?.name)]||[]).some(g=>g.includes(norm(a.headsign))&&g.includes(norm(b.headsign))));
+  &&(SAME_LEVEL[stnKey(a.to?.name)]||[]).some(g=>g.includes(stnKey(a.headsign))&&g.includes(stnKey(b.headsign))));
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const isRailish=l=>isT(l)&&!isBus(l);
 function standKey(l,legs,j){
@@ -2005,7 +2026,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 if(FEEDBACK.repo) document.querySelectorAll('a[data-gh]').forEach(a=>{a.href=`https://github.com/${FEEDBACK.repo}/${a.dataset.gh}`});
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.66';
+const APP_VERSION='alpha 0.67';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={

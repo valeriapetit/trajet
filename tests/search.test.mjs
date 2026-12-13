@@ -332,3 +332,11 @@ test('batch 11: ", Montreal" after an address is dropped (3255 rue Saint-Emile, 
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('batch 12: suggestions in capitals are written normally (STATION MCGILL → Station McGill)', async () => {
+  const { page, ctx, errors } = await open({ osm: () => [{ type: 'STOP', name: 'STATION MCGILL', lat: 45.504, lon: -73.571, areas: [{ name: 'Montréal' }] }] });
+  await type(page, 'mcgill');
+  assert.match((await rows(page))[0], /Station McGill/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
