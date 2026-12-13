@@ -1246,7 +1246,8 @@ const shiftIt = (it, min, patch = {}) => { const mv = t => new Date(Date.parse(t
 test('a connection with 0 min to spare is not suggested first (Laurier → Montréal-Nord, bus 48)', async () => {
   const it = PLAN.itineraries[0];
   const risky = { ...it, legs: it.legs.map((l, i) => i === 3 ? { ...l, startTime: '2026-12-15T13:20:00.000Z' } : l) };
-  const safe = shiftIt(it, 5, { 3: { routeShortName: '5' } });
+  const keep = i => ({ startTime: it.legs[i].startTime, endTime: it.legs[i].endTime });
+  const safe = shiftIt(it, 5, { 0: keep(0), 1: keep(1), 2: keep(2), 3: { routeShortName: '5' } }); // 6 min to change
   const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, itineraries: [risky, safe], direct: [] }, now: BEFORE });
   const first = await page.locator('.trip').first().innerText();
   assert.match(first, /arrive 08:45 AM/, 'the safe option, 5 min later, comes first: ' + first);
@@ -1286,5 +1287,59 @@ test('wording: "Off the train, head <way>", "Go straight onto" a new street, one
   assert.match(text, /From Rue Lajeunesse, go straight onto Boulevard Saint-Michel/);
   assert.doesNotMatch(text, /Continue onto/);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* batch 10 (alpha 0.65) */
+test('a short crosswalk at a corner starts the next stretch, so the turn is kept (Honoré-Beaugrand → Saint-Émile)', async () => {
+  // 30 m north, a 14 m crosswalk east, then 200 m north-east: glued to the first piece, the crosswalk bent it to ~25°
+  // and the north-east stretch (60°) looked like "the same way", so the whole walk became one line
+  const d = 60 * Math.PI / 180, E = [30 + 200 * Math.cos(d), 14 + 200 * Math.sin(d)];
+  const steps = [st('DEPART', '', 30, [at2(0, 0), at2(30, 0)]), st('CONTINUE', '', 14, [at2(30, 0), at2(30, 14)]), st('CONTINUE', '', 200, [at2(30, 14), at2(...E)])];
+  const { page, ctx, errors } = await openTrip({ plan: walkPlan(steps) });
+  const items = (await dirItems(page)).filter(t => /m$/.test(t.trim())), text = items.join(' | ');
+  assert.ok(items.length >= 2, 'the walk is not one line: ' + (await dirItems(page)).join(' | '));
+  assert.match(items[0], /\b30 m/, text);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('the last stretch is kept when nothing private or paid is on the way (step totals match the walk)', async () => {
+  const steps = [{ ...st('DEPART', 'Rue A', 150, [at2(0, 0), at2(150, 0)]), osmWay: 701 }, { ...st('RIGHT', '', 60, [at2(150, 0), at2(150, 60)]), osmWay: 0 }];
+  const overpass = { elements: [wayEl(701, { highway: 'residential', name: 'Rue A' }, [at2(0, 0), at2(150, 0)])] };
+  const { page, ctx, errors } = await openTrip({ plan: lastWalk(steps, [...at2(150, 62), '3255 Rue Saint-Émile']), overpass });
+  await page.waitForTimeout(800);
+  const text = (await dirItems(page)).join(' | ');
+  const sum = [...text.matchAll(/(\d+) m\b/g)].reduce((t, m) => t + +m[1], 0);
+  assert.ok(sum >= 200, `steps add up to the 210 m walk (${sum} m): ${text}`);
+  assert.doesNotMatch(text, /set back from the street/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('a transfer inside one station says "Follow the signs to" the next line, no street (Berri-UQAM 1 → 2)', async () => {
+  const { page, ctx, errors } = await openTrip({ now: BEFORE });
+  const t = await stepsText(page);
+  assert.match(t, /Follow the signs to 2 toward Côte-Vertu/, t);
+  assert.doesNotMatch(t, /Off the train, head/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('a transfer with under half the time you want (1 min, want 5) is not suggested first, unless it saves over 10 min', async () => {
+  const it = PLAN.itineraries[0];
+  const keep = i => ({ startTime: it.legs[i].startTime, endTime: it.legs[i].endTime });
+  const safe = m => shiftIt(it, m, { 0: keep(0), 1: keep(1), 2: keep(2), 3: { routeShortName: '5' } });
+  const a = await openTrip({ plan: { ...PLAN, itineraries: [it, safe(5)], direct: [] }, now: BEFORE });
+  assert.match(await a.page.locator('.trip').first().innerText(), /arrive 08:45 AM/, 'safe, 5 min later, first');
+  await a.ctx.close();
+  const b = await openTrip({ plan: { ...PLAN, itineraries: [it, safe(15)], direct: [] }, now: BEFORE });
+  assert.match(await b.page.locator('.trip').first().innerText(), /arrive 08:40 AM/, '15 min earlier stays first');
+  assert.deepEqual(b.errors, []);
+  await b.ctx.close();
+});
+test('?debug=1 also lists street-name lookups (Nominatim)', async () => {
+  const steps = [st('DEPART', '', 220, [at2(0, 0), at2(220, 0)])];
+  const nominatim = () => ({ category: 'highway', type: 'residential', name: 'Rue Test', geojson: { type: 'LineString', coordinates: [at2(-50, 0), at2(300, 0)].map(([la, lo]) => [lo, la]) } });
+  const { page, ctx } = await openTrip({ plan: walkPlan(steps), overpass: r => r.fulfill({ status: 500, body: '' }), nominatim, query: 'debug=1' });
+  await page.locator('#opdebug:has-text("nominatim")').waitFor({ state: 'attached', timeout: 15000 });
+  assert.match(await page.locator('#opdebug').textContent(), /nominatim street name \d+ ms ok \(Rue Test\)/);
   await ctx.close();
 });
