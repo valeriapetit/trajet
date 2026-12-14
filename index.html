@@ -119,7 +119,7 @@ body.xp .wrap>:not(.top):not(.tabs):not(#expert):not(footer):not(dialog){display
 .stand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.stand b{color:var(--ink)}.stand select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:14px}.stand a{font-size:13px;color:var(--mute)}.sendtip{background:var(--bg);border-radius:10px;padding:6px 8px}.sendtip .chip{min-height:44px}
 .ride{background:var(--card);border:1px solid var(--acc);border-radius:16px;padding:14px;margin-top:12px}
 .rh{display:flex;align-items:baseline;gap:8px}.rh b{font:800 17px -apple-system,'SF Pro Display',system-ui,sans-serif}.rh small{color:var(--mute);font-size:12px}.rh button{margin-left:auto;min-width:44px;min-height:44px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
-.ride .missed,.ride .fbtn{margin-top:8px;width:100%}
+.ride .missed,.ride .fbtn,.ride .abtn{margin-top:8px;width:100%}.ride .abtn{display:flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:inherit}.ride .abtn.on{border-color:#30d158}.ride .anote{font-size:13px;color:var(--mute);margin:6px 0 0}
 .rvote{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.rvote small{color:var(--mute)}
 .rvote .vb{background:none;border:1px solid var(--line);border-radius:999px;font-size:18px;padding:4px 12px;cursor:pointer;color:inherit}
 .ride .rdone{margin:8px 0 2px;border-color:var(--acc);font-weight:600}
@@ -335,6 +335,7 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li id="privReports"><b>Bug reports, ideas and "where to stand" tips</b> go to <b>GitHub</b> only if you press Submit there, under your GitHub account, and they're public. They contain what you wrote and the Trajet version, plus device info (browser, screen size) only if you tick that box; you see it before sending. An automatic step then copies the title, text and link of your report to my private <b>Jira</b> (Atlassian) board so I can track it. Nothing else from your phone goes there.</li>
     <li><b>Sharing a route:</b> "Share this route" makes a link that holds the destination, and the start and stop if you typed them. It never includes your own location. Trajet doesn't send it anywhere: you pick who gets it, in your own messaging app.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
+    <li id="privAlerts"><b>Trip alerts:</b> only if you tap "Notify me" on a trip you follow. Your phone's push service (Apple's, on an iPhone) gives Trajet an address that reaches only your phone. My <b>Supabase</b> database (Canada) keeps that address and the times of your alerts, each with a short code (leave, next stop, get off). Never where you're going, the stops or the words of the alerts: those stay on your phone, which shows them when the code arrives. Each alert is deleted once sent, and everything is deleted when the trip ends (12 hours later at most). Once you turn alerts on, your next trips get them too, until you turn them off.</li>
     <li id="privExpert"><b>Expert view:</b> its little map is drawn on your phone from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> data. To get it, OpenStreetMap's Overpass service receives squares of the map about 1 km wide around the bus or metro you follow (or around you, once you tap ◎). Never your exact spot. Your location is read only after you tap ◎ or "Find buses and metros near me", and only while that tab is open; it stays on your phone. For "near me", the trip planner (Transitous) receives a box about 2 km wide around you, to list the vehicles passing by. Where the vehicle is on the map is worked out on your phone from the timetable.</li>
   </ul>
   <h3 id="privacyTips">Tips</h3>
@@ -1203,9 +1204,9 @@ function startRide(it,card){
   /* the followed card glides up to the top of the list (no movement with reduced motion) */
   const c=document.querySelector('#out .trip.chosen');
   if(c&&y0!=null&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const d=y0-c.getBoundingClientRect().top;if(Math.abs(d)>4)c.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:350,easing:'cubic-bezier(.2,.8,.2,1)'})}
-  $('ride').scrollIntoView({block:'start'});rideWatch();
+  $('ride').scrollIntoView({block:'start'});rideWatch();alertsAuto();
 }
-function endRide(){rideUnwatch();ride=null;rideAsk=null;store.set('ride',null);drawRide();if(focusOn)closeFocus();if(last)reRender()}
+function endRide(){rideUnwatch();if(ride?.alerts) alertQ(alertsOff);ride=null;rideAsk=null;store.set('ride',null);drawRide();if(focusOn)closeFocus();if(last)reRender()}
 /* KAN-20: start over: clear the trip, back to "from my location, leave now". Settings and saved places stay. */
 function resetTrip(){
   to=null;from=null;last=null;shownIts=[];$('shareBtn').hidden=true;
@@ -1258,7 +1259,7 @@ function drawRide(){
     <div class="rstrip" aria-hidden="true">${strip}<i style="left:${pos}%"></i></div>
     <p class="rnow">${nowTxt}</p>${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="${tx('Plan the rest from where you are now','Planifier la suite à partir d’où tu es')}">${tx('✓ Done · recalculate','✓ Fait · recalculer')}</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
     /* KAN-23: missed a bus, a stop or a transfer? One tap: a new route from where you are, leaving now. */
-    `<button class="chip missed" data-ride="reroute" title="${tx('Plan a new route from where you are now','Planifier un nouveau trajet à partir d’où tu es')}">${tx('↺ I missed it · new route','↺ Je l’ai manqué · nouveau trajet')}</button><button class="chip fbtn" data-ride="focus" title="${tx('One step at a time, full screen','Une étape à la fois, plein écran')}">${tx('◉ Focus view','◉ Vue focus')}</button>`}${ride.steps?`<details class="rsteps"${rideStepsOpen?' open':''}><summary>${tx('All steps','Toutes les étapes')}</summary><ol class="steps">${ride.steps}</ol></details>`:''}`;
+    `<button class="chip missed" data-ride="reroute" title="${tx('Plan a new route from where you are now','Planifier un nouveau trajet à partir d’où tu es')}">${tx('↺ I missed it · new route','↺ Je l’ai manqué · nouveau trajet')}</button><button class="chip fbtn" data-ride="focus" title="${tx('One step at a time, full screen','Une étape à la fois, plein écran')}">${tx('◉ Focus view','◉ Vue focus')}</button>${alertChip()}`}${ride.steps?`<details class="rsteps"${rideStepsOpen?' open':''}><summary>${tx('All steps','Toutes les étapes')}</summary><ol class="steps">${ride.steps}</ol></details>`:''}`;
   /* Valéria (13 Dec, live test): the route stays readable while you follow it, the step you're on highlighted */
   box.querySelectorAll('.rsteps [data-leg]').forEach(li=>li.classList.toggle('now',!done&&!(before&&now<ride.leaveBy)&&+li.dataset.leg===cur));
   box.querySelector('.rsteps')?.addEventListener('toggle',e=>{rideStepsOpen=e.target.open});
@@ -1330,8 +1331,66 @@ function reroute(why='missed'){
   navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude,name:tx('My location','Ma position')};go()},()=>go(),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 }
 $('out').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b&&shownIts[+b.dataset.start]){startRide(shownIts[+b.dataset.start],b.closest('.trip'));sendCount('use','trip/start')}});
+/* ---------- trip alerts (Web Push) ---------- */
+/* Valéria (13 Dec): notifications on her iPhone. On a followed trip, one tap: "Notify me" for leave now, your stop
+   is next, get off here. iPhone: only once Trajet is on the home screen (iOS 16.4+). Permission is asked only on that
+   tap. The sender (a Supabase function) gets the phone's push address and the alert times with short codes, never
+   the words or places: those stay on the phone (sw.js reads them back). Forgotten when the trip ends. Once turned
+   on, later trips get alerts with no tap, until you turn them off. */
+var ALERT={st:'',q:Promise.resolve()};
+const PUSH_FN='https://onvxsclqhqwmgiyrbdwb.supabase.co/functions/v1/trajet-push';
+const ALERTS_URL=()=>new URL('alerts.json',location.href).href;
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const onIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const homeScreen=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const alertQ=f=>(ALERT.q=ALERT.q.then(f).catch(()=>{}));
+const keyBytes=k=>Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((k.length+3)%4)),c=>c.charCodeAt(0));
+function alertJobs(r,now=Date.now()){
+  const J=[],L=r?.legs||[],T=L.find(isT),line=l=>l.routeShortName||l.displayName||xpKind(l);
+  if(r&&r.leaveBy>now+60000) J.push({id:'l',at:r.leaveBy,t:tx('Time to leave','C’est l’heure de partir'),
+    b:T?tx(`${xpKind(T)} ${line(T)}${T.headsign?' → '+T.headsign:''} from ${T.from?.name||''} at ${hm(+new Date(T.startTime))}`,`${xpKind(T)} ${line(T)}${T.headsign?' → '+T.headsign:''} à ${T.from?.name||''} à ${hm(+new Date(T.startTime))}`)
+      :tx(`Walk to ${r.to}`,`Marche jusqu’à ${r.to}`)});
+  L.forEach((l,j)=>{if(!isT(l)) return;
+    const st=l.stops||[],pv=st.length>=3?st[st.length-2]:null,tn=pv&&(pv.d??pv.a),off=+new Date(l.endTime)-60000,to=l.to?.name||'';
+    if(tn&&tn>now) J.push({id:'n'+j,at:tn,t:tx('Your stop is next','Ton arrêt est le prochain'),b:tx(`Get off at ${to}, after ${pv.n}.`,`Descends à ${to}, après ${pv.n}.`)});
+    if(off>now&&!(tn&&off<=tn)) J.push({id:'o'+j,at:off,t:tx(`Get off at ${to}`,`Descends à ${to}`),b:L[j+1]?tx('Then: ','Ensuite : ')+plainTxt(legText(L[j+1],L,j+1)):tx(`Then you're there.`,'Puis tu y es.')})});
+  return J.sort((a,b)=>a.at-b.at).slice(0,12)}
+function alertChip(){
+  if(!ride) return '';
+  if(!pushOk()) return onIOS()&&!homeScreen()?`<a class="chip abtn" href="#install">🔔 ${tx('Alerts: add Trajet to your home screen first','Alertes : ajoute d’abord Trajet à ton écran d’accueil')}</a>`:'';
+  if(ride.alerts) return `<button class="chip abtn on" data-ride="alertsoff" aria-pressed="true"><span>🔔 ${tx('Alerts on','Alertes activées')} · <u>${tx('turn off','désactiver')}</u></span></button>`;
+  if(Notification.permission==='denied') return `<p class="anote">${tx('Alerts are blocked for Trajet in your phone’s settings.','Les alertes sont bloquées pour Trajet dans les réglages de ton téléphone.')}</p>`;
+  if(!alertJobs(ride).length) return '';
+  return `<button class="chip abtn" data-ride="alerts" aria-pressed="false">🔔 ${tx('Notify me: leave, next stop, get off','Avertis-moi : départ, prochain arrêt, descente')}</button>${ALERT.st?`<p class="anote">${ALERT.st}</p>`:''}`}
+async function alertsOn(){
+  const r=ride;if(!r||!pushOk()||Notification.permission!=='granted') return;
+  try{
+    const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){const k=(await (await fetch(PUSH_FN+'?key',{credentials:'omit',referrerPolicy:'no-referrer'})).json()).key;sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(k)})}
+    const J=alertJobs(r);
+    await (await caches.open('trajet-alerts')).put(ALERTS_URL(),new Response(JSON.stringify(Object.fromEntries(J.map(j=>[j.id,{t:j.t,b:j.b}]))),{headers:{'content-type':'application/json'}}));
+    const res=await fetch(PUSH_FN,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'content-type':'application/json'},
+      body:JSON.stringify({sub:sub.toJSON(),jobs:J.map(j=>({id:j.id,at:new Date(j.at).toISOString()}))})});
+    if(!res.ok) throw 0;
+    if(ride!==r) return;
+    r.alerts=true;ALERT.st='';store.set('ride',r);store.set('alerts',true);drawRide();
+  }catch{if(ride===r){ALERT.st=tx('Couldn’t turn on alerts. Try again in a moment.','Impossible d’activer les alertes. Réessaie dans un moment.');drawRide()}}}
+async function alertsOff(){
+  try{const reg=await navigator.serviceWorker?.getRegistration(),sub=await reg?.pushManager?.getSubscription();
+    if(sub){fetch(PUSH_FN,{method:'DELETE',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});await sub.unsubscribe()}
+    await caches.delete('trajet-alerts')}catch{}}
+/* the tap: permission is asked right inside it (iPhone needs that), the rest follows */
+function alertsTap(){
+  const p=Notification.permission==='granted'?Promise.resolve('granted'):Notification.requestPermission();
+  ALERT.st=tx('Turning on…','Activation…');drawRide();
+  Promise.resolve(p).then(v=>{if(v!=='granted'){ALERT.st='';drawRide();return}alertQ(alertsOn)});
+}
+const alertsAuto=()=>{if(ride&&store.get('alerts',false)&&pushOk()&&Notification.permission==='granted') alertQ(alertsOn)};
 $('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');if(!b)return;const a=b.dataset.ride;
   if(a==='focus'){openFocus();return}
+  if(a==='alerts'){alertsTap();return}
+  if(a==='alertsoff'){const r=ride;store.set('alerts',false);if(r){r.alerts=false;store.set('ride',r)}drawRide();alertQ(alertsOff);return}
   if(a==='close')endRide();else if(a==='yes'){rideAsk='yes';drawRide();confetti()}else if(a==='no'){rideAsk='no';drawRide()}else if(a==='reroute')reroute('missed');else if(a==='done')reroute('done');
   else if((a==='up'||a==='down')&&ride&&!ride.voted){ride.voted=a==='up'?1:-1;store.set('ride',ride);sendCount('vote','trip/end',ride.voted);drawRide()}
   else if(a==='tell'){e.preventDefault();const f=$('feedback');f.open=true;f.scrollIntoView({block:'start'})}});
@@ -2612,6 +2671,7 @@ const STATIC_FR=[
   ['#tabs','aria-label','Affichage'],['#tabPlan','text','Planifier'],
   ['#xpCv','aria-label','Carte vue d’en haut : ton trajet, ton bus ou ton métro et toi'],
   ['#xpIn','aria-label','Zoom avant'],['#xpOut','aria-label','Zoom arrière'],['#xpMe','aria-label','Me montrer sur la carte'],
+  ['#privAlerts','html','<b>Alertes de trajet :</b> seulement si tu touches « Avertis-moi » sur un trajet que tu suis. Le service de notifications de ton téléphone (celui d’Apple, sur un iPhone) donne à Trajet une adresse qui ne mène qu’à ton téléphone. Ma base de données <b>Supabase</b> (au Canada) garde cette adresse et les heures de tes alertes, chacune avec un code court (départ, prochain arrêt, descente). Jamais où tu vas, les arrêts ni les mots des alertes : ils restent sur ton téléphone, qui les affiche quand le code arrive. Chaque alerte est effacée une fois envoyée, et tout est effacé à la fin du trajet (12 heures plus tard au maximum). Une fois les alertes activées, tes prochains trajets les ont aussi, jusqu’à ce que tu les désactives.'],
   ['#privExpert','html','<b>Vue expert :</b> sa petite carte est dessinée sur ton téléphone avec les données d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Pour l’avoir, le service Overpass d’OpenStreetMap reçoit des carrés de carte d’environ 1 km autour du bus ou du métro que tu suis (ou autour de toi, une fois que tu touches ◎). Jamais ton endroit exact. Ta position n’est lue qu’après avoir touché ◎ ou « Trouver les bus et métros près de moi », et seulement pendant que cet onglet est ouvert; elle reste sur ton téléphone. Pour « près de moi », le planificateur (Transitous) reçoit une zone d’environ 2 km autour de toi, pour lister les véhicules qui passent. L’endroit où est le véhicule sur la carte est calculé sur ton téléphone selon l’horaire.'],
   ['#tipTxt','text','Pourboire'],
   ['#from','placeholder','De — Ma position'],
