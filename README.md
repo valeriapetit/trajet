@@ -12,7 +12,7 @@ Free, ad-free, private, and built only on open-source tools and open data.
 - Finds the fastest trips from your location to any address (Montreal and greater Montreal first)
 - In Quebec French or English: follows your phone's language, and one tap on FR / EN at the top switches everything at once (remembered on your phone). Directions use the STM's own words ("direction Montmorency"). The Help & FAQ and roadmap pages are still in English
 - Trip alerts (🔔 Notify me on a followed trip): your phone tells you when to leave, when your stop is next and when to get off, even locked. iPhone: iOS 16.4+ with Trajet on the home screen. The sender (supabase/functions/trajet-push) keeps only the phone's push address and alert times with short codes; the words stay on the phone
-- Expert view, its own tab: your bus or metro seen from above on a pale street map with street and station names, drawn from OpenStreetMap, moving along its line. A trip you started shows up there with no typing; otherwise pick a line from your search, or tap "Find buses and metros near me". The vehicle's spot is estimated from the timetable (live-adjusted where available), not GPS. Location only after a tap, only while the tab is open
+- Expert view, its own tab: your bus or metro seen from above on a pale street map with street and station names, drawn from OpenStreetMap, moving along its line, with the one before and the one after yours. A trip you started shows up there with no typing; otherwise pick a line from your search, or tap "Find buses and metros near me". The vehicle's spot is estimated from the timetable (live-adjusted where available), not GPS. Location only after a tap, only while the tab is open
 - Shows **when to leave the door**: walk to the stop + a boarding buffer (bus 2 min, metro/REM/train 5 min, adjustable)
 - Adjustable walking speed (slow / normal / fast)
 - Live vehicle times where the transit agency publishes them
@@ -88,7 +88,7 @@ If sending fails, the app offers the GitHub link.
 
 ## Versions
 
-The version shows at the bottom of the page (for example "Trajet alpha 0.79") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
+The version shows at the bottom of the page (for example "Trajet alpha 0.80") and is added automatically to every bug report, idea and where-to-stand tip. It reads `alpha 0.N`, where N is the number of the GitHub pull request that ships the release: bump `APP_VERSION` in `index.html` in that pull request.
 
 ## Tests
 ```

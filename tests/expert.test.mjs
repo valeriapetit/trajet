@@ -5,7 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { NOW, planXp, enc } from './fixture.mjs';
+import { NOW, planXp, enc, at } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -24,11 +24,11 @@ const OVERPASS = { elements: [
   { type: 'way', id: 3, tags: { leisure: 'park' }, geometry: [{ lat: 45.5250, lon: -73.5510 }, { lat: 45.5250, lon: -73.5495 }, { lat: 45.5240, lon: -73.5495 }, { lat: 45.5250, lon: -73.5510 }] }] };
 const ME = { latitude: 45.5271, longitude: -73.5493 };
 
-async function open({ locale = 'en-US', geo = true, hash = '', nearSegs = null, seen = {}, dsf = 1 } = {}) {
+async function open({ locale = 'en-US', geo = true, hash = '', nearSegs = null, seen = {}, dsf = 1, stops = null } = {}) {
   const ctx = await browser.newContext({ locale, timezoneId: 'America/Toronto', deviceScaleFactor: dsf, ...(geo ? { geolocation: ME, permissions: ['geolocation'] } : {}) });
   const page = await ctx.newPage();
   const errors = [];
-  seen.map = []; seen.near = []; seen.trip = [];
+  seen.map = []; seen.near = []; seen.trip = []; seen.stops = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.clock.install({ time: new Date(NOW.getTime() - 10 * 60000) });   // 7:50
   await page.addInitScript(() => {
@@ -41,6 +41,7 @@ async function open({ locale = 'en-US', geo = true, hash = '', nearSegs = null, 
     if (u.startsWith(base)) return r.continue();
     if (/\/api\/v\d+\/plan/.test(u)) return r.fulfill({ json: planXp() });
     if (/\/api\/v\d+\/map\/trips/.test(u)) { seen.near.push(u); return nearSegs ? r.fulfill({ json: nearSegs() }) : r.fulfill({ status: 500 }); }
+    if (/\/api\/v\d+\/stoptimes\?/.test(u)) { seen.stops.push(u); return stops ? r.fulfill({ json: stops(new URL(u).searchParams.get('stopId')) }) : r.fulfill({ status: 500 }); }
     if (/\/api\/v\d+\/trip\?/.test(u)) { seen.trip.push(u); return r.fulfill({ status: 404 }); }
     if (u.includes('overpass-api.de')) { const b = decodeURIComponent((r.request().postData() || '').replace(/\+/g, ' ')); if (b.includes('"building"')) seen.map.push(b); return r.fulfill({ json: b.includes('"building"') ? OVERPASS : { elements: [] } }); }
     return r.abort();
@@ -151,6 +152,38 @@ test('v2: a pale, sharp map with street and station names, so you can see where 
   assert.ok(labels.includes('Rue Saint-Denis'), 'street names: ' + labels.join(', '));
   assert.ok(labels.includes('Beaudry'), 'station names: ' + labels.join(', '));
   assert.ok(await pixels(page, '#00a650') > 40, 'line 1 drawn thick in its colour');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* departures at a stop: line 1 toward Angrignon at Papineau, line 2 toward Côte-Vertu at Berri-UQAM, plus others to ignore */
+const dep = (stop, line, head, min, tripId = 'x' + line + min) => ({ place: { name: stop, departure: at(min), scheduledDeparture: at(min) }, routeShortName: line, headsign: head, tripId, mode: 'SUBWAY' });
+const STOPS = id => ({ stopTimes: id === 'stm_PAP'
+  ? [dep('Papineau', '1', 'Angrignon', 4), dep('Papineau', '1', 'Angrignon', 8), dep('Papineau', '1', 'Honoré-Beaugrand', 10), dep('Papineau', '1', 'Angrignon', 12, 'T1'), dep('Papineau', '1', 'Angrignon', 17), dep('Papineau', '1', 'Angrignon', 22)]
+  : id === 'stm_BER' ? [dep('Berri-UQAM', '2', 'Côte-Vertu', 17), dep('Berri-UQAM', '4', 'Longueuil', 19), dep('Berri-UQAM', '2', 'Côte-Vertu', 21, 'T2'), dep('Berri-UQAM', '2', 'Côte-Vertu', 26)] : [] });
+
+test('the one before yours and the one after: when they leave your stop, and on the map while on your stretch (TRAJ-41)', async () => {
+  const seen = {};
+  const { page, ctx, errors } = await open({ seen, stops: STOPS });
+  await startTrip(page);
+  await goTo(page, '08:05');
+  await page.locator('#tabXp').click();
+  await page.waitForFunction(() => /Next one/.test(document.getElementById('xpHud').innerText));
+  assert.match(await hud(page), /Previous one 0?8:08( AM)? \(in 3 min\) · Next one 0?8:17( AM)? \(in 12 min\)/);
+  assert.ok(seen.stops.some(u => u.includes('stopId=stm_PAP')), 'asks the departures at your stop');
+  await goTo(page, '08:10');
+  await page.evaluate(() => window.__trajetXp.draw());
+  assert.match(await hud(page), /Previous one 0?8:08( AM)? \(left 2 min ago\)/);
+  // on line 2: the previous one is 4 min ahead on your stretch, the next one 5 min behind
+  await goTo(page, '08:24');
+  await page.waitForFunction(() => /Next one: 5 min behind/.test(document.getElementById('xpHud').innerText));
+  assert.match(await hud(page), /Previous one: 4 min ahead · Next one: 5 min behind/);
+  await page.evaluate(() => window.__trajetXp.draw());
+  assert.deepEqual(await page.evaluate(() => window.__trajetXp.ghosts()), [{ ahead: true, m: 4 }], 'only the one ahead is on your stretch yet');
+  await goTo(page, '08:27');
+  await page.evaluate(() => window.__trajetXp.draw());
+  assert.deepEqual(await page.evaluate(() => window.__trajetXp.ghosts()), [{ ahead: false, m: 5 }], 'now the one behind has left Berri-UQAM; the one ahead is past Lionel-Groulx');
+  assert.ok(seen.stops.length <= 3, 'asked once per ride, not every second: ' + seen.stops.length);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
