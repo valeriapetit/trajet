@@ -1,4 +1,4 @@
-// TRAJ-41: expert mode, its own tab: your bus or metro from above on a pixel map from OpenStreetMap.  Run:  npm test
+// TRAJ-41: expert mode, its own tab: your bus or metro from above on a pale map from OpenStreetMap.  Run:  npm test
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -24,8 +24,8 @@ const OVERPASS = { elements: [
   { type: 'way', id: 3, tags: { leisure: 'park' }, geometry: [{ lat: 45.5250, lon: -73.5510 }, { lat: 45.5250, lon: -73.5495 }, { lat: 45.5240, lon: -73.5495 }, { lat: 45.5250, lon: -73.5510 }] }] };
 const ME = { latitude: 45.5271, longitude: -73.5493 };
 
-async function open({ locale = 'en-US', geo = true, hash = '', nearSegs = null, seen = {} } = {}) {
-  const ctx = await browser.newContext({ locale, timezoneId: 'America/Toronto', ...(geo ? { geolocation: ME, permissions: ['geolocation'] } : {}) });
+async function open({ locale = 'en-US', geo = true, hash = '', nearSegs = null, seen = {}, dsf = 1 } = {}) {
+  const ctx = await browser.newContext({ locale, timezoneId: 'America/Toronto', deviceScaleFactor: dsf, ...(geo ? { geolocation: ME, permissions: ['geolocation'] } : {}) });
   const page = await ctx.newPage();
   const errors = [];
   seen.map = []; seen.near = []; seen.trip = [];
@@ -129,8 +129,28 @@ test('following a started trip: no typing, the metro moves along its line by the
   assert.ok(seen.map.some(b => b.includes('(45.52,-73.56,45.53,-73.55)')), 'MAP:'+seen.map.join('\n')+' TILES:'+await page.evaluate(() => window.__trajetXp.tiles().join(' ')));
   assert.ok(seen.map.every(b => !b.includes('45.5271')), 'no exact point is sent');
   assert.ok(await pixels(page, '#00a650') > 10, 'line 1 is drawn in green');
-  assert.ok(await pixels(page, '#525866') > 10, 'the main street is drawn');
-  assert.ok(await pixels(page, '#20242d') > 5, 'the building roof is drawn');
+  assert.ok(await pixels(page, '#fffdf6') > 10, 'the main street is drawn');
+  assert.ok(await pixels(page, '#e3dfd7') > 5, 'the building is drawn');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('v2: a pale, sharp map with street and station names, so you can see where to walk (TRAJ-41)', async () => {
+  const { page, ctx, errors } = await open({ dsf: 2 });
+  await startTrip(page);
+  await goTo(page, '08:13');
+  await page.locator('#tabXp').click();
+  await page.waitForFunction(() => window.__trajetXp.tiles().some(t => t.endsWith(':ok')));
+  await page.evaluate(() => window.__trajetXp.draw());
+  const cv = await page.evaluate(() => { const c = document.getElementById('xpCv'); return { w: c.width, css: c.getBoundingClientRect().width, r: getComputedStyle(c).imageRendering }; });
+  assert.notEqual(cv.r, 'pixelated', 'smooth, not blocky');
+  assert.ok(cv.w >= cv.css * 1.5, `drawn at the phone's resolution (${cv.w} px for ${cv.css} css px)`);
+  const n = await page.evaluate(() => { const c = document.getElementById('xpCv'); return c.width * c.height; });
+  assert.ok(await pixels(page, '#f3f1ec') > n * 0.3, 'a pale map: mostly light paper colour');
+  const labels = await page.evaluate(() => window.__trajetXp.labels());
+  assert.ok(labels.includes('Rue Saint-Denis'), 'street names: ' + labels.join(', '));
+  assert.ok(labels.includes('Beaudry'), 'station names: ' + labels.join(', '));
+  assert.ok(await pixels(page, '#00a650') > 40, 'line 1 drawn thick in its colour');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

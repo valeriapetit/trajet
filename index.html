@@ -90,13 +90,13 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .trip.best{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .tabs{display:flex;gap:4px;margin:14px 0 2px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.tabs button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:var(--mute);font:600 15px -apple-system,system-ui,sans-serif;cursor:pointer}.tabs button[aria-selected="true"]{background:rgba(255,255,255,.14);color:var(--ink)}
 body.xp .wrap>:not(.top):not(.tabs):not(#expert):not(footer):not(dialog){display:none!important}
-#expert{margin-top:12px}#expert.idle .xpmap{display:none}#expert.idle .xphud{margin-top:0}.xpmap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#121419}
-#xpCv{display:block;width:100%;height:auto;aspect-ratio:1/1;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none;cursor:grab}
-.xpctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}.xpb{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(10,12,16,.8);color:var(--ink);font:700 20px ui-monospace,Menlo,monospace;cursor:pointer}
-.xpsrc{position:absolute;left:8px;bottom:6px;margin:0;font:11px ui-monospace,Menlo,monospace;color:rgba(235,235,245,.75);text-shadow:0 1px 2px #000}.xpsrc a{color:inherit}
-.xphud{margin-top:10px;padding:14px;border-radius:16px;background:var(--card);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid var(--line);font:15px/1.45 ui-monospace,'SF Mono',Menlo,monospace}
-.xphud h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font:700 17px ui-monospace,'SF Mono',Menlo,monospace}.xphud p{margin:0 0 6px}
-.xpln{display:inline-block;min-width:28px;padding:2px 6px;border-radius:4px;text-align:center;font:800 15px ui-monospace,Menlo,monospace;box-shadow:2px 2px 0 #000}
+#expert{margin-top:12px}#expert.idle .xpmap{display:none}#expert.idle .xphud{margin-top:0}.xpmap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#f3f1ec}
+#xpCv{display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:none;cursor:grab}
+.xpctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}.xpb{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.92);color:#1c1c1e;border-color:rgba(0,0,0,.12);box-shadow:0 1px 4px rgba(0,0,0,.18);font:600 22px -apple-system,system-ui,sans-serif;cursor:pointer}
+.xpsrc{position:absolute;left:8px;bottom:6px;margin:0;font:11px -apple-system,system-ui,sans-serif;color:#55575e;text-shadow:0 0 3px #fff,0 0 3px #fff}.xpsrc a{color:inherit}
+.xphud{margin-top:10px;padding:14px;border-radius:16px;background:var(--card);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid var(--line);font-size:15px;line-height:1.45}
+.xphud h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:17px;font-weight:700}.xphud p{margin:0 0 6px}
+.xpln{display:inline-block;min-width:28px;padding:2px 7px;border-radius:7px;text-align:center;font-weight:800;font-size:15px}
 .xpest{color:#30d158;font-size:13px}.xpsmall,.xpmsg{color:var(--mute);font-size:13px}.xpthen{color:var(--mute)}.xpq{font-weight:700;margin-top:10px!important}
 .xpopts{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.xpo{display:flex;align-items:center;gap:8px;text-align:left;min-height:48px;border-radius:12px;font:14px ui-monospace,Menlo,monospace;color:var(--ink)}.xpo small{margin-left:auto;color:var(--mute);font-size:12px}
 .xpnear,.xphud [data-xp="stop"]{margin-top:6px;color:var(--ink)}
@@ -262,7 +262,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 <div class="top"><h1><img class="logo" src="icons/icon.svg" width="32" height="32" alt="" aria-hidden="true">Trajet<span class="alpha">alpha</span></h1><span class="tright"><button class="chip lgbtn" id="langBtn" lang="fr" aria-label="Passer en français">FR</button><button class="chip tipbtn" id="tipOpen" aria-haspopup="dialog" aria-controls="tipSheet"><svg width="22" height="22" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="22" r="3.4" fill="#f58025"/><circle cx="24" cy="19" r="3.4" fill="#00a650"/><circle cx="21" cy="27" r="3.4" fill="#ffd200"/></svg><span id="tipTxt">Tip jar</span></button></span></div>
 <div class="tabs" id="tabs" role="tablist" aria-label="View"><button role="tab" id="tabPlan" aria-selected="true">Plan</button><button role="tab" id="tabXp" aria-selected="false" aria-controls="expert">Expert</button></div>
 <section id="expert" role="tabpanel" aria-labelledby="tabXp" hidden>
-  <div class="xpmap"><canvas id="xpCv" width="180" height="180" role="img" aria-label="Map seen from above: your route, your bus or metro and you"></canvas>
+  <div class="xpmap"><canvas id="xpCv" width="360" height="360" role="img" aria-label="Map seen from above: your route, your bus or metro and you"></canvas>
     <div class="xpctl"><button class="xpb" id="xpIn" aria-label="Zoom in">+</button><button class="xpb" id="xpOut" aria-label="Zoom out">−</button><button class="xpb" id="xpMe" aria-label="Show me on the map">◎</button></div>
     <p class="xpsrc" id="xpSrc"></p></div>
   <div class="xphud" id="xpHud" aria-live="polite"></div>
@@ -2234,7 +2234,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 /* (now in ghLinks(), run again after a language switch rebuilds the credit line) */
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.78';
+const APP_VERSION='alpha 0.79';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
@@ -2337,12 +2337,12 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]'),d
 /* ---------- TRAJ-41: expert mode ---------- */
 /* Valéria (13 Dec): "an expert mode in a separate tab where you give your location and you tell it what you took
    and you follow your transport live, in top view", "based on open source maps". Its own tab: your bus or metro
-   from above on a small pixel map drawn on the phone from OpenStreetMap data. Trajet's own look (the app's night
-   colours, chunky pixels), not any game's. Where the vehicle is comes from the timetable (live-adjusted times
+   from above on a pale street map drawn on the phone from OpenStreetMap data. Trajet's own look (
+   pale paper colours, street and station names), not any other map app's. Where the vehicle is comes from the timetable (live-adjusted times
    where the trip planner has them), and the screen says so: real STM GPS positions need the STM's key and a
    small private relay, not in this version. Location only after a tap, only while the tab is open; it stays on
    the phone. The map is asked by squares of about 1 km, never your exact spot. */
-const XP_W=180,XP_H=180,XP_Z=[2,4,8],XP_T=.01;
+const XP_W=360,XP_H=360,XP_Z=[1,2,4],XP_T=.01;
 let xpOn=false,xpZi=1,xpPick=store.get('xpPick',null),xpMe=null,xpWatchId=null,xpPan={x:0,y:0},xpNear=null,xpNearSt='',
   xpLast=0,xpHudAt=0,xpRaf=0,xpHudHtml='',xpLocSt='';
 const xpTiles=new Map(),xpQ=[],xpPC=new WeakMap();let xpBusy=false;
@@ -2440,66 +2440,98 @@ function xpParse(j){
     else k='g';
     if(!k) continue;
     let a=90,b=180,c=-90,d=-180;for(const p of g){if(p.lat<a)a=p.lat;if(p.lat>c)c=p.lat;if(p.lon<b)b=p.lon;if(p.lon>d)d=p.lon}
-    f[k].push({g,bb:[a,b,c,d]})}
+    f[k].push({g,bb:[a,b,c,d],n:(k==='M'||k==='r')&&t.name||''})}
   return f}
 
-/* drawing: north up, one canvas pixel = 2, 4 or 8 m, scaled up without smoothing */
-const XPC={ground:'#16191f',dot:'#1d2027',park:'#163a22',parkD:'#1c4a2b',water:'#0d2a48',waterD:'#123760',shadow:'#050607',wall:'#0f1116',roof:'#20242d',
-  path:'#2c3039',road:'#3c414c',major:'#525866',mid:'#c9a227',rail:'#4a3d55'};
-let xpPat=null;
-function xpPattern(g,a,b){const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle=a;x.fillRect(0,0,2,2);x.fillStyle=b;x.fillRect(0,0,1,1);x.fillRect(1,1,1,1);return g.createPattern(c,'repeat')}
-function xpProj(c,mpp){const kx=111320*Math.cos(c.lat*Math.PI/180)/mpp,ky=110540/mpp,ox=Math.round(c.lon*kx)-XP_W/2,oy=Math.round(-c.lat*ky)-XP_H/2;
+/* drawing: north up, like a pale paper map: one map unit = 1, 2 or 4 m, drawn sharp at the phone's resolution.
+   Streets and their names stay light so the route, its stations and the vehicle stand out. */
+const XPC={ground:'#f3f1ec',park:'#d7e9cc',water:'#bcd6ee',bld:'#e3dfd7',bldE:'#d5d0c6',path:'#d8d3c8',road:'#ffffff',roadC:'#d9d5cc',
+  major:'#fffdf6',majorC:'#c8c2b4',rail:'#b7b2c2',label:'#6b675f',halo:'#f3f1ec',walk:'#5d6068'};
+const XP_F='-apple-system,system-ui,"Segoe UI",Roboto,sans-serif';
+function xpProj(c,mpp){const kx=111320*Math.cos(c.lat*Math.PI/180)/mpp,ky=110540/mpp,ox=c.lon*kx-XP_W/2,oy=-c.lat*ky-XP_H/2;
   return p=>[p.lon*kx-ox,-p.lat*ky-oy]}
 function xpLine(g,P,pts,close){g.beginPath();pts.forEach((q,i)=>{const [x,y]=P(q);i?g.lineTo(x,y):g.moveTo(x,y)});if(close) g.closePath()}
+/* a smooth line through the points: rounded at each bend, like a drawn transit map */
+function xpCurve(g,P,pts){const q=pts.map(P);g.beginPath();g.moveTo(q[0][0],q[0][1]);
+  if(q.length<3){for(const p of q.slice(1)) g.lineTo(p[0],p[1]);return}
+  for(let i=1;i<q.length-1;i++){const mx=(q[i][0]+q[i+1][0])/2,my=(q[i][1]+q[i+1][1])/2;g.quadraticCurveTo(q[i][0],q[i][1],mx,my)}
+  const z=q[q.length-1];g.lineTo(z[0],z[1])}
 const xpHex=(h,d='#2b6cb0')=>/^[0-9a-f]{6}$/i.test(h||'')?'#'+h:d;
-/* a small vehicle seen from above, pixel by pixel so it stays crisp at any angle */
-function xpSprite(g,x,y,hd,len,wid,body,cars){
-  const a=hd*Math.PI/180,fx=Math.sin(a),fy=-Math.cos(a),R=Math.ceil(len/2)+1,X=Math.round(x),Y=Math.round(y);
-  for(const sh of [1,0]) for(let dy=-R;dy<=R;dy++) for(let dx=-R;dx<=R;dx++){
-    const u=dx*fx+dy*fy,v=-dx*fy+dy*fx;
-    if(Math.abs(u)>len/2||Math.abs(v)>wid/2) continue;
-    let col=XPC.shadow;
-    if(!sh){const edge=Math.abs(u)>len/2-1||Math.abs(v)>wid/2-1;
-      col=u>len/2-2.2&&Math.abs(v)<wid/2-.6?'#d8ecff':edge?'#0b0c10':cars&&Math.abs(((u+len/2)%cars)-cars)<.6?'#0b0c10':Math.abs(v)<.6&&!cars?'#ffffff55':body}
-    g.fillStyle=col;g.fillRect(X+dx+sh,Y+dy+sh,1,1)}}
-function xpRing(g,x,y,r,col){g.fillStyle=col;const X=Math.round(x),Y=Math.round(y);for(let k=0;k<32;k++){const a=k/32*2*Math.PI;g.fillRect(X+Math.round(Math.cos(a)*r),Y+Math.round(Math.sin(a)*r),1,1)}}
-function xpYou(g,x,y,t,ring){const X=Math.round(x),Y=Math.round(y);
-  if(ring) xpRing(g,X,Y,4+((t/300|0)%3),'#0a84ff');
-  g.fillStyle=XPC.shadow;g.fillRect(X-2,Y-2,6,6);g.fillStyle='#0b0c10';g.fillRect(X-3,Y-3,6,6);g.fillStyle='#fff';g.fillRect(X-2,Y-2,4,4);g.fillStyle='#0a84ff';g.fillRect(X-1,Y-1,2,2)}
+/* labels never overlap: each one keeps its box, later ones that would cover it are skipped */
+function xpFits(boxes,b){if(b[0]<2||b[1]<2||b[2]>XP_W-2||b[3]>XP_H-2) return false;
+  for(const o of boxes) if(b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]) return false;boxes.push(b);return true}
+let xpLabels=[];
+function xpText(g,txt,x,y,col,size,bold,ang=0){xpLabels.push(txt);g.save();g.translate(x,y);g.rotate(ang);g.font=`${bold?700:500} ${size}px ${XP_F}`;g.textAlign='center';g.textBaseline='middle';
+  g.lineJoin='round';g.lineWidth=3;g.strokeStyle=XPC.halo;g.strokeText(txt,0,0);g.fillStyle=col;g.fillText(txt,0,0);g.restore()}
+/* a street's name along its longest straight piece on screen, kept upright */
+function xpStreetLabels(g,P,list,boxes,seen,size){
+  for(const f of list){if(!f.n||seen.has(f.n)) continue;
+    let best=null,bl=0;
+    for(let i=1;i<f.g.length;i++){const [x1,y1]=P(f.g[i-1]),[x2,y2]=P(f.g[i]),L=Math.hypot(x2-x1,y2-y1);
+      const mx=(x1+x2)/2,my=(y1+y2)/2;if(L>bl&&mx>10&&mx<XP_W-10&&my>10&&my<XP_H-10){bl=L;best=[x1,y1,x2,y2]}}
+    if(!best) continue;
+    g.font=`500 ${size}px ${XP_F}`;const w=g.measureText(f.n).width;if(w+8>bl) continue;
+    let [x1,y1,x2,y2]=best,ang=Math.atan2(y2-y1,x2-x1);if(ang>Math.PI/2) ang-=Math.PI;if(ang<-Math.PI/2) ang+=Math.PI;
+    const mx=(x1+x2)/2,my=(y1+y2)/2,hx=Math.abs(Math.cos(ang))*w/2+Math.abs(Math.sin(ang))*size/2,hy=Math.abs(Math.sin(ang))*w/2+Math.abs(Math.cos(ang))*size/2;
+    if(!xpFits(boxes,[mx-hx,my-hy,mx+hx,my+hy])) continue;
+    seen.add(f.n);xpText(g,f.n,mx,my,XPC.label,size,false,ang)}}
+/* the vehicle from above: a rounded body in its line's colour, pointed the way it goes */
+function xpVehicle(g,x,y,hd,len,wid,col){g.save();g.translate(x,y);g.rotate(hd*Math.PI/180);
+  g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=4;g.shadowOffsetY=1.5;
+  g.beginPath();g.roundRect(-wid/2,-len/2,wid,len,[wid/2,wid/2,2.5,2.5]);g.fillStyle=col;g.fill();
+  g.shadowColor='transparent';g.lineWidth=1.6;g.strokeStyle='#fff';g.stroke();
+  g.beginPath();g.moveTo(0,-len/2+2.5);g.lineTo(wid/2-2.2,-len/2+6.5);g.lineTo(-wid/2+2.2,-len/2+6.5);g.closePath();g.fillStyle='#fff';g.fill();
+  g.restore()}
+function xpPulse(g,x,y,now,r0){const k=(now%1500)/1500;g.beginPath();g.arc(x,y,r0+k*10,0,2*Math.PI);g.strokeStyle=`rgba(10,132,255,${(.55*(1-k)).toFixed(3)})`;g.lineWidth=2;g.stroke()}
+function xpYou(g,x,y,now,ring){if(ring) xpPulse(g,x,y,now,7);
+  g.beginPath();g.arc(x,y,6.5,0,2*Math.PI);g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.3)';g.shadowBlur=3;g.fill();g.shadowColor='transparent';
+  g.beginPath();g.arc(x,y,4.5,0,2*Math.PI);g.fillStyle='#0a84ff';g.fill()}
 let xpMapSt='';
 function xpDraw(now){
-  const cv=$('xpCv');if(!cv) return;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
-  const S=xpState(now),c=xpCenter(S),mpp=XP_Z[xpZi];
+  const cv=$('xpCv');if(!cv) return;const g=cv.getContext('2d');
+  const dpr=Math.min(3,Math.max(1,devicePixelRatio||1)),W=Math.min(1600,Math.round((cv.clientWidth||XP_W)*dpr));
+  if(cv.width!==W){cv.width=cv.height=W}
+  g.setTransform(W/XP_W,0,0,W/XP_W,0,0);
+  const S=xpState(now),c=xpCenter(S),mpp=XP_Z[xpZi];xpLabels=[];
   g.fillStyle=XPC.ground;g.fillRect(0,0,XP_W,XP_H);
   /* nothing to show yet: no empty map, the choices come first */
   $('expert').classList.toggle('idle',!c);
   if(!c){xpMapSt='';xpSrc();return}
   const P=xpProj(c,mpp),kx=111320*Math.cos(c.lat*Math.PI/180),hw=(XP_W/2+20)*mpp/kx,hh=(XP_H/2+20)*mpp/110540;
   const vis=f=>!(f.bb[2]<c.lat-hh||f.bb[0]>c.lat+hh||f.bb[3]<c.lon-hw||f.bb[1]>c.lon+hw);
-  g.fillStyle=XPC.dot;for(let y=0;y<XP_H;y+=6) for(let x=(y/6%2)*3;x<XP_W;x+=6) g.fillRect(x,y,1,1);
   const tiles=xpNeed(c,mpp),ok=tiles.filter(t=>t?.st==='ok');
   xpMapSt=ok.length===tiles.length?'ok':tiles.some(t=>t?.st==='wait')?'wait':ok.length?'ok':'fail';
   const all=k=>ok.flatMap(t=>t.f[k]).filter(vis);
-  xpPat??={park:xpPattern(g,XPC.park,XPC.parkD),water:xpPattern(g,XPC.water,XPC.waterD)};
   g.lineJoin=g.lineCap='round';
-  for(const [k,fill] of [['w',xpPat.water],['g',xpPat.park]]) for(const f of all(k)){xpLine(g,P,f.g,true);g.fillStyle=fill;g.fill()}
-  const road=(k,col,w)=>{g.strokeStyle=col;g.lineWidth=w;for(const f of all(k)){xpLine(g,P,f.g,false);g.stroke()}};
-  if(mpp<=4) road('p',XPC.path,1);
-  road('s',XPC.road,Math.max(1,5/mpp));road('r',XPC.road,Math.max(1.5,10/mpp));road('M',XPC.major,Math.max(2,16/mpp));
-  if(mpp<=2){g.setLineDash([2,3]);road('M',XPC.mid,1);g.setLineDash([])}
-  g.setLineDash([1,2]);road('x',XPC.rail,2);g.setLineDash([]);
-  const bl=all('b'),lift=mpp<=2?2:1;
-  for(const [dx,dy,col] of [[1,1,XPC.shadow],[0,0,XPC.wall],[0,-lift,XPC.roof]]){g.fillStyle=col;
-    for(const f of bl){xpLine(g,(q=>{const [x,y]=P(q);return [x+dx,y+dy]}),f.g,true);g.fill()}}
-  /* the route on top: rides in their line's colour, walks dotted */
+  for(const [k,fill] of [['w',XPC.water],['g',XPC.park]]){g.fillStyle=fill;for(const f of all(k)){xpLine(g,P,f.g,true);g.fill()}}
+  if(mpp<=2){const bl=all('b');g.fillStyle=XPC.bld;g.strokeStyle=XPC.bldE;g.lineWidth=.8;for(const f of bl){xpLine(g,P,f.g,true);g.fill();g.stroke()}}
+  /* streets: a light edge, then the white street on top, so crossings read as clean intersections */
+  const rw={s:4/mpp+1,r:9/mpp+2,M:15/mpp+3},rs=[['s',XPC.roadC,XPC.road],['r',XPC.roadC,XPC.road],['M',XPC.majorC,XPC.major]];
+  if(mpp<=2){g.setLineDash([2,3]);g.strokeStyle=XPC.path;g.lineWidth=1;for(const f of all('p')){xpLine(g,P,f.g,false);g.stroke()}g.setLineDash([])}
+  for(const [k,edge] of rs){g.strokeStyle=edge;g.lineWidth=rw[k]+2;for(const f of all(k)){xpLine(g,P,f.g,false);g.stroke()}}
+  for(const [k,,fill] of rs){g.strokeStyle=fill;g.lineWidth=rw[k];for(const f of all(k)){xpLine(g,P,f.g,false);g.stroke()}}
+  g.setLineDash([4,4]);g.strokeStyle=XPC.rail;g.lineWidth=1.5;for(const f of all('x')){xpLine(g,P,f.g,false);g.stroke()}g.setLineDash([]);
+  /* the route on top: rides in their line's colour with a white edge, walks as dots */
   const L=S?.L||[];
   L.forEach((l,i)=>{const pts=xpPath(l).g;if(pts.length<2) return;
-    if(isT(l)){g.strokeStyle='#07080a';g.lineWidth=4;xpLine(g,P,pts);g.stroke();g.strokeStyle=xpHex(l.routeColor);g.lineWidth=2;xpLine(g,P,pts);g.stroke()}
-    else{g.setLineDash([1,2]);g.strokeStyle=i<S.cur?'rgba(255,255,255,.3)':'rgba(255,255,255,.75)';g.lineWidth=1;xpLine(g,P,pts);g.stroke();g.setLineDash([])}});
-  for(const l of L) if(isT(l)){const st=l.stops||[];
-    st.forEach((s,i)=>{const [x,y]=P(s),end=i===0||i===st.length-1,r=end?2:1;g.fillStyle='#07080a';g.fillRect(Math.round(x)-r-1,Math.round(y)-r-1,r*2+2,r*2+2);g.fillStyle=end?'#fff':'#c9ccd4';g.fillRect(Math.round(x)-r,Math.round(y)-r,r*2,r*2)})}
-  if(S?.veh){const [x,y]=P(S.veh),l=S.l,rail=!isBus(l);xpSprite(g,x,y,S.veh.hd||0,rail?21:11,7,xpHex(l.routeColor),rail?7:0);
-    if(!xpMe) xpRing(g,x,y,13+((now/300|0)%3),'#0a84ff')}
+    if(isT(l)){g.globalAlpha=i<S.cur?.45:1;g.strokeStyle='#fff';g.lineWidth=9;xpCurve(g,P,pts);g.stroke();g.strokeStyle=xpHex(l.routeColor);g.lineWidth=5.5;xpCurve(g,P,pts);g.stroke();g.globalAlpha=1}
+    else{g.setLineDash([.1,5.5]);g.strokeStyle=i<S.cur?'rgba(93,96,104,.4)':XPC.walk;g.lineWidth=3.2;xpLine(g,P,pts);g.stroke();g.setLineDash([])}});
+  /* stations: white dots ringed in the line's colour; names placed first so streets give way to them */
+  /* names keep clear of the buttons, the credit line, the vehicle and you */
+  const u=XP_W/(cv.clientWidth||XP_W),boxes=[[XP_W-62*u,0,XP_W,160*u],[0,XP_H-24*u,130*u,XP_H]];
+  for(const p of [S?.veh,S?.you,xpMe]) if(p){const [x,y]=P(p);boxes.push([x-18,y-18,x+18,y+18])}
+  const names=[];
+  for(const l of L) if(isT(l)){const st=l.stops||[],col=xpHex(l.routeColor);
+    st.forEach((s,i)=>{const [x,y]=P(s),end=i===0||i===st.length-1,r=end?5.5:3.8;
+      g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle='#fff';g.fill();g.lineWidth=end?2.6:2;g.strokeStyle=col;g.stroke();
+      if(s.n&&(end||mpp<=2)) names.push({x,y,n:s.n,end,r})})}
+  names.sort((a,b)=>b.end-a.end);
+  for(const s of names){g.font=`700 ${s.end?12:11}px ${XP_F}`;const w=g.measureText(s.n).width,h=s.end?12:11;
+    for(const [dx,al] of [[1,'l'],[-1,'r']]){const x0=dx>0?s.x+s.r+4:s.x-s.r-4-w,b=[x0-2,s.y-h/2-2,x0+w+2,s.y+h/2+2];
+      if(xpFits(boxes,b)){xpText(g,s.n,x0+w/2,s.y,'#1c1c1e',h,true);break}}}
+  const sz=mpp<=1?11:10,seen=new Set();
+  xpStreetLabels(g,P,all('M'),boxes,seen,sz);if(mpp<=2) xpStreetLabels(g,P,all('r'),boxes,seen,sz);
+  if(S?.veh){const [x,y]=P(S.veh),l=S.l,rail=!isBus(l);if(!xpMe) xpPulse(g,x,y,now,12);xpVehicle(g,x,y,S.veh.hd||0,rail?24:15,rail?10:9,xpHex(l.routeColor))}
   else if(S?.you&&!xpMe&&!S.done){const [x,y]=P(S.you);xpYou(g,x,y,now,false)}
   if(xpMe){const [x,y]=P(xpMe);xpYou(g,x,y,now,true)}
   xpSrc();
@@ -2651,7 +2683,7 @@ $('tabs').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowR
 document.addEventListener('visibilitychange',()=>{if(xpOn&&!document.hidden&&!xpRaf) xpRaf=requestAnimationFrame(xpLoop)});
 addEventListener('hashchange',()=>{if(location.hash==='#expert'&&!xpOn) xpShow(true)});
 window.__trajetXp={state:()=>{const S=xpState(Date.now());return S&&{onboard:S.onboard,cur:S.cur,done:S.done,veh:S.veh,you:S.you}},
-  draw:()=>{xpDraw(Date.now());xpHud(Date.now())},tiles:()=>[...xpTiles].map(([k,v])=>k+':'+v.st),zoom:()=>XP_Z[xpZi]};
+  draw:()=>{xpDraw(Date.now());xpHud(Date.now())},tiles:()=>[...xpTiles].map(([k,v])=>k+':'+v.st),zoom:()=>XP_Z[xpZi],labels:()=>[...xpLabels]};
 if(location.hash==='#expert') xpShow(true);
 
 /* ---------- hosting info: fill in once you pick a host ---------- */
