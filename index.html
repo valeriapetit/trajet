@@ -97,7 +97,7 @@ body.xp .wrap>:not(.top):not(.tabs):not(#expert):not(footer):not(dialog){display
 .xphud{margin-top:10px;padding:14px;border-radius:16px;background:var(--card);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid var(--line);font-size:15px;line-height:1.45}
 .xphud h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:17px;font-weight:700}.xphud p{margin:0 0 6px}
 .xpln{display:inline-block;min-width:28px;padding:2px 7px;border-radius:7px;text-align:center;font-weight:800;font-size:15px}
-.xpest{color:#30d158;font-size:13px}.xpsmall,.xpmsg{color:var(--mute);font-size:13px}.xpthen{color:var(--mute)}.xpq{font-weight:700;margin-top:10px!important}
+.xpest{color:#30d158;font-size:13px}.xpnb{color:var(--mute);font-size:14px}.xpsmall,.xpmsg{color:var(--mute);font-size:13px}.xpthen{color:var(--mute)}.xpq{font-weight:700;margin-top:10px!important}
 .xpopts{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.xpo{display:flex;align-items:center;gap:8px;text-align:left;min-height:48px;border-radius:12px;font:14px ui-monospace,Menlo,monospace;color:var(--ink)}.xpo small{margin-left:auto;color:var(--mute);font-size:12px}
 .xpnear,.xphud [data-xp="stop"]{margin-top:6px;color:var(--ink)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tright{display:flex;gap:8px;align-items:center;flex:none}.lgbtn{flex:none;font:600 14px -apple-system,system-ui,sans-serif;letter-spacing:.02em;padding:0 12px}
@@ -1198,7 +1198,7 @@ function rideSteps(card){
 let rideStepsOpen=true;
 function startRide(it,card){
   ride={key:tripKey(it),steps:rideSteps(card),to:to?.name||tx('your destination','ta destination'),leaveBy:+it.leaveBy,end:+new Date(it.endTime),
-    legs:(it.legs||[]).map(l=>({mode:l.mode,stay:l.stay,startTime:l.startTime,endTime:l.endTime,headsign:l.headsign,routeShortName:l.routeShortName,displayName:l.displayName,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,duration:l.duration,from:{name:l.from?.name,lat:l.from?.lat,lon:l.from?.lon},to:{name:l.to?.name,lat:l.to?.lat,lon:l.to?.lon},geo:xpGeo(l),stops:xpStops(l),rt:!!l.realTime}))};
+    legs:(it.legs||[]).map(l=>({mode:l.mode,stay:l.stay,startTime:l.startTime,endTime:l.endTime,headsign:l.headsign,routeShortName:l.routeShortName,displayName:l.displayName,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,duration:l.duration,tripId:l.tripId,from:xpPlace(l.from),to:xpPlace(l.to),geo:xpGeo(l),stops:xpStops(l),rt:!!l.realTime}))};
   const y0=card?.getBoundingClientRect?.().top;
   rideAsk=null;rideStepsOpen=true;store.set('ride',ride);drawRide();if(last)reRender();
   /* the followed card glides up to the top of the list (no movement with reduced motion) */
@@ -2234,7 +2234,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 /* (now in ghLinks(), run again after a language switch rebuilds the credit line) */
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.79';
+const APP_VERSION='alpha 0.80';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
@@ -2355,7 +2355,7 @@ const xpT=v=>{const t=v?+new Date(v):NaN;return Number.isFinite(t)?t:null};
 function xpStops(l){if(!isT(l)) return undefined;
   const pt=(p,a,d)=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)?{n:p.name||'',lat:p.lat,lon:p.lon,a:xpT(a),d:xpT(d)}:null;
   return [pt(l.from,l.startTime,l.startTime),...(l.intermediateStops||[]).map(s=>pt(s,s.arrival||s.scheduledArrival||s.departure,s.departure||s.scheduledDeparture||s.arrival)),pt(l.to,l.endTime,l.endTime)].filter(Boolean)}
-const xpPlace=p=>({name:p?.name,lat:p?.lat,lon:p?.lon});
+const xpPlace=p=>({name:p?.name,lat:p?.lat,lon:p?.lon,stopId:p?.stopId});
 const xpLegOf=l=>({mode:l.mode,routeShortName:l.routeShortName,displayName:l.displayName,headsign:l.headsign,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,
   startTime:l.startTime,endTime:l.endTime,rt:!!l.realTime,tripId:l.tripId,from:xpPlace(l.from),to:xpPlace(l.to),geo:xpGeo(l),stops:xpStops(l)});
 /* distance along the path at each stop's arrival and departure: the vehicle moves between them, waits at them */
@@ -2381,6 +2381,25 @@ function xpAt(l,t){
   let i=0;while(i<P.d.length-2&&P.d[i+1]<s) i++;
   const A=P.g[i],B=P.g[i+1],f=P.d[i+1]>P.d[i]?Math.min(1,Math.max(0,(s-P.d[i])/(P.d[i+1]-P.d[i]))):0;
   return {lat:A.lat+(B.lat-A.lat)*f,lon:A.lon+(B.lon-A.lon)*f,hd:bearing(A,B)}}
+/* the one before yours and the one after, same line and direction: their departures from your stop (Transitous),
+   asked once per ride. On the map they move like yours, shifted by that gap, while they're on your stretch. */
+const xpNb=new Map();
+function xpNbr(l){
+  if(!l||!isT(l)||!l.from?.stopId) return null;
+  const k=[l.routeShortName,l.headsign,l.from.stopId,l.startTime].join('|');let e=xpNb.get(k);
+  if(!e||(e.st==='fail'&&Date.now()-e.at>60000)){e={st:'wait'};xpNb.set(k,e);xpNbLoad(l,e)}
+  return e.st==='ok'&&(e.prev!=null||e.next!=null)?e:null}
+async function xpNbLoad(l,e){
+  const t0=+new Date(l.startTime),qs=`stopId=${encodeURIComponent(l.from.stopId)}&time=${new Date(t0-40*60000).toISOString()}&n=30`;
+  let j=null;
+  for(const v of ['v5','v4','v1']){try{const r=await fetch(`${API}/${v}/stoptimes?${qs}`);if(r.status===404) continue;if(r.ok) j=await r.json()}catch{}break}
+  if(!j){Object.assign(e,{st:'fail',at:Date.now()});return}
+  const name=x=>x.routeShortName||x.displayName||'';
+  const same=s=>name(s)===name(l)&&(!l.headsign||!s.headsign||s.headsign===l.headsign)&&!(l.tripId&&s.tripId===l.tripId);
+  const deps=[...new Set((j.stopTimes||[]).filter(same).map(s=>xpT(s.place?.departure||s.place?.scheduledDeparture)).filter(t=>t!=null&&Math.abs(t-t0)>30000))].sort((a,b)=>a-b);
+  Object.assign(e,{st:'ok',t0,prev:deps.filter(t=>t<t0).pop()??null,next:deps.find(t=>t>t0)??null});
+  if(xpOn){xpHudHtml='';xpHud();xpDraw(Date.now())}}
+const xpMins=ms=>Math.max(1,Math.round(Math.abs(ms)/60000));
 /* what's followed: the trip started in the Plan tab, or the one ride picked here */
 const xpLegs=()=>ride?.legs?.length?ride.legs:xpPick?[xpPick]:null;
 const xpOk=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon);
@@ -2486,13 +2505,13 @@ function xpPulse(g,x,y,now,r0){const k=(now%1500)/1500;g.beginPath();g.arc(x,y,r
 function xpYou(g,x,y,now,ring){if(ring) xpPulse(g,x,y,now,7);
   g.beginPath();g.arc(x,y,6.5,0,2*Math.PI);g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.3)';g.shadowBlur=3;g.fill();g.shadowColor='transparent';
   g.beginPath();g.arc(x,y,4.5,0,2*Math.PI);g.fillStyle='#0a84ff';g.fill()}
-let xpMapSt='';
+let xpMapSt='',xpGhosts=[];
 function xpDraw(now){
   const cv=$('xpCv');if(!cv) return;const g=cv.getContext('2d');
   const dpr=Math.min(3,Math.max(1,devicePixelRatio||1)),W=Math.min(1600,Math.round((cv.clientWidth||XP_W)*dpr));
   if(cv.width!==W){cv.width=cv.height=W}
   g.setTransform(W/XP_W,0,0,W/XP_W,0,0);
-  const S=xpState(now),c=xpCenter(S),mpp=XP_Z[xpZi];xpLabels=[];
+  const S=xpState(now),c=xpCenter(S),mpp=XP_Z[xpZi];xpLabels=[];xpGhosts=[];
   g.fillStyle=XPC.ground;g.fillRect(0,0,XP_W,XP_H);
   /* nothing to show yet: no empty map, the choices come first */
   $('expert').classList.toggle('idle',!c);
@@ -2520,6 +2539,15 @@ function xpDraw(now){
   /* names keep clear of the buttons, the credit line, the vehicle and you */
   const u=XP_W/(cv.clientWidth||XP_W),boxes=[[XP_W-62*u,0,XP_W,160*u],[0,XP_H-24*u,130*u,XP_H]];
   for(const p of [S?.veh,S?.you,xpMe]) if(p){const [x,y]=P(p);boxes.push([x-18,y-18,x+18,y+18])}
+  const NL=S&&!S.done?(S.onboard?S.l:S.nextT):null,nb=xpNbr(NL),ghosts=[];
+  if(nb) for(const [t,ahead] of [[nb.prev,true],[nb.next,false]]) if(t!=null){const tt=now-(t-nb.t0);
+    if(tt>=+new Date(NL.startTime)&&tt<=+new Date(NL.endTime)){const p=xpAt(NL,tt),[x,y]=P(p);
+      const g0={x,y,hd:p.hd||0,ahead,m:xpMins(t-nb.t0)};
+      /* off the map: a small arrow at the edge, pointing to it */
+      if(x<8||x>XP_W-8||y<8||y>XP_H-8){const cx=XP_W/2,cy=XP_H/2,dx=x-cx,dy=y-cy,s=Math.min((XP_W/2-20)/Math.abs(dx||1e-9),(XP_H/2-20)/Math.abs(dy||1e-9));
+        Object.assign(g0,{edge:Math.atan2(dy,dx),x:cx+dx*s,y:cy+dy*s});if(g0.x>XP_W-62*u-14&&g0.y<160*u) g0.x=XP_W-62*u-14}
+      ghosts.push(g0);boxes.push([g0.x-14,g0.y-14,g0.x+14,g0.y+14])}}
+  xpGhosts=ghosts.map(g=>({ahead:g.ahead,m:g.m}));
   const names=[];
   for(const l of L) if(isT(l)){const st=l.stops||[],col=xpHex(l.routeColor);
     st.forEach((s,i)=>{const [x,y]=P(s),end=i===0||i===st.length-1,r=end?5.5:3.8;
@@ -2531,6 +2559,12 @@ function xpDraw(now){
       if(xpFits(boxes,b)){xpText(g,s.n,x0+w/2,s.y,'#1c1c1e',h,true);break}}}
   const sz=mpp<=1?11:10,seen=new Set();
   xpStreetLabels(g,P,all('M'),boxes,seen,sz);if(mpp<=2) xpStreetLabels(g,P,all('r'),boxes,seen,sz);
+  for(const gh of ghosts){const rail=!isBus(NL);
+    if(gh.edge!=null){g.save();g.translate(gh.x,gh.y);g.beginPath();g.arc(0,0,11,0,2*Math.PI);g.fillStyle='rgba(255,255,255,.92)';g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=3;g.fill();g.shadowColor='transparent';
+      g.lineWidth=2;g.strokeStyle=xpHex(NL.routeColor);g.stroke();g.rotate(gh.edge);g.beginPath();g.moveTo(6,0);g.lineTo(-3,-5);g.lineTo(-3,5);g.closePath();g.fillStyle=xpHex(NL.routeColor);g.fill();g.restore()}
+    else{g.globalAlpha=.5;xpVehicle(g,gh.x,gh.y,gh.hd,rail?24:15,rail?10:9,xpHex(NL.routeColor));g.globalAlpha=1}
+    const t=gh.ahead?tx(`${gh.m} min ahead`,`${gh.m} min devant`):tx(`${gh.m} min behind`,`${gh.m} min derrière`);g.font=`600 10px ${XP_F}`;const w=g.measureText(t).width;
+    for(const [dx,dy] of [[0,18],[0,-18],[-w/2-16,0],[w/2+16,0]]){const b=[gh.x+dx-w/2-2,gh.y+dy-7,gh.x+dx+w/2+2,gh.y+dy+7];if(xpFits(boxes,b)){xpText(g,t,gh.x+dx,gh.y+dy,'#55575e',10,true);break}}}
   if(S?.veh){const [x,y]=P(S.veh),l=S.l,rail=!isBus(l);if(!xpMe) xpPulse(g,x,y,now,12);xpVehicle(g,x,y,S.veh.hd||0,rail?24:15,rail?10:9,xpHex(l.routeColor))}
   else if(S?.you&&!xpMe&&!S.done){const [x,y]=P(S.you);xpYou(g,x,y,now,false)}
   if(xpMe){const [x,y]=P(xpMe);xpYou(g,x,y,now,true)}
@@ -2579,13 +2613,17 @@ function xpHud(now=Date.now()){
       const nx=(l.stops||[]).slice(1).find(s=>(s.a??s.d)>now);
       if(nx&&nx.n!==l.to?.name) lines.push(`<p>${tx('Next stop:','Prochain arrêt :')} <b>${esc(nx.n)}</b> · ${inMin(nx.a??nx.d)}</p>`);
       lines.push(`<p>${tx('Get off at','Descends à')} <b>${esc(l.to?.name||'')}</b> · ${hm(+new Date(l.endTime))} (${inMin(+new Date(l.endTime))})</p>`);
+      const nb=xpNbr(l);if(nb) lines.push(`<p class="xpnb">${[nb.prev!=null&&tx(`Previous one: ${xpMins(nb.t0-nb.prev)} min ahead`,`Précédent : ${xpMins(nb.t0-nb.prev)} min devant`),nb.next!=null&&tx(`Next one: ${xpMins(nb.next-nb.t0)} min behind`,`Suivant : ${xpMins(nb.next-nb.t0)} min derrière`)].filter(Boolean).join(' · ')}</p>`);
       const after=S.L[S.cur+1];if(after) lines.push(`<p class="xpthen">${tx('Then: ','Ensuite : ')}${legText(after,S.L,S.cur+1)}</p>`);
       lines.push(est(l));
     }else{
       if(T) top=`<h2>${xpBadge(T)}<span>${xpHead(T)}</span></h2>`;
       if(l&&!isT(l)&&now>=+new Date(l.startTime)&&l.mode!=='PITSTOP') lines.push(`<p>${tx('Now: walk to','Maintenant : marche jusqu’à')} <b>${esc(l.to?.name||'')}</b> · ${tx('done','fini')} ${inMin(+new Date(l.endTime))}</p>`);
       else if(l?.mode==='PITSTOP') lines.push(`<p>${tx('Now: stop at','Maintenant : arrêt à')} <b>${esc(l.from?.name||'')}</b> · ${tx('done','fini')} ${inMin(+new Date(l.endTime))}</p>`);
-      if(T) lines.push(`<p>${tx(`Your ${xpKind(T)} leaves`,`Ton ${xpKind(T)} part de`)} ${tx('from ','')}<b>${esc(T.from?.name||'')}</b> ${tx('at','à')} ${hm(+new Date(T.startTime))} · ${inMin(+new Date(T.startTime))}</p>`,est(T));
+      if(T) lines.push(`<p>${tx(`Your ${xpKind(T)} leaves`,`Ton ${xpKind(T)} part de`)} ${tx('from ','')}<b>${esc(T.from?.name||'')}</b> ${tx('at','à')} ${hm(+new Date(T.startTime))} · ${inMin(+new Date(T.startTime))}</p>`);
+      const nb=xpNbr(T),when=t=>`${hm(t)} (${t>now?inMin(t):tx(`left ${xpMins(now-t)} min ago`,`parti il y a ${xpMins(now-t)} min`)})`;
+      if(nb) lines.push(`<p class="xpnb">${[nb.prev!=null&&`${tx('Previous one','Précédent')} ${when(nb.prev)}`,nb.next!=null&&`${tx('Next one','Suivant')} ${when(nb.next)}`].filter(Boolean).join(' · ')}</p>`);
+      if(T) lines.push(est(T));
     }
     if(!done&&!ride) lines.push(`<button class="chip" data-xp="stop">✕ ${tx('Stop following','Arrêter de suivre')}</button>`);
     if(ride&&!done) lines.push(`<p class="xpsmall">${tx('Following your trip from the Plan tab.','Tu suis ton trajet de l’onglet Planifier.')}</p>`);
@@ -2683,7 +2721,7 @@ $('tabs').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowR
 document.addEventListener('visibilitychange',()=>{if(xpOn&&!document.hidden&&!xpRaf) xpRaf=requestAnimationFrame(xpLoop)});
 addEventListener('hashchange',()=>{if(location.hash==='#expert'&&!xpOn) xpShow(true)});
 window.__trajetXp={state:()=>{const S=xpState(Date.now());return S&&{onboard:S.onboard,cur:S.cur,done:S.done,veh:S.veh,you:S.you}},
-  draw:()=>{xpDraw(Date.now());xpHud(Date.now())},tiles:()=>[...xpTiles].map(([k,v])=>k+':'+v.st),zoom:()=>XP_Z[xpZi],labels:()=>[...xpLabels]};
+  draw:()=>{xpDraw(Date.now());xpHud(Date.now())},tiles:()=>[...xpTiles].map(([k,v])=>k+':'+v.st),zoom:()=>XP_Z[xpZi],labels:()=>[...xpLabels],ghosts:()=>[...xpGhosts]};
 if(location.hash==='#expert') xpShow(true);
 
 /* ---------- hosting info: fill in once you pick a host ---------- */

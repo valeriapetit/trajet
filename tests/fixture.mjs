@@ -34,15 +34,15 @@ export function enc(pts, precision = 6) {
 const PL = (pts, precision = 6) => ({ points: enc(pts, precision), precision, length: pts.length });
 const P = { START: [45.5270, -73.5490], PAP: [45.5238, -73.5524], BEA: [45.5191, -73.5560], BER: [45.5153, -73.5610],
   S1: [45.5101, -73.5675], S2: [45.5000, -73.5700], S3: [45.4900, -73.5760], LG: [45.4826, -73.5797], END: [45.4806, -73.5770] };
-const place = (name, k) => ({ name, lat: P[k][0], lon: P[k][1] });
+const place = (name, k) => ({ name, lat: P[k][0], lon: P[k][1], stopId: 'stm_' + k });
 export function planXp() {
   const p = structuredClone(PLAN), L = p.itineraries[0].legs;
   Object.assign(L[0], { from: place('START', 'START'), to: place('Papineau', 'PAP'), legGeometry: PL([P.START, P.PAP]) });
   Object.assign(L[1], { from: place('Papineau', 'PAP'), to: place('Berri-UQAM', 'BER'), legGeometry: PL([P.PAP, P.BEA, P.BER]),
-    intermediateStops: [{ ...place('Beaudry', 'BEA'), arrival: at(13.4), departure: at(13.6) }] });
+    tripId: 'T1', intermediateStops: [{ ...place('Beaudry', 'BEA'), arrival: at(13.4), departure: at(13.6) }] });
   Object.assign(L[2], { from: place('Berri-UQAM', 'BER'), to: place('Berri-UQAM', 'BER'), legGeometry: PL([P.BER, P.BER]) });
   Object.assign(L[3], { from: place('Berri-UQAM', 'BER'), to: place('Lionel-Groulx', 'LG'), legGeometry: PL([P.BER, P.S1, P.S2, P.S3, P.LG]),
-    intermediateStops: [{ ...place('Place-des-Arts', 'S1'), arrival: at(23), departure: at(23.5) }, { ...place('Peel', 'S2'), arrival: at(25), departure: at(25.5) }, { ...place('Atwater', 'S3'), arrival: at(27.5), departure: at(28) }] });
+    tripId: 'T2', intermediateStops: [{ ...place('Place-des-Arts', 'S1'), arrival: at(23), departure: at(23.5) }, { ...place('Peel', 'S2'), arrival: at(25), departure: at(25.5) }, { ...place('Atwater', 'S3'), arrival: at(27.5), departure: at(28) }] });
   Object.assign(L[4], { from: place('Lionel-Groulx', 'LG'), to: place('END', 'END'), legGeometry: PL([P.LG, P.END]) });
   return p;
 }
