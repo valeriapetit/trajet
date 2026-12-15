@@ -21,6 +21,10 @@ after(async () => { await browser?.close(); server?.close(); });
 const OVERPASS = { elements: [
   { type: 'way', id: 1, tags: { highway: 'primary', name: 'Rue Saint-Denis' }, geometry: [{ lat: 45.530, lon: -73.5575 }, { lat: 45.510, lon: -73.5575 }] },
   { type: 'way', id: 2, tags: { building: 'yes' }, geometry: [{ lat: 45.5188, lon: -73.5570 }, { lat: 45.5188, lon: -73.5560 }, { lat: 45.5180, lon: -73.5560 }, { lat: 45.5180, lon: -73.5570 }, { lat: 45.5188, lon: -73.5570 }] },
+  { type: 'node', id: 10, lat: 45.5225, lon: -73.5585, tags: { railway: 'station', station: 'subway', name: 'Sherbrooke' } },
+  { type: 'node', id: 11, lat: 45.5198, lon: -73.5512, tags: { railway: 'station', train: 'yes', name: 'Gare Test' } },
+  { type: 'node', id: 12, lat: 45.5192, lon: -73.5561, tags: { railway: 'station', station: 'subway', name: 'Beaudry' } },
+  ...Array.from({ length: 6 }, (_, i) => ({ type: 'node', id: 20 + i, lat: 45.5160 + i * 0.0001, lon: -73.5480, tags: { railway: 'station', train: 'yes', name: 'Crowded ' + i } })),
   { type: 'way', id: 3, tags: { leisure: 'park' }, geometry: [{ lat: 45.5250, lon: -73.5510 }, { lat: 45.5250, lon: -73.5495 }, { lat: 45.5240, lon: -73.5495 }, { lat: 45.5250, lon: -73.5510 }] }] };
 const ME = { latitude: 45.5271, longitude: -73.5493 };
 
@@ -195,6 +199,28 @@ test('a modern look: no retro typewriter font anywhere in the expert tab, choice
   await page.locator('#xpHud .xpo').first().waitFor();
   const fonts = await page.evaluate(() => [...document.querySelectorAll('#expert, #expert *')].filter(e => e.offsetParent).map(e => e.className + ': ' + getComputedStyle(e).fontFamily));
   assert.deepEqual(fonts.filter(f => /mono|Menlo/i.test(f)), []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('metro and train station names on the map, even off your route; never piled up when zoomed out (TRAJ-41)', async () => {
+  const seen = {};
+  const { page, ctx, errors } = await open({ seen });
+  await startTrip(page);
+  await goTo(page, '08:13');
+  await page.locator('#tabXp').click();
+  await page.waitForFunction(() => window.__trajetXp.tiles().some(t => t.endsWith(':ok')));
+  await page.evaluate(() => window.__trajetXp.draw());
+  assert.ok(seen.map.some(b => b.includes('node["railway"~"^(station|halt)$"]')), 'asks OpenStreetMap for stations');
+  let labels = await page.evaluate(() => window.__trajetXp.labels());
+  assert.ok(labels.includes('Sherbrooke'), 'a metro station off your route: ' + labels.join(', '));
+  assert.ok(labels.includes('Gare Test'), 'a train station: ' + labels.join(', '));
+  assert.equal(labels.filter(l => l === 'Beaudry').length, 1, 'a station on your route is named once');
+  await page.locator('#xpOut').click();
+  await page.evaluate(() => window.__trajetXp.draw());
+  labels = await page.evaluate(() => window.__trajetXp.labels());
+  const crowd = labels.filter(l => l.startsWith('Crowded')).length;
+  assert.ok(crowd >= 1 && crowd <= 2, `six stations a few metres apart: only what fits is named (${crowd})`);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
