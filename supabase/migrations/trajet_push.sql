@@ -22,7 +22,7 @@ revoke all on public.trajet_push, public.trajet_push_keys from anon, authenticat
 
 -- Every 20 seconds, but the function is only called when an alert is due (so it costs nothing when idle).
 create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_net with schema extensions;
 select cron.schedule('trajet-push-run', '20 seconds', $$
   select net.http_post(url := 'https://onvxsclqhqwmgiyrbdwb.supabase.co/functions/v1/trajet-push?run=1',
                        body := '{}'::jsonb, headers := '{"Content-Type": "application/json"}'::jsonb)
