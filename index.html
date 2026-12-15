@@ -98,7 +98,7 @@ body.xp .wrap>:not(.top):not(.tabs):not(#expert):not(footer):not(dialog){display
 .xphud h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:17px;font-weight:700}.xphud p{margin:0 0 6px}
 .xpln{display:inline-block;min-width:28px;padding:2px 7px;border-radius:7px;text-align:center;font-weight:800;font-size:15px}
 .xpest{color:#30d158;font-size:13px}.xpnb{color:var(--mute);font-size:14px}.xpsmall,.xpmsg{color:var(--mute);font-size:13px}.xpthen{color:var(--mute)}.xpq{font-weight:700;margin-top:10px!important}
-.xpopts{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.xpo{display:flex;align-items:center;gap:8px;text-align:left;min-height:48px;border-radius:12px;font:14px ui-monospace,Menlo,monospace;color:var(--ink)}.xpo small{margin-left:auto;color:var(--mute);font-size:12px}
+.xpopts{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.xpo{display:flex;align-items:center;gap:8px;text-align:left;min-height:48px;border-radius:12px;font-size:15px;color:var(--ink)}.xpo small{margin-left:auto;color:var(--mute);font-size:12px}
 .xpnear,.xphud [data-xp="stop"]{margin-top:6px;color:var(--ink)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tright{display:flex;gap:8px;align-items:center;flex:none}.lgbtn{flex:none;font:600 14px -apple-system,system-ui,sans-serif;letter-spacing:.02em;padding:0 12px}
 .dur{font:800 30px/1 -apple-system,'SF Pro Display',system-ui,sans-serif;white-space:nowrap}.dur small{font-size:15px;font-weight:600;color:var(--mute)}
@@ -2234,7 +2234,7 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 /* (now in ghLinks(), run again after a language switch rebuilds the credit line) */
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.80';
+const APP_VERSION='alpha 0.81';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
