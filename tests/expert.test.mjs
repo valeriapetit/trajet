@@ -188,6 +188,17 @@ test('the one before yours and the one after: when they leave your stop, and on 
   await ctx.close();
 });
 
+test('a modern look: no retro typewriter font anywhere in the expert tab, choices included', async () => {
+  const { page, ctx, errors } = await open();
+  await search(page);
+  await page.locator('#tabXp').click();
+  await page.locator('#xpHud .xpo').first().waitFor();
+  const fonts = await page.evaluate(() => [...document.querySelectorAll('#expert, #expert *')].filter(e => e.offsetParent).map(e => e.className + ': ' + getComputedStyle(e).fontFamily));
+  assert.deepEqual(fonts.filter(f => /mono|Menlo/i.test(f)), []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('before the metro: walk to the station, then when it leaves; at the end, "You\'re there."', async () => {
   const { page, ctx, errors } = await open();
   await startTrip(page);
