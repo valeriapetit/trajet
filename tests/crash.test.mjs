@@ -74,3 +74,20 @@ test('the crash prompt says what is removed, in French on a French phone', async
   assert.equal(await page.locator('#crashX').innerText(), 'Pas maintenant');
   await ctx.close();
 });
+
+test('TRAJ-47: opening the app right after a followed trip ended does not crash (the 👍 👎 row needs the version at startup)', async () => {
+  const ctx = await browser.newContext(); const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.addInitScript(() => {
+    const now = Date.now();
+    localStorage.setItem('ride', JSON.stringify({ key: 'k', steps: '', to: 'Atwater Market', leaveBy: now - 40 * 60000, end: now - 60000, legs: [] }));
+  });
+  await page.goto(base);
+  await page.waitForTimeout(300);
+  assert.deepEqual(errors, []);
+  assert.equal(await page.locator('#crash').isVisible(), false, 'no crash card');
+  assert.match(await page.locator('#ride').innerText(), /How was Trajet on this trip\?/, 'the 👍 👎 question shows');
+  await ctx.close();
+});

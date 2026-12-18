@@ -95,10 +95,10 @@ body.xp .wrap>:not(.top):not(.tabs):not(#expert):not(footer):not(dialog){display
 .xpctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}.xpb{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.92);color:#1c1c1e;border-color:rgba(0,0,0,.12);box-shadow:0 1px 4px rgba(0,0,0,.18);font:600 22px -apple-system,system-ui,sans-serif;cursor:pointer}
 .xpsrc{position:absolute;left:8px;bottom:6px;margin:0;font:11px -apple-system,system-ui,sans-serif;color:#55575e;text-shadow:0 0 3px #fff,0 0 3px #fff}.xpsrc a{color:inherit}
 .xphud{margin-top:10px;padding:14px;border-radius:16px;background:var(--card);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid var(--line);font-size:15px;line-height:1.45}
-.xphud h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:17px;font-weight:700}.xphud p{margin:0 0 6px}
-.xpln{display:inline-block;min-width:28px;padding:2px 7px;border-radius:7px;text-align:center;font-weight:800;font-size:15px}
+.xphud h2{display:flex;align-items:flex-start;gap:8px;line-height:1.3;margin:0 0 8px;font-size:17px;font-weight:700}.xphud p{margin:0 0 6px}
+.xpln{display:inline-block;flex-shrink:0;white-space:nowrap;line-height:1.35;min-width:28px;padding:2px 7px;border-radius:7px;text-align:center;font-weight:800;font-size:15px}
 .xpest{color:#30d158;font-size:13px}.xpnb{color:var(--mute);font-size:14px}.xpsmall,.xpmsg{color:var(--mute);font-size:13px}.xpthen{color:var(--mute)}.xpq{font-weight:700;margin-top:10px!important}
-.xpopts{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.xpo{display:flex;align-items:center;gap:8px;text-align:left;min-height:48px;border-radius:12px;font-size:15px;color:var(--ink)}.xpo small{margin-left:auto;color:var(--mute);font-size:12px}
+.xpopts{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.xpo{display:flex;align-items:center;gap:10px;text-align:left;min-height:48px;padding:8px 14px;border-radius:14px;font-size:15px;color:var(--ink)}.xpo .xpln{flex-shrink:0;min-width:44px}.xpot{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;line-height:1.3}.xpot>span{font-weight:600}.xpo small{color:var(--mute);font-size:13px}
 .xpnear,.xphud [data-xp="stop"]{margin-top:6px;color:var(--ink)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tright{display:flex;gap:8px;align-items:center;flex:none}.lgbtn{flex:none;font:600 14px -apple-system,system-ui,sans-serif;letter-spacing:.02em;padding:0 12px}
 .dur{font:800 30px/1 -apple-system,'SF Pro Display',system-ui,sans-serif;white-space:nowrap}.dur small{font-size:15px;font-weight:600;color:var(--mute)}
@@ -420,7 +420,7 @@ let CR=CRT();
 const crDraw=()=>{CR=CRT();[['crashTxt','ask'],['crashGo','go'],['crashX','no'],['crashPriv','priv']].forEach(([id,k])=>{const e=document.getElementById(id);if(e)e.textContent=CR[k]})};
 crDraw();window.__trajetCrashLang=crDraw;
 const noise=m=>/ResizeObserver|^Script error\.?$|Failed to fetch|NetworkError|Load failed|AbortError|aborted|cancell?ed/i.test(m);
-const ver=()=>$('verNum')?.textContent||'?';
+const ver=()=>$('verNum')?.textContent||document.documentElement.dataset.ver||'?';
 const where=()=>['form',!$('ride')?.hidden&&'ride',!$('focus')?.hidden&&'focus view',$('out')?.children.length&&'results',$('feedback')?.open&&'report form'].filter(Boolean).join(' + ');
 function caught(msg,stack,src){
   msg=scrub(msg);if(!msg||noise(msg))return;
@@ -453,6 +453,8 @@ addEventListener('DOMContentLoaded',()=>{
 </script>
 <script>
 {
+/* first, so any code that runs while the page loads can read it (TRAJ-47) */
+const APP_VERSION='alpha 0.83';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -940,10 +942,11 @@ function prep(it){
 /* KAN-29: the same route at another time is not another option. A route = its transit lines, in order,
    with where you board and get off. */
 const routeKey=it=>(it.legs||[]).filter(isT).map(l=>[l.mode,l.routeShortName||l.displayName||'',l.from?.name||'',l.to?.name||''].join(':')).join('|')||'walk';
-function dedupe(its){
+function dedupe(its,mine=()=>false){
   const seen=new Map(),out=[];let next=null;
   for(const it of its){
     const k=routeKey(it);
+    if(mine(it)){if(!seen.has(k)) seen.set(k,it);out.push(it);continue}
     if(!seen.has(k)){seen.set(k,it);out.push(it);continue}
     if(!it.missed&&!next&&!seen.get(k).missed) next={it,k};
   }
@@ -1044,7 +1047,9 @@ function render(d){
   if(!arrive) its=its.map(it=>{if(!it._walk) return it;const sh=Math.max(0,ref-it.leaveBy);if(!sh) return it;
     const mv=t=>t?new Date(Date.parse(t)+sh).toISOString():t;
     return {...it,leaveBy:new Date(+it.leaveBy+sh),startTime:mv(it.startTime),endTime:mv(it.endTime),legs:(it.legs||[]).map(l=>({...l,startTime:mv(l.startTime),endTime:mv(l.endTime)}))}});
-  its.forEach(it=>it.missed=!arrive&&it.leaveBy<ref-30000);
+  /* TRAJ-46: the trip you follow is never "too late": you're on it. It is never filtered out or merged with a later departure */
+  const mine=it=>!!ride&&ride.key===tripKey(it);
+  its.forEach(it=>it.missed=!arrive&&it.leaveBy<ref-30000&&!mine(it));
   /* ranked by arrival; walking is "Fastest" only if it truly arrives earlier (Valéria, 12 Dec 2026): a tie goes to transit */
   const arr=it=>+new Date(it.endTime);
   /* batch 9 (Laurier → Montréal-Nord, bus 48): a connection with 0 min to spare is not the plan to suggest first */
@@ -1059,8 +1064,8 @@ function render(d){
      15 min or less) a ride that gets you there after the walk would, only clutters the list. Kept with Step-free on. */
   const wi0=!arrive&&its.find(i=>i._walk);
   if(wi0){
-    its=its.filter(it=>it._walk||!(it.missed&&(it.door||it.duration||0)>(wi0.duration||0)));
-    if((wi0.duration||0)<=15*60&&!set.sf) its=its.filter(it=>it._walk||it.missed||arr(it)<arr(wi0));
+    its=its.filter(it=>it._walk||mine(it)||!(it.missed&&(it.door||it.duration||0)>(wi0.duration||0)));
+    if((wi0.duration||0)<=15*60&&!set.sf) its=its.filter(it=>it._walk||mine(it)||it.missed||arr(it)<arr(wi0));
   }
   if(!its.length){msg(tx('No route found. Try another time or address.','Aucun trajet trouvé. Essaie une autre heure ou une autre adresse.'),true);return}
   /* "just walk it", for fun: unless walking is genuinely the best option (then its own card says so) */
@@ -1069,7 +1074,7 @@ function render(d){
   if(its.some(i=>i._stop)){}else if(!firstOk?._walk){const wi=its.find(i=>i._walk);its=its.filter(i=>!i._walk);const w=direct?{s:direct.duration,est:false}:walkEstimate();
     if(w)joke=walkJoke(w.s,w.est,wi?(wi.legs||[]).map((l,j,L)=>step(l,L,j,j===0)).join('')+`<li class="k-arr"><span class="t">${hm(wi.endTime)}</span><span class="rl"></span><span><b>${tx('Arrive','Arrivée')}</b> ${esc(shownTo)}${toSite}</span></li>`:'')}
   if(!its.length){msg(tx('No route found. Try another time or address.','Aucun trajet trouvé. Essaie une autre heure ou une autre adresse.'),true);return}
-  its=dedupe(its);
+  its=dedupe(its,mine);
   /* Valéria (13 Dec): the trip you follow moves to the top of the list, so there's no scrolling to find it.
      The best one keeps its outline and its tag where it now sits. */
   const top=its[0];
@@ -2234,7 +2239,6 @@ FEEDBACK.repo=(()=>{try{const r=atob(FEEDBACK.repoCode).split('').reverse().join
 /* (now in ghLinks(), run again after a language switch rebuilds the credit line) */
 /* Version: "alpha 0.N", where N is the number of the GitHub pull request that ships the release.
    Bump it in the release's pull request. It shows at the bottom of the page and goes in every report. */
-const APP_VERSION='alpha 0.82';
 $('verNum').textContent=APP_VERSION;
 let fbKind='bug';
 const FB={
@@ -2616,7 +2620,7 @@ function xpHud(now=Date.now()){
   const est=l=>`<p class="xpest">${l?.rt?tx('Position estimated from live times, not GPS','Position estimée selon les heures en direct, pas le GPS'):tx('Position estimated from the timetable, not GPS','Position estimée selon l’horaire, pas le GPS')}</p>`;
   if(!S){
     const C=xpCands(now);
-    const opt=(l,i,src)=>`<button class="chip xpo" data-xp="${src}${i}">${xpBadge(l)}<span>${xpHead(l)||esc(xpKind(l))}</span><small>${esc(l.from?.name||'')}${l.startTime?' · '+hm(+new Date(l.startTime)):''}${l.dist!=null?' · '+(l.dist<1000?Math.round(l.dist/10)*10+' m':(l.dist/1000).toFixed(1)+' km'):''}</small></button>`;
+    const opt=(l,i,src)=>`<button class="chip xpo" data-xp="${src}${i}">${xpBadge(l)}<span class="xpot"><span>${xpHead(l)||esc(xpKind(l))}</span><small>${esc(l.from?.name||'')}${l.startTime?' · '+hm(+new Date(l.startTime)):''}${l.dist!=null?' · '+(l.dist<1000?Math.round(l.dist/10)*10+' m':(l.dist/1000).toFixed(1)+' km'):''}</small></span></button>`;
     html=`<h2>${tx('Follow your bus or metro from above','Suis ton bus ou ton métro vu d’en haut')}</h2>`+
       (C.length?`<p class="xpq">${tx('What did you take?','Qu’as-tu pris?')}</p><div class="xpopts">${C.map((l,i)=>opt(l,i,'c')).join('')}</div>`
         :`<p>${tx('Start a trip in the Plan tab and it shows up here by itself. Or find what you took near you:','Commence un trajet dans l’onglet Planifier et il apparaît ici tout seul. Ou trouve ce que tu as pris près de toi :')}</p>`)+

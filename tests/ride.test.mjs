@@ -17,7 +17,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function startTrip({ reducedMotion = 'no-preference' } = {}) {
+async function startTrip({ reducedMotion = 'no-preference', plan = PLAN } = {}) {
   const ctx = await browser.newContext({ timezoneId: 'America/Toronto', reducedMotion, geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   const errors = [], plans = [];
@@ -27,7 +27,7 @@ async function startTrip({ reducedMotion = 'no-preference' } = {}) {
   await page.route('**/*', r => {
     const u = r.request().url();
     if (u.startsWith(base)) return r.continue();
-    if (/\/api\/v\d+\/plan/.test(u)) { plans.push(u); return r.fulfill({ json: PLAN }); }
+    if (/\/api\/v\d+\/plan/.test(u)) { plans.push(u); return r.fulfill({ json: plan }); }
     return r.abort();
   });
   await page.goto(base);
@@ -210,6 +210,35 @@ test('following the extra departure: no "another departure time" note above it',
   await page.locator('.trip').nth(1).click();
   await page.locator('[data-start="1"]').click();
   if (hasAlt) assert.equal(await page.locator('.altnote').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('TRAJ-46: the trip you follow stays on screen after you leave, through the list refreshes, until you arrive', async () => {
+  const { page, ctx, errors } = await startTrip();
+  for (const hhmm of ['08:05', '08:20', '08:35']) {
+    await page.clock.fastForward(new Date(`2026-12-15T${hhmm}:00-05:00`) - await page.evaluate(() => Date.now()));
+    await page.clock.fastForward(31000);   // the list refreshes every 30 s
+    assert.equal(await card(page).isVisible(), true, `the trip panel is still there at ${hhmm}`);
+    assert.equal(await page.locator('#out .trip.chosen').count(), 1, `the followed card is still in the list at ${hhmm}`);
+    assert.doesNotMatch(await page.locator('#out .trip.chosen').innerText(), /Too late to catch/, `not "too late" at ${hhmm}: you're on it`);
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('TRAJ-46: with a later departure of the same route in the list, the one you follow is not swapped out for it', async () => {
+  const plan = structuredClone(PLAN), it = plan.itineraries[0], sh = t => t && new Date(Date.parse(t) + 30 * 60000).toISOString();
+  const later = structuredClone(it);
+  for (const k of ['startTime', 'endTime']) later[k] = sh(later[k]);
+  for (const l of later.legs) { l.startTime = sh(l.startTime); l.endTime = sh(l.endTime); }
+  plan.itineraries.push(later);
+  const { page, ctx, errors } = await startTrip({ plan });
+  const mine = await page.locator('#out .trip.chosen').innerText();
+  await page.clock.fastForward(new Date('2026-12-15T08:20:00-05:00') - await page.evaluate(() => Date.now()));
+  await page.clock.fastForward(31000);
+  assert.equal(await page.locator('#out .trip.chosen').count(), 1, 'still in the list');
+  assert.match(await page.locator('#out .trip.chosen').innerText(), new RegExp(mine.match(/\d\d:\d\d/)[0]), 'the same departure, not the later one');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -225,6 +225,32 @@ test('metro and train station names on the map, even off your route; never piled
   await ctx.close();
 });
 
+test('iPhone width with long names: each choice is badge, then direction with stop · time underneath, all lined up (TRAJ-41)', async () => {
+  const ctx = await browser.newContext({ locale: 'en-US', timezoneId: 'America/Toronto', viewport: { width: 393, height: 793 }, geolocation: ME, permissions: ['geolocation'] });
+  const page = await ctx.newPage();
+  await page.clock.install({ time: new Date(NOW.getTime() - 10 * 60000) });
+  await page.addInitScript(() => localStorage.setItem('lastTo', JSON.stringify({ lat: 45.4806, lon: -73.5770, name: 'Atwater Market' })));
+  await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith(base)) return r.continue();
+    if (/\/api\/v\d+\/plan/.test(u)) { const p = planXp(), L = p.itineraries[0].legs;
+      Object.assign(L[3], { mode: 'BUS', routeShortName: '165', headsign: 'Côte-des-Neiges Nord / Station Côte-Vertu' }); L[3].from.name = 'Côte-des-Neiges / Chemin Queen-Mary';
+      return r.fulfill({ json: p }); }
+    return r.abort(); });
+  await page.goto(base);
+  await search(page);
+  await page.locator('#tabXp').click();
+  const boxes = await page.locator('#xpHud .xpo').evaluateAll(bs => bs.map(b => { const r = e => e.getBoundingClientRect();
+    return { btn: r(b), badge: r(b.querySelector('.xpln')), head: r(b.querySelector('.xpot > span')), sub: r(b.querySelector('small')) }; }));
+  assert.equal(boxes.length, 2);
+  for (const b of boxes) {
+    assert.ok(b.badge.right <= b.head.left, 'the badge never overlaps the text');
+    assert.ok(Math.abs(b.head.left - b.sub.left) < 1, 'stop · time starts right under the direction');
+    assert.ok(b.sub.top >= b.head.bottom - 1, 'stop · time is under the direction, not beside it');
+    assert.ok(b.sub.right <= b.btn.right && b.head.right <= b.btn.right, 'nothing spills out of the button');
+  }
+  assert.ok(Math.abs(boxes[0].head.left - boxes[1].head.left) < 1, 'both choices line up');
+  await ctx.close();
+});
+
 test('before the metro: walk to the station, then when it leaves; at the end, "You\'re there."', async () => {
   const { page, ctx, errors } = await open();
   await startTrip(page);
