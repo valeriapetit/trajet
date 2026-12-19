@@ -251,3 +251,24 @@ test("Help & FAQ in Quebec French: follows the app's language, nothing left in E
   assert.equal(await page.locator('#about h2').innerText(), 'Aide et FAQ');
   await ctx.close();
 });
+
+test('roadmap in Quebec French too: same switch, nothing left in English, and "Now" lists what shipped', async () => {
+  const ctx = await browser.newContext({ locale: 'fr-CA', viewport: { width: 393, height: 793 } });
+  const page = await ctx.newPage();
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base + 'roadmap.html');
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'fr');
+  assert.equal(await page.title(), 'Trajet · Feuille de route');
+  const t = await page.locator('#roadmap').innerText();
+  assert.match(t, /^Feuille de route/);
+  assert.match(t, /On est en alpha\./);
+  assert.match(t, /anglais et français, alertes de trajet sur ton téléphone, vue expert/);
+  assert.match(t, /App iPhone[\s\S]*D’autres villes du Québec[\s\S]*Les grandes villes partout au Canada/);
+  assert.deepEqual(await untranslated(page), []);
+  await page.locator('#langBtn').click();
+  assert.match(await page.locator('#roadmap').innerText(), /English and French, trip alerts on your phone, expert view/);
+  await page.locator('a.back').click();
+  await page.locator('#goBtn').waitFor();
+  assert.equal(await page.locator('#goBtn').innerText(), 'Find quickest route', 'the app follows the switch');
+  await ctx.close();
+});
