@@ -132,6 +132,7 @@ body.xp .wrap>:not(.top):not(.tabs):not(#expert):not(footer):not(dialog){display
 .rstrip{position:relative;display:flex;gap:3px;height:12px;margin:10px 0 4px}.rstrip b{border-radius:4px;opacity:.28}.rstrip b.done{opacity:.55}.rstrip b.on{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
 .rstrip i{position:absolute;top:-5px;width:4px;height:22px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .6s}
 .rnow{font-size:16px;margin:10px 0 2px}.rnext{font-size:14px;color:var(--mute);margin:2px 0 0}
+.rnote{margin:10px 0 0;padding:8px 12px;border-radius:12px;font-size:14px;background:rgba(10,132,255,.16);border:1px solid rgba(10,132,255,.4)}
 .rask{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.rask p{margin:0 0 8px;font-weight:600}.rask .row2{display:flex;gap:8px;flex-wrap:wrap}.rask .btn{width:auto;flex:1;min-height:46px;font-size:15px}.rask .chip{flex:1;min-height:46px}
 .yay{font:800 20px -apple-system,'SF Pro Display',system-ui,sans-serif;text-align:center;margin:6px 0 0}
 .startli{display:block!important;padding-top:10px!important}.startli .btn{min-height:46px;font-size:15px}
@@ -463,7 +464,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.86';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.87';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1122,6 +1123,7 @@ function render(d){
   }).join('');
   if(autoFollow&&Date.now()-autoFollow<90000){autoFollow=0;const k=its.findIndex(x=>!x.missed);
     if(k>=0){startRide(its[k],document.querySelector(`#out .trip[data-i="${k}"]`));
+      if(autoNote){msg(autoNote);ride.note={t:autoNote,at:Date.now()};autoNote='';store.set('ride',ride);drawRide();return}
       msg(autoWhy==='ahead'?tx('You\'re ahead of schedule: route recalculated from here. Following it.','Tu es en avance : trajet recalculé à partir d’ici. Je le suis.'):tx('Recalculated from where you are now. Following the new route.','Recalculé à partir d’où tu es. Je suis le nouveau trajet.'));return}}
   if(ride){const c=document.querySelector('#out .trip.chosen');if(c){const h=rideSteps(c);if(h!==ride.steps){ride.steps=h;store.set('ride',ride);drawRide()}}}
   /* step-free test: the 30 s refresh re-asked flaky servers every time; after a failed lookup, wait a minute */
@@ -1216,6 +1218,7 @@ function startRide(it,card){
   ride={key:tripKey(it),steps:rideSteps(card),to:to?.name||tx('your destination','ta destination'),leaveBy:+it.leaveBy,end:+new Date(it.endTime),
     legs:(it.legs||[]).map(l=>({mode:l.mode,stay:l.stay,startTime:l.startTime,endTime:l.endTime,headsign:l.headsign,routeShortName:l.routeShortName,displayName:l.displayName,routeColor:l.routeColor,routeTextColor:l.routeTextColor,routeType:l.routeType,duration:l.duration,tripId:l.tripId,from:xpPlace(l.from),to:xpPlace(l.to),geo:xpGeo(l),stops:xpStops(l),rt:!!l.realTime}))};
   const y0=card?.getBoundingClientRect?.().top;
+  ride.chk=chkDue(ride);   /* you just planned it: check-ins start at the next change */
   rideAsk=null;rideStepsOpen=true;store.set('ride',ride);drawRide();if(last)reRender();
   /* the followed card glides up to the top of the list (no movement with reduced motion) */
   const c=document.querySelector('#out .trip.chosen');
@@ -1271,9 +1274,9 @@ function drawRide(){
   /* Valéria (13 Dec, live test): "a trip is quicker than expected: this part is done, recalculate". One tap, no confirm */
   const onStep=!done&&!(before&&now<ride.leaveBy);
   box.hidden=false;
-  box.innerHTML=`<div class="rh"><b>${tx('On your way','En route')}</b><small>${tx('estimate from the timetable','estimation selon l’horaire')}</small><button data-ride="close" aria-label="${tx('Stop following this trip','Arrêter de suivre ce trajet')}">✕</button></div>
+  box.innerHTML=`<div class="rh"><b>${tx('On your way','En route')}</b><small>${ride.sync?tx(`✓ on track · ${hm(ride.sync)}`,`✓ tout est beau · ${hm(ride.sync)}`):tx('estimate from the timetable','estimation selon l’horaire')}</small><button data-ride="close" aria-label="${tx('Stop following this trip','Arrêter de suivre ce trajet')}">✕</button></div>
     <div class="rstrip" aria-hidden="true">${strip}<i style="left:${pos}%"></i></div>
-    <p class="rnow">${nowTxt}</p>${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="${tx('Plan the rest from where you are now','Planifier la suite à partir d’où tu es')}">${tx('✓ Done · recalculate','✓ Fait · recalculer')}</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
+    ${ride.note&&now-ride.note.at<10*60000?`<p class="rnote" role="status">${esc(ride.note.t)}</p>`:''}<p class="rnow">${nowTxt}</p>${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="${tx('Plan the rest from where you are now','Planifier la suite à partir d’où tu es')}">${tx('✓ Done · recalculate','✓ Fait · recalculer')}</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
     /* KAN-23: missed a bus, a stop or a transfer? One tap: a new route from where you are, leaving now. */
     `<button class="chip missed" data-ride="reroute" title="${tx('Plan a new route from where you are now','Planifier un nouveau trajet à partir d’où tu es')}">${tx('↺ I missed it · new route','↺ Je l’ai manqué · nouveau trajet')}</button><button class="chip fbtn" data-ride="focus" title="${tx('One step at a time, full screen','Une étape à la fois, plein écran')}">${tx('◉ Focus view','◉ Vue focus')}</button>${alertChip()}`}${ride.steps?`<details class="rsteps"${rideStepsOpen?' open':''}><summary>${tx('All steps','Toutes les étapes')}</summary><ol class="steps">${ride.steps}</ol></details>`:''}`;
   /* Valéria (13 Dec, live test): the route stays readable while you follow it, the step you're on highlighted */
@@ -1324,7 +1327,9 @@ async function rideWatch(){
   rideWatchId=navigator.geolocation.watchPosition(ridePos,()=>{},{enableHighAccuracy:true,maximumAge:15000});
 }
 function rideUnwatch(){if(rideWatchId!=null){navigator.geolocation.clearWatch(rideWatchId);rideWatchId=null}}
+let rideFix=null;
 function ridePos(p){
+  if((p.coords.accuracy||0)<=CHK_ACC) rideFix={lat:p.coords.latitude,lon:p.coords.longitude,t:Date.now()};
   if(!ride||rideAsk||(p.coords.accuracy||0)>60) return;
   const me={lat:p.coords.latitude,lon:p.coords.longitude},now=Date.now(),L=ride.legs,cur=L.findIndex(l=>now<+new Date(l.endTime));
   if(cur<0) return;
@@ -1334,8 +1339,87 @@ function ridePos(p){
       ride.ahead=k;aheadAt=now;store.set('ride',ride);here={...me,name:tx('My location','Ma position')};reroute('ahead');return}
   }
 }
+/* TRAJ-48, Valéria (19 Dec): "check in at every planned change of transport mode and re-sync the timing according to
+   location". No prompts. At each change (leaving, getting on, getting off, a transfer) Trajet quietly asks the trip
+   planner again from where you are: 2 min before you leave or board, and right when you get off.
+   · the same bus or metro is still the best: its times are updated (live where the agency shares them), and the card
+     just says "checked 8:10 · on track";
+   · you'd miss it, or a way 3+ min faster opened up: Trajet switches to the new route and says why, in one line.
+   Location only if it's already allowed, and only a precise fix (underground, it's too vague: no false "you'd miss it").
+   Without location, before you leave, the times are re-synced from the trip's start. An iPhone web app can't run in
+   the background: check-ins happen while Trajet is open, or as soon as you reopen it. */
+const CHK_EARLY=2*60000,CHK_ACC=100,CHK_FASTER=3*60000;
+const sameVeh=(a,b)=>a.tripId&&b.tripId?a.tripId===b.tripId:(a.routeShortName||a.displayName)===(b.routeShortName||b.displayName)&&a.from?.name===b.from?.name&&Math.abs(+new Date(a.startTime)-+new Date(b.startTime))<10*60000;
+function rideChanges(r){
+  const L=r.legs,pts=[{k:0,at:r.leaveBy-CHK_EARLY}];
+  for(let k=1;k<L.length;k++) if(isT(L[k])||L[k].mode!==L[k-1].mode) pts.push({k,at:+new Date(L[k].startTime)-(isT(L[k-1])?0:CHK_EARLY)});
+  return pts;
+}
+const chkDue=(r,now=Date.now())=>{let i=-1;rideChanges(r).forEach((p,j)=>{if(p.at<=now)i=j});return i};
+/* your position now, only if location is already allowed and the fix is precise; null otherwise */
+async function chkWhere(){
+  if(rideFix&&Date.now()-rideFix.t<30000) return rideFix;
+  if(!navigator.geolocation||!navigator.permissions) return null;
+  try{if((await navigator.permissions.query({name:'geolocation'})).state!=='granted') return null}catch{return null}
+  return new Promise(res=>navigator.geolocation.getCurrentPosition(p=>res((p.coords.accuracy||0)<=CHK_ACC?{lat:p.coords.latitude,lon:p.coords.longitude}:null),()=>res(null),{enableHighAccuracy:true,timeout:10000,maximumAge:30000}));
+}
+let chkBusy=false;
+async function rideCheck(){
+  const r=ride,now=Date.now();
+  if(!r||rideAsk||chkBusy||document.hidden||now>=r.end) return;
+  if(r.legs.some(l=>l.mode==='PITSTOP'&&+new Date(l.endTime)>now)) return;   /* a stop still ahead: the "I missed it" button covers it */
+  const i=chkDue(r,now);
+  if(i<0||(r.chk??-1)>=i) return;
+  const k=rideChanges(r)[i].k,nj=r.legs.findIndex((l,j)=>j>=k&&isT(l)),dest=r.legs.at(-1)?.to;
+  r.chk=i;store.set('ride',r);
+  if(nj<0||!Number.isFinite(dest?.lat)||!Number.isFinite(dest?.lon)) return;
+  chkBusy=true;
+  try{
+    let me=await chkWhere(),start=null;
+    if(!me){const a=r.legs[0]?.from;if(i===0&&Date.now()<r.leaveBy&&Number.isFinite(a?.lat)&&Number.isFinite(a?.lon)) start=a;else return}
+    const at=me||start;
+    const d=await planSF(new URLSearchParams({fromPlace:`${at.lat},${at.lon}`,toPlace:`${dest.lat},${dest.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)}));
+    if(ride!==r) return;
+    const its=(d.itineraries||[]).filter(it=>(it.legs||[]).some(isT)),N=r.legs[nj];
+    const same=its.find(it=>it.legs.some(l=>isT(l)&&sameVeh(N,l)));
+    const best=[...its].sort((a,b)=>+new Date(a.endTime)-+new Date(b.endTime))[0];
+    const sameEnd=same?+new Date(same.endTime):r.end;
+    const faster=best&&best!==same&&!best.legs.some(l=>isT(l)&&sameVeh(N,l))&&+new Date(best.endTime)<=sameEnd-CHK_FASTER;
+    if(same&&!faster){rideSync(r,same);return}
+    if(!me||!best) return;   /* from the trip's start, or no route from here: keep the trip as it is */
+    const line=`${xpKind(N)} ${N.routeShortName||N.displayName||''}`.trim();
+    autoNote=faster&&same?tx(`Faster from here: following the new route (arrive ${hm(best.endTime)}, not ${hm(sameEnd)})`,`Plus rapide d’ici : je suis le nouveau trajet (arrivée à ${hm(best.endTime)} au lieu de ${hm(sameEnd)})`)
+      :tx(`You’d miss the ${line} at ${hm(N.startTime)}: new route from here, following it (arrive ${hm(best.endTime)})`,`Tu manquerais le ${line} de ${hm(N.startTime)} : nouveau trajet d’ici, je le suis (arrivée à ${hm(best.endTime)})`);
+    try{navigator.vibrate?.(200)}catch{}
+    here={...me,name:tx('My location','Ma position')};reroute(same?'faster':'late');
+  }catch{}finally{chkBusy=false}
+}
+/* the same trip, with the planner's fresh times: each bus or metro takes its new times, each walk moves with it */
+function rideSync(r,it){
+  const L=r.legs,dt=L.map(()=>null);
+  L.forEach((l,j)=>{if(!isT(l)) return;const n=it.legs.find(x=>isT(x)&&sameVeh(l,x));if(!n) return;
+    dt[j]=+new Date(n.startTime)-+new Date(l.startTime);
+    Object.assign(l,{startTime:n.startTime,endTime:n.endTime,duration:n.duration??l.duration,rt:!!n.realTime});const st=xpStops(n);if(st?.length) l.stops=st});
+  const firstT=dt.findIndex(v=>v!=null);
+  L.forEach((l,j)=>{if(isT(l)) return;let v=null;for(let q=j-1;q>=0&&v==null;q--) v=dt[q];if(v==null) v=dt[firstT]??0;
+    if(v){l.startTime=iso(+new Date(l.startTime)+v);l.endTime=iso(+new Date(l.endTime)+v)}});
+  if(firstT>=0&&dt[firstT]&&Date.now()<r.leaveBy) r.leaveBy+=dt[firstT];
+  r.end=+new Date(L.at(-1).endTime);
+  /* the followed card in the list shows the same times, and stays the followed one (TRAJ-46) */
+  const it0=last?.itineraries?.find(x=>tripKey(x)===r.key);
+  if(it0&&it0.legs?.length===L.length){it0.legs.forEach((l,j)=>{l.startTime=L[j].startTime;l.endTime=L[j].endTime;if(isT(l))l.realTime=L[j].rt});
+    it0.startTime=it0.legs[0].startTime;it0.endTime=it0.legs.at(-1).endTime;r.key=tripKey(it0)}
+  else r.key=tripKey({legs:L,startTime:L[0]?.startTime});
+  if(r.steps){const t=document.createElement('template');t.innerHTML=r.steps;
+    t.content.querySelectorAll('li[data-leg]').forEach(li=>{const l=L[+li.dataset.leg],e=li.querySelector(':scope>.t');if(l&&e) e.textContent=hm(l.startTime)});
+    const s0=t.content.querySelector('li.k-start>.t');if(s0) s0.textContent=hm(r.leaveBy);
+    const s1=t.content.querySelector('li.k-arr>.t');if(s1) s1.textContent=hm(r.end);
+    r.steps=t.innerHTML}
+  r.sync=Date.now();store.set('ride',r);drawRide();if(last) reRender();
+  if(r.alerts) alertQ(alertsOn);
+}
 /* a new route from here, and you keep following the best one: no second "Start this trip" */
-let autoFollow=0,autoWhy='';
+let autoFollow=0,autoWhy='',autoNote='';
 function reroute(why='missed'){
   msg(tx('Finding a new route from where you are…','Recherche d’un nouveau trajet à partir d’où tu es…'));
   /* KAN-30: once you've reached your stop, the new route goes straight to the destination */
@@ -1410,9 +1494,9 @@ $('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');i
   if(a==='close')endRide();else if(a==='yes'){rideAsk='yes';drawRide();confetti()}else if(a==='no'){rideAsk='no';drawRide()}else if(a==='reroute')reroute('missed');else if(a==='done')reroute('done');
   else if((a==='up'||a==='down')&&ride&&!ride.voted){ride.voted=a==='up'?1:-1;store.set('ride',ride);sendCount('vote','trip/end',ride.voted);drawRide()}
   else if(a==='tell'){e.preventDefault();const f=$('feedback');f.open=true;f.scrollIntoView({block:'start'})}});
-setInterval(()=>{if(ride&&!document.hidden&&!rideAsk)drawRide()},15000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ride)drawRide()});
-drawRide();rideWatch();
+setInterval(()=>{if(ride&&!document.hidden&&!rideAsk){drawRide();rideCheck()}},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ride){drawRide();rideCheck()}});
+drawRide();rideWatch();rideCheck();
 
 
 /* ---------- KAN-26: metro exit names from OpenStreetMap ---------- */
