@@ -41,7 +41,11 @@ async function follow({ next, geo = { latitude: 45.5265, longitude: -73.5495, ac
   const errors = [], plans = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.clock.install({ time: new Date(NOW.getTime() - 10 * 60000) });   // 7:50: leave by 7:59
-  await page.addInitScript(() => localStorage.setItem('lastTo', JSON.stringify({ lat: 45.4806, lon: -73.5770, name: 'Atwater Market' })));
+  await page.addInitScript(() => {
+    localStorage.setItem('lastTo', JSON.stringify({ lat: 45.4806, lon: -73.5770, name: 'Atwater Market' }));
+    const g = navigator.geolocation; window.__geo = { one: 0, watch: 0 };
+    for (const k of ['getCurrentPosition', 'watchPosition']) { const f = g[k].bind(g); g[k] = (...a) => { window.__geo[k === 'watchPosition' ? 'watch' : 'one']++; return f(...a); }; }
+  });
   await page.route('**/*', r => {
     const u = r.request().url();
     if (u.startsWith(base)) return r.continue();
@@ -144,5 +148,24 @@ test('TRAJ-48: closed during a change? The check happens as soon as you reopen T
   await page.waitForFunction(() => /on track · 0?8:1\d/.test(document.getElementById('ride').innerText));
   assert.match(await card(page).innerText(), /✓ on track · 0?8:1\d(?: [AP]M)?/);
   assert.equal(plans.length, n + 1, 'one check on reopening, for the latest change only');
+  await ctx.close();
+});
+
+test('battery: a followed trip never leaves GPS running; one reading at each change, and when you come back to Trajet', async () => {
+  const { page, ctx } = await follow({ next: late(0) });
+  const geo = () => page.evaluate(() => window.__geo);
+  const g0 = await geo();
+  await clock(page, '07:56');   // 6 minutes of following, no change due yet (the first is at 7:57)
+  assert.deepEqual(await geo(), g0, 'no reading between changes');
+  await clock(page, '07:58');   // the check-in before leaving
+  await page.waitForFunction(() => /on track/.test(document.getElementById('ride').innerText));
+  const g1 = await geo();
+  assert.equal(g1.one, g0.one + 1, 'one reading for the check-in');
+  await clock(page, '08:05');
+  assert.equal((await geo()).one, g1.one, 'nothing while you walk');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));   // you look at Trajet again
+  await page.waitForTimeout(300);
+  assert.equal((await geo()).one, g1.one + 1, 'one reading when you come back');
+  assert.equal((await geo()).watch, 0, 'never followed continuously');
   await ctx.close();
 });
