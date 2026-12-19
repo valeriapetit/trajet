@@ -1,0 +1,148 @@
+// TRAJ-48: check-ins at each change of transport, re-syncing the trip from where you are.  Run:  npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { NOW, at as atISO, planXp } from './fixture.mjs';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+let server, base, browser;
+before(async () => {
+  server = http.createServer(async (_, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile(ROOT + 'index.html')));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+/* the same trip with every time from leg `from` on moved by `min` minutes (a late metro) */
+function late(min, from = 1) {
+  const p = planXp(), it = p.itineraries[0], sh = t => new Date(+new Date(t) + min * 60000).toISOString();
+  it.legs.forEach((l, j) => { if (j >= from) { l.startTime = sh(l.startTime); l.endTime = sh(l.endTime); l.realTime = true; } });
+  it.endTime = sh(it.endTime);
+  return p;
+}
+/* another way: no T1, a bus T9 instead, arriving `end` min after 8:00 */
+function other(end) {
+  const p = planXp(), it = p.itineraries[0], L = it.legs;
+  Object.assign(L[1], { mode: 'BUS', routeShortName: '55', routeColor: '009ee0', headsign: 'Sud', tripId: 'T9' });
+  L[3].tripId = 'T8';
+  const sh = (end - 40) * 60000;
+  for (const l of L.slice(1)) { l.startTime = new Date(+new Date(l.startTime) + sh).toISOString(); l.endTime = new Date(+new Date(l.endTime) + sh).toISOString(); }
+  it.endTime = atISO(end);
+  return p;
+}
+
+async function follow({ next, geo = { latitude: 45.5265, longitude: -73.5495, accuracy: 10 }, allow = true } = {}) {
+  const ctx = await browser.newContext({ timezoneId: 'America/Toronto', geolocation: geo, permissions: ['geolocation'] });
+  const page = await ctx.newPage();
+  const errors = [], plans = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install({ time: new Date(NOW.getTime() - 10 * 60000) });   // 7:50: leave by 7:59
+  await page.addInitScript(() => localStorage.setItem('lastTo', JSON.stringify({ lat: 45.4806, lon: -73.5770, name: 'Atwater Market' })));
+  await page.route('**/*', r => {
+    const u = r.request().url();
+    if (u.startsWith(base)) return r.continue();
+    if (/\/api\/v\d+\/plan/.test(u)) { plans.push(u); return r.fulfill({ json: plans.length === 1 ? planXp() : (typeof next === 'function' ? next(plans.length) : next || planXp()) }); }
+    return r.abort();
+  });
+  await page.goto(base);
+  await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
+  await page.locator('#goBtn').click();
+  await page.locator('.trip').first().click();
+  await page.locator('[data-start="0"]').click();
+  if (!allow) await ctx.clearPermissions();
+  return { page, ctx, errors, plans };
+}
+const card = p => p.locator('#ride');
+const clock = async (p, hhmm) => { await p.clock.fastForward(new Date(`2026-12-15T${hhmm}:00-05:00`) - await p.evaluate(() => Date.now())); };
+const saved = p => p.evaluate(() => JSON.parse(localStorage.getItem('ride')));
+
+test('TRAJ-48: on track: at each change Trajet checks quietly and moves the times; nothing else is said', async () => {
+  const { page, ctx, errors, plans } = await follow({ next: late(3) });
+  assert.equal(plans.length, 1, 'no check right after starting: you just planned it');
+  assert.match(await card(page).innerText(), /estimate from the timetable/);
+  await clock(page, '07:58');   // 2 min before leaving
+  await page.waitForFunction(() => /on track/.test(document.getElementById('ride').innerText));
+  assert.equal(plans.length, 2);
+  assert.match(plans[1], /fromPlace=45\.5265%2C-73\.5495/, 'asked from where you are');
+  const t = await card(page).innerText();
+  assert.match(t, /✓ on track · 0?7:58(?: [AP]M)?/);
+  assert.match(t, /Leave by 0?8:02(?: [AP]M)?/, 'the metro is 3 min late: leave 3 min later');
+  assert.doesNotMatch(t, /You’d miss|Faster from here/);
+  const r = await saved(page);
+  assert.equal(r.legs[1].startTime, atISO(15), 'the metro takes its new time');
+  assert.equal(r.end, +new Date(atISO(43)), 'arrival moves too');
+  assert.match(await card(page).locator('.rsteps li.k-arr').innerText(), /0?8:43(?: [AP]M)?/, 'the steps show the new times');
+  const c = page.locator('#out .trip.chosen');
+  assert.match(await c.innerText(), /Leave by 0?8:02(?: [AP]M)?[\s\S]*arrive 0?8:43/, 'the followed card in the list matches');
+  assert.equal(await page.locator('#out .trip.chosen').count(), 1, 'still marked as the one you follow');
+  await clock(page, '07:59');
+  assert.equal(plans.length, 2, 'once per change');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('TRAJ-48: you would miss the next metro: Trajet switches to a new route from here and says why', async () => {
+  const { page, ctx, plans } = await follow({ next: n => n === 2 ? other(47) : other(47) });
+  await clock(page, '07:58');
+  await page.waitForFunction(() => /T9/.test(localStorage.getItem('ride') || ''));
+  assert.ok(plans.length >= 2);
+  assert.match(await page.locator('#msg').innerText(), /You’d miss the metro 1 at 0?8:12(?: [AP]M)?: new route from here, following it \(arrive 0?8:47(?: [AP]M)?\)/);
+  assert.match(await card(page).locator('.rnote').innerText(), /You’d miss the metro 1/, 'said in the trip card too');
+  assert.match(await card(page).innerText(), /55/);
+  await ctx.close();
+});
+
+test('TRAJ-48: a way 3+ min faster opened up: Trajet takes it and says so', async () => {
+  /* bus T9 at the same time as your metro, then metro T8 straight away: there at 8:34, not 8:40 */
+  const both = () => {
+    const p = planXp(), f = structuredClone(p.itineraries[0]), L = f.legs;
+    Object.assign(L[1], { mode: 'BUS', routeShortName: '55', routeColor: '009ee0', headsign: 'Sud', tripId: 'T9' });
+    Object.assign(L[3], { tripId: 'T8', startTime: atISO(15), endTime: atISO(24) });
+    Object.assign(L[4], { startTime: atISO(24), endTime: atISO(34) });
+    f.legs = [L[0], L[1], L[3], L[4]]; f.endTime = atISO(34);
+    p.itineraries.push(f); return p;
+  };
+  const { page, ctx } = await follow({ next: both });
+  await clock(page, '07:58');
+  await page.waitForFunction(() => /T9/.test(localStorage.getItem('ride') || ''));
+  assert.match(await page.locator('#msg').innerText(), /Faster from here: following the new route \(arrive 0?8:34(?: [AP]M)?, not 0?8:40(?: [AP]M)?\)/);
+  await ctx.close();
+});
+
+test('TRAJ-48: a vague fix (underground) never sets off a false "you would miss it"', async () => {
+  const { page, ctx, plans } = await follow({ next: other(47), geo: { latitude: 45.5265, longitude: -73.5495, accuracy: 600 } });
+  await clock(page, '08:16');   // getting off at Berri-UQAM, after the check before leaving
+  assert.equal(plans.length, 1, 'no planner call with a vague fix');
+  const r = await saved(page);
+  assert.equal(r.legs[1].tripId, 'T1', 'still the same trip');
+  await ctx.close();
+});
+
+test('TRAJ-48: without location, the times are still re-synced before you leave, from the trip\'s start; later changes are skipped', async () => {
+  const { page, ctx, plans } = await follow({ next: late(2), allow: false });
+  await clock(page, '07:58');
+  await page.waitForFunction(() => /on track/.test(document.getElementById('ride').innerText));
+  assert.match(plans[1], /fromPlace=45\.527%2C-73\.549/, 'from the trip\'s start');
+  assert.match(await card(page).innerText(), /Leave by 0?8:01(?: [AP]M)?/);
+  await clock(page, '08:17');
+  assert.equal(plans.length, 2, 'no location: no check on the way');
+  await ctx.close();
+});
+
+test('TRAJ-48: closed during a change? The check happens as soon as you reopen Trajet', async () => {
+  const { page, ctx, plans } = await follow({ next: late(1) });
+  await clock(page, '07:58');
+  await page.waitForFunction(() => /on track/.test(document.getElementById('ride').innerText));
+  await page.goto('about:blank');   // Trajet closed while you get off at Berri-UQAM
+  await clock(page, '08:16');
+  const n = plans.length;
+  await page.goto(base);
+  await page.waitForFunction(() => /on track · 0?8:1\d/.test(document.getElementById('ride').innerText));
+  assert.match(await card(page).innerText(), /✓ on track · 0?8:1\d(?: [AP]M)?/);
+  assert.equal(plans.length, n + 1, 'one check on reopening, for the latest change only');
+  await ctx.close();
+});
