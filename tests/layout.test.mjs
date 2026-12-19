@@ -112,8 +112,9 @@ test('"Add Trajet to your home screen" gives iPhone and Android steps; Android g
   assert.equal(await d.evaluate(e => e.open), false, 'folded by default');
   await d.locator('summary').click();
   const t = await d.innerText();
-  assert.match(t, /iPhone:[\s\S]*Safari[\s\S]*Share[\s\S]*Add to Home Screen/);
-  assert.match(t, /Android:[\s\S]*Chrome[\s\S]*⋮[\s\S]*(Add to Home screen|Install app)/);
+  assert.match(t, /iPhone\s+Open this page in Safari\s+Tap Share\s+Tap Add to Home Screen/);
+  assert.match(t, /Android\s+Open this page in Chrome\s+Tap the ⋮ menu\s+Tap Add to Home screen/);
+  assert.equal(await page.locator('#install li').count(), 6, 'three short steps each, on a computer');
   assert.equal(await page.locator('#installBtn').isVisible(), false, 'no button until the browser offers install');
   await page.evaluate(() => {
     const e = new Event('beforeinstallprompt', { cancelable: true });
@@ -121,9 +122,33 @@ test('"Add Trajet to your home screen" gives iPhone and Android steps; Android g
     dispatchEvent(e);
   });
   assert.equal(await page.locator('#installBtn').isVisible(), true);
+  assert.equal(await page.locator('#instAnd').isVisible(), false, 'the one-tap button replaces the Android steps');
   await page.locator('#installBtn').click();
   assert.equal(await page.evaluate(() => window.__prompted), true);
   await page.waitForFunction(() => document.getElementById('installBtn').hidden);
+  await ctx.close();
+});
+
+test('home-screen steps: only your own phone\'s, short, in French too; the alerts link opens them', async () => {
+  for (const [ua, show, hide] of [
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1', '#instIOS', '#instAnd'],
+    ['Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', '#instAnd', '#instIOS']]) {
+    const ctx = await browser.newContext({ userAgent: ua, viewport: { width: 393, height: 793 } });
+    const page = await ctx.newPage();
+    await page.route(u => !u.href.startsWith(base), r => r.abort());
+    await page.goto(base + '#install');
+    assert.equal(await page.locator('#install').evaluate(e => e.open), true, 'a link to #install opens the steps');
+    assert.equal(await page.locator(show).isVisible(), true, show);
+    assert.equal(await page.locator(hide).isVisible(), false, hide);
+    assert.equal(await page.locator(show + ' li').count(), 3);
+    await ctx.close();
+  }
+  const ctx = await browser.newContext({ locale: 'fr-CA', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1' });
+  const page = await ctx.newPage();
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base + '#install');
+  const t = await page.locator('#install').innerText();
+  assert.match(t, /Ajouter Trajet à ton écran d’accueil[\s\S]*Ouvre cette page dans Safari[\s\S]*Touche Partager[\s\S]*Touche Sur l’écran d’accueil/);
   await ctx.close();
 });
 

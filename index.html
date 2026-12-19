@@ -162,6 +162,9 @@ details.walkjoke summary{cursor:pointer;min-height:44px;display:flex;align-items
 .brow{display:flex;align-items:center;gap:8px;margin:6px 0}.brow label{flex:1}.brow output{min-width:52px;text-align:center;font:700 16px -apple-system,'SF Pro Display',system-ui,sans-serif}
 .fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.fold>summary::-webkit-details-marker{display:none}
 .fold>summary h2{margin:0!important}.fold>summary::after{content:'';flex:none;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.inst{margin:10px 0 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}.inst h3{margin:0 0 6px;font-size:15px}
+.inst ol{margin:0;padding:0;list-style:none;counter-reset:s}.inst li{counter-increment:s;position:relative;padding:6px 0 6px 34px;line-height:1.4}
+.inst li::before{content:counter(s);position:absolute;left:0;top:5px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:rgba(255,255,255,.12)}.inst .ico{vertical-align:-3px;margin-left:2px}
 .fold>summary:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}.fold[open]>summary{margin-bottom:6px}
 .roadlink{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:14px}.roadlink b{font:800 18px -apple-system,'SF Pro Display',system-ui,sans-serif;display:block;color:var(--ink)}.roadlink span{color:var(--mute)}.roadlink i{font-style:normal;font-size:22px;color:var(--mute)}
 footer>details>summary{min-height:44px}
@@ -349,10 +352,16 @@ h1{font-weight:700;letter-spacing:-.025em}
     <p><a class="roadlink" href="roadmap.html"><span>See what's coming next</span><i aria-hidden="true">›</i></a></p>
   </details>
   <details class="fold" id="install"><summary><h2>Add Trajet to your home screen</h2></summary>
-    <p>It opens full screen like an app. No app store, nothing to install from anyone else.</p>
+    <p id="instWhy">Opens full screen like an app. No app store.</p>
     <button class="btn" id="installBtn" hidden>Install Trajet</button>
-    <p><b>iPhone:</b> open this page in <b>Safari</b>, tap <b>Share</b> <span aria-hidden="true">(the square with an arrow)</span>, then <b>Add to Home Screen</b>.</p>
-    <p><b>Android:</b> open this page in <b>Chrome</b>, tap the <b>⋮</b> menu, then <b>Add to Home screen</b> or <b>Install app</b>.</p>
+    <div class="inst" id="instIOS"><h3>iPhone</h3><ol>
+      <li id="iosA">Open this page in <b>Safari</b></li>
+      <li id="iosB">Tap <b>Share</b> <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></li>
+      <li id="iosC">Tap <b>Add to Home Screen</b></li></ol></div>
+    <div class="inst" id="instAnd"><h3>Android</h3><ol>
+      <li id="andA">Open this page in <b>Chrome</b></li>
+      <li id="andB">Tap the <b>⋮</b> menu</li>
+      <li id="andC">Tap <b>Add to Home screen</b></li></ol></div>
   </details>
   <details class="fold" id="credits"><summary><h2>Credits and notes</h2></summary>
   <ul>
@@ -454,7 +463,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.83';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.84';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -960,12 +969,14 @@ function dedupe(its,mine=()=>false){
    schedule is the fallback when a route mixes agencies or uses one without its own page here. Checked 2026-12-11. */
 const FARE_PAGES=[
   [/\bSTM\b|Société de transport de Montréal/i,'STM','https://www.stm.info/en/fares','https://www.stm.info/fr/tarifs'],
-  [/\bexo\b/i,'exo','https://exo.quebec/en/fares/metropolitan-fares']];
-const ARTM_FARES=['ARTM','https://www.artm.quebec/en/fare-schedule/'];
+  [/\bexo\b/i,'exo','https://exo.quebec/en/fares/metropolitan-fares','https://exo.quebec/fr/titres-tarifs/tarifs']];
+/* in French, each agency's own French page (checked 2026-12-19) */
+const ARTM_FARES=['ARTM','https://www.artm.quebec/en/fare-schedule/','https://www.artm.quebec/grille-tarifaire/'];
+const artm=()=>[ARTM_FARES[0],LANG==='fr'?ARTM_FARES[2]:ARTM_FARES[1]];
 function fare(it){
   const legs=(it.legs||[]).filter(isT);if(!legs.length) return '';
-  const pages=new Set(legs.map(l=>{const a=`${l.agencyName||''} ${l.agencyId||''}`;const m=FARE_PAGES.find(([re])=>re.test(a));return m?[m[1],LANG==='fr'&&m[3]||m[2]].join('|'):ARTM_FARES.join('|')}));
-  const [name,url]=(pages.size===1?[...pages][0]:ARTM_FARES.join('|')).split('|');
+  const pages=new Set(legs.map(l=>{const a=`${l.agencyName||''} ${l.agencyId||''}`;const m=FARE_PAGES.find(([re])=>re.test(a));return (m?[m[1],LANG==='fr'&&m[3]||m[2]]:artm()).join('|')}));
+  const [name,url]=(pages.size===1?[...pages][0]:artm().join('|')).split('|');
   return `<a class="fare" href="${url}" target="_blank" rel="noopener" title="${tx(`Official fares (${name}). Opens their site.`,`Tarifs officiels (${name}). Ouvre leur site.`)}">🎫 ${tx('Fares','Tarifs')} · ${name}</a>`;
 }
 /* the place these results go to: typing a new destination clears `to` while the old results stay up */
@@ -2329,7 +2340,12 @@ fbDest();drawFb();
 
 /* Add to home screen: Chrome on Android offers a one-tap install; already installed? hide the tips */
 let installEv=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('installBtn').hidden=false});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('installBtn').hidden=false;$('instAnd').hidden=true});
+/* only the steps for your phone (a computer sees both) */
+{const and=/Android/i.test(navigator.userAgent);if(onIOS()) $('instAnd').hidden=true;else if(and) $('instIOS').hidden=true}
+/* "add Trajet to your home screen first" links here: open the steps right away */
+const openInstall=()=>{if(location.hash==='#install'&&!$('install').hidden){$('install').open=true;$('install').scrollIntoView({block:'start'})}};
+addEventListener('hashchange',openInstall);openInstall();
 $('installBtn').onclick=async()=>{if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch{}installEv=null;$('installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('installBtn').hidden=true});
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone) $('install').hidden=true;
@@ -2821,10 +2837,14 @@ const STATIC_FR=[
   ['#roadfold > p:first-of-type','html','<b>Pour l’instant : du solide pour Montréal et le Grand Montréal.</b> Trajet est en <b>alpha</b> : ça marche, mais c’est encore en début de tests, alors attends-toi à des imperfections et dis-moi quand quelque chose cloche.'],
   ['#roadfold .roadlink span','text','Voir ce qui s’en vient'],
   ['#install h2','text','Ajouter Trajet à ton écran d’accueil'],
-  ['#install > p:nth-of-type(1)','text','Trajet s’ouvre en plein écran comme une app. Pas de magasin d’apps, rien à installer de qui que ce soit d’autre.'],
+  ['#instWhy','text','S’ouvre en plein écran comme une app. Pas de magasin d’apps.'],
   ['#installBtn','text','Installer Trajet'],
-  ['#install > p:nth-of-type(2)','html','<b>iPhone :</b> ouvre cette page dans <b>Safari</b>, touche <b>Partager</b> <span aria-hidden="true">(le carré avec une flèche)</span>, puis <b>Sur l’écran d’accueil</b>.'],
-  ['#install > p:nth-of-type(3)','html','<b>Android :</b> ouvre cette page dans <b>Chrome</b>, touche le menu <b>⋮</b>, puis <b>Ajouter à l’écran d’accueil</b> ou <b>Installer l’application</b>.'],
+  ['#iosA','html','Ouvre cette page dans <b>Safari</b>'],
+  ['#iosB','html','Touche <b>Partager</b> <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>'],
+  ['#iosC','html','Touche <b>Sur l’écran d’accueil</b>'],
+  ['#andA','html','Ouvre cette page dans <b>Chrome</b>'],
+  ['#andB','html','Touche le menu <b>⋮</b>'],
+  ['#andC','html','Touche <b>Ajouter à l’écran d’accueil</b>'],
   ['#credits h2','text','Crédits et notes'],
   ['#credits li:nth-child(1)','html','<b>Planification des trajets et véhicules en direct :</b> <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a>, propulsé par le routeur libre <a href="https://github.com/motis-project/motis" target="_blank" rel="noopener">MOTIS</a>. <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Sources des données de transport</a> (flux GTFS et GTFS-Realtime ouverts, publiés par les sociétés de transport).'],
   ['#credits li:nth-child(2)','html','<b>Adresses :</b> <a href="https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-des-adresses" target="_blank" rel="noopener">Référentiel québécois des adresses</a> / Adresses Québec — © Gouvernement du Québec, Ministère des Ressources naturelles et des Forêts, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>.'],

@@ -438,6 +438,22 @@ test('KAN-25: each route links to the official fare page of its agency', async (
   }
 });
 
+test('in French, each fare link goes to the agency\'s French page', async () => {
+  const cases = [
+    [['Société de transport de Montréal'], 'STM', 'https://www.stm.info/fr/tarifs'],
+    [['exo'], 'exo', 'https://exo.quebec/fr/titres-tarifs/tarifs'],
+    [['Réseau express métropolitain'], 'ARTM', 'https://www.artm.quebec/grille-tarifaire/'],
+    [['Société de transport de Montréal', 'exo'], 'ARTM', 'https://www.artm.quebec/grille-tarifaire/'],
+  ];
+  for (const [agencies, name, url] of cases) {
+    const { page, ctx } = await openTrip({ plan: withAgencies(agencies), now: BEFORE, locale: 'fr-CA' });
+    const a = page.locator('.trip').first().locator('a.fare');
+    assert.equal(await a.innerText(), `🎫 Tarifs · ${name}`, agencies.join('+'));
+    assert.equal(await a.getAttribute('href'), url, agencies.join('+'));
+    await ctx.close();
+  }
+});
+
 /* KAN-38: turns measured on the map, not taken blindly from the router */
 const O = [45.5300, -73.5600], mLon = 111320 * Math.cos(O[0] * Math.PI / 180), mLat = 110540;
 const at2 = (n, e) => [O[0] + n / mLat, O[1] + e / mLon];   // metres north / east of O
