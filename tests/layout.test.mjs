@@ -199,7 +199,7 @@ test('KAN-33: Help & FAQ page: linked from the app, has every section, links bac
   assert.match(t, /We're in alpha\./);
   for (const c of ['Transitous', 'MOTIS', 'Adresses Québec', 'CC BY 4.0', 'Photon', 'OpenStreetMap', 'MIT license']) assert.ok(t.includes(c), c);
   assert.match(t, /Add a stop/); assert.match(t, /Share this route/);
-  assert.match(t, /Checked at every change[\s\S]*web app can’t run in the background/, 'TRAJ-48, with its iPhone limit');
+  assert.match(t, /Checked at every change[\s\S]*to save your battery[\s\S]*web app can’t run in the background/, 'TRAJ-48, with its iPhone limit');
   assert.match(t, /What the icons mean/); assert.match(t, /Stairs up[\s\S]*top right/); assert.match(t, /♿/);
   const small = await page.evaluate(() => [...document.querySelectorAll('nav.toc a,a.back')].filter(e => e.getBoundingClientRect().height < 44).length);
   assert.equal(small, 0, 'tap targets at least 44 px');
@@ -234,7 +234,7 @@ test("Help & FAQ in Quebec French: follows the app's language, nothing left in E
   assert.match(t, /Touche ↗ Partager ce trajet/);
   assert.match(t, /Escaliers qui montent[\s\S]*vers le haut à droite/);
   assert.match(t, /« Un bogue\? Une idée\? »/);
-  assert.match(t, /Vérifié à chaque changement[\s\S]*ne peut pas tourner en arrière-plan/);
+  assert.match(t, /Vérifié à chaque changement[\s\S]*ménager ta batterie[\s\S]*ne peut pas tourner en arrière-plan/);
   assert.doesNotMatch(t, /\b(How do I|Report a bug|Turn left|Tap|your)\b/);
   assert.deepEqual(await untranslated(page), []);
   for (const c of ['Transitous', 'MOTIS', 'Adresses Québec', 'CC BY 4.0', 'Photon', 'OpenStreetMap', 'licence MIT']) assert.ok(t.includes(c), c);

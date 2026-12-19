@@ -1578,11 +1578,13 @@ test('at the next stop 3+ min early (location already allowed), the trip is reca
   await page.locator('.trip').first().locator('[data-start]').click();
   // only a minute early: nothing happens
   await page.clock.setFixedTime(at(7)); const n = planUrls.length;
-  await ctx.setGeolocation({ latitude: 45.5235, longitude: -73.552 }); await page.waitForTimeout(1500);
+  // no GPS left running (battery): the reading is taken when you look at Trajet again
+  const look = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await ctx.setGeolocation({ latitude: 45.5235, longitude: -73.552 }); await look(); await page.waitForTimeout(1500);
   assert.equal(planUrls.length, n, 'one minute early is not worth a new route');
   // 5 minutes early
   await page.clock.setFixedTime(at(3));
-  await ctx.setGeolocation({ latitude: 45.52351, longitude: -73.55201 });
+  await ctx.setGeolocation({ latitude: 45.52351, longitude: -73.55201 }); await look();
   await page.locator('#msg:has-text("ahead of schedule")').waitFor({ timeout: 15000 });
   assert.ok(planUrls.length > n);
   assert.equal(await page.locator('.trip.chosen').count(), 1, 'following the new route');
