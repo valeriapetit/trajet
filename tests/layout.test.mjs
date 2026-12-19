@@ -11,8 +11,8 @@ let server, base, browser;
 before(async () => {
   server = http.createServer(async (req, res) => {
     const f = new URL(req.url, 'http://x').pathname.replace(/^\/$/, '/index.html').slice(1);
-    const types = { html: 'text/html; charset=utf-8', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
-    if (!/^(icons\/)?[a-z0-9-]+\.(html|png|svg|webmanifest)$/.test(f)) return res.writeHead(404).end();
+    const types = { html: 'text/html; charset=utf-8', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', js: 'text/javascript; charset=utf-8' };
+    if (!/^(icons\/)?[a-z0-9-]+\.(html|png|svg|webmanifest|js)$/.test(f)) return res.writeHead(404).end();
     try { res.writeHead(200, { 'content-type': types[f.split('.').pop()] }).end(await readFile(ROOT + f)); }
     catch { res.writeHead(404).end(); }
   });
@@ -204,5 +204,50 @@ test('KAN-33: Help & FAQ page: linked from the app, has every section, links bac
   assert.equal(small, 0, 'tap targets at least 44 px');
   await page.locator('a.back').click();
   await page.locator('#goBtn').waitFor();
+  await ctx.close();
+});
+
+// Text in the page that has no French: every bit of writing must sit inside an element that carries data-fr
+// (the logo's "Trajet alpha" is a name, and the FR/EN switch names the other language).
+const untranslated = page => page.evaluate(() => {
+  const out = [], w = document.createTreeWalker(document.querySelector('.wrap'), NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    const t = n.textContent.trim();
+    if (/[A-Za-z]/.test(t) && !n.parentElement.closest('[data-fr],h1,#langBtn')) out.push(t);
+  }
+  return out;
+});
+
+test("Help & FAQ in Quebec French: follows the app's language, nothing left in English, FR/EN switch", async () => {
+  const ctx = await browser.newContext({ locale: 'fr-CA', viewport: { width: 393, height: 793 } });
+  const page = await ctx.newPage();
+  await page.route(u => !u.href.startsWith(base), r => r.abort());
+  await page.goto(base + 'faq.html');
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'fr');
+  assert.equal(await page.title(), 'Trajet · Aide et FAQ');
+  assert.match(await page.locator('meta[name=description]').getAttribute('content'), /^Aide et FAQ de Trajet/);
+  const t = await page.locator('body').innerText();
+  assert.match(t, /‹ Retour à Trajet/);
+  assert.match(t, /On est en alpha\./);
+  assert.match(t, /Touche ＋ Ajouter un arrêt/, "the app's own French button names");
+  assert.match(t, /Touche ↗ Partager ce trajet/);
+  assert.match(t, /Escaliers qui montent[\s\S]*vers le haut à droite/);
+  assert.match(t, /« Un bogue\? Une idée\? »/);
+  assert.doesNotMatch(t, /\b(How do I|Report a bug|Turn left|Tap|your)\b/);
+  assert.deepEqual(await untranslated(page), []);
+  for (const c of ['Transitous', 'MOTIS', 'Adresses Québec', 'CC BY 4.0', 'Photon', 'OpenStreetMap', 'licence MIT']) assert.ok(t.includes(c), c);
+  const b = page.locator('#langBtn');
+  assert.equal(await b.innerText(), 'EN');
+  assert.ok((await b.boundingBox()).height >= 44, 'tap target at least 44 px');
+  await b.click();
+  assert.equal(await page.locator('#about h2').innerText(), 'Help & FAQ');
+  assert.equal(await page.title(), 'Trajet · Help & FAQ');
+  assert.equal(await b.innerText(), 'FR');
+  // the choice is the app's: it carries over to the app and back
+  await page.goto(base);
+  assert.equal(await page.locator('#goBtn').innerText(), 'Find quickest route');
+  await page.locator('#langBtn').click();
+  await page.goto(base + 'faq.html');
+  assert.equal(await page.locator('#about h2').innerText(), 'Aide et FAQ');
   await ctx.close();
 });
