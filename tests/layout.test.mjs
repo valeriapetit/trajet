@@ -274,3 +274,21 @@ test('roadmap in Quebec French too: same switch, nothing left in English, and "N
   assert.equal(await page.locator('#goBtn').innerText(), 'Find quickest route', 'the app follows the switch');
   await ctx.close();
 });
+
+test('privacy: location is read once at each planned change, not tracked; bug reports go to the private Jotform form (EN and FR, and in the page itself)', async () => {
+  const html = await (await fetch(base)).text();
+  const rep = html.slice(html.indexOf('<li id="privReports">'), html.indexOf('</li>', html.indexOf('<li id="privReports">')));
+  assert.match(rep, /private form on <b>Jotform<\/b>/, 'even before the app starts');
+  assert.doesNotMatch(rep, /public/);
+  assert.doesNotMatch(html, /to notice when you're ahead of schedule/);
+  const { page, ctx } = await open();
+  await page.locator('#privacy > summary').click();
+  const t = await page.locator('#privacy').innerText();
+  assert.match(t, /While you follow a trip, Trajet doesn't track you\. It reads your location once at each planned change/);
+  assert.match(t, /Bug reports[\s\S]*private form on Jotform/);
+  await page.locator('#langBtn').click();
+  const f = await page.locator('#privacy').innerText();
+  assert.match(f, /Trajet ne te suit pas à la trace\. Il lit ta position une fois à chaque changement prévu/);
+  assert.match(f, /formulaire privé sur Jotform/);
+  await ctx.close();
+});
