@@ -467,7 +467,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.91';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.92';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -990,12 +990,21 @@ const FARE_PAGES=[
   [/\bSTM\b|Société de transport de Montréal/i,'STM','https://www.stm.info/en/fares','https://www.stm.info/fr/tarifs'],
   [/\bexo\b/i,'exo','https://exo.quebec/en/fares/metropolitan-fares','https://exo.quebec/fr/titres-tarifs/tarifs']];
 /* in French, each agency's own French page (checked 2026-12-19) */
+const FARE_A={en:'$3.75',fr:'3,75 $'};
+/* metro stations outside zone A (Laval, Longueuil): a zone A fare isn't enough there */
+const ZONE_B=/Montmorency|Concorde|\bCartier\b|Longueuil/i;
 const ARTM_FARES=['ARTM','https://www.artm.quebec/en/fare-schedule/','https://www.artm.quebec/grille-tarifaire/'];
 const artm=()=>[ARTM_FARES[0],LANG==='fr'?ARTM_FARES[2]:ARTM_FARES[1]];
 function fare(it){
   const legs=(it.legs||[]).filter(isT);if(!legs.length) return '';
   const pages=new Set(legs.map(l=>{const a=`${l.agencyName||''} ${l.agencyId||''}`;const m=FARE_PAGES.find(([re])=>re.test(a));return (m?[m[1],LANG==='fr'&&m[3]||m[2]]:artm()).join('|')}));
   const [name,url]=(pages.size===1?[...pages][0]:artm().join('|')).split('|');
+  /* TRAJ-25: a price only where it's certain: STM only, inside zone A (Montreal), every boarding within the
+     120 min one fare allows. ARTM fare schedule, in effect since 2026-07-01: 1 trip, all modes A, $3.75
+     (reduced $2.75). Otherwise (exo, REM, Laval or Longueuil stations, long trips) just the official page. */
+  const t0=+new Date(legs[0].startTime),tN=+new Date(legs.at(-1).startTime);
+  if(name==='STM'&&tN-t0<=120*60000&&!legs.some(l=>ZONE_B.test(`${l.from?.name||''} ${l.to?.name||''}`)))
+    return `<a class="fare" href="${url}" target="_blank" rel="noopener" title="${tx('One fare, zone A (Montreal), regular price; transfers included for 120 min. Reduced fare $2.75. Opens the STM’s site.','Un passage, zone A (Montréal), tarif ordinaire; correspondances incluses pendant 120 min. Tarif réduit 2,75 $. Ouvre le site de la STM.')}">🎫 ${tx(`${FARE_A.en} · STM`,`${FARE_A.fr} · STM`)}</a>`;
   return `<a class="fare" href="${url}" target="_blank" rel="noopener" title="${tx(`Official fares (${name}). Opens their site.`,`Tarifs officiels (${name}). Ouvre leur site.`)}">🎫 ${tx('Fares','Tarifs')} · ${name}</a>`;
 }
 /* the place these results go to: typing a new destination clears `to` while the old results stay up */

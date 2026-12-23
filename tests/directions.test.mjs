@@ -430,10 +430,10 @@ test('KAN-25: each route links to the official fare page of its agency', async (
   for (const [agencies, name, url] of cases) {
     const { page, ctx } = await openTrip({ plan: withAgencies(agencies), now: BEFORE });
     const a = page.locator('.trip').first().locator('a.fare');
-    assert.equal(await a.innerText(), `🎫 Fares · ${name}`, agencies.join('+'));
+    assert.equal(await a.innerText(), name === 'STM' ? '🎫 $3.75 · STM' : `🎫 Fares · ${name}`, agencies.join('+'));
     assert.equal(await a.getAttribute('href'), url);
     assert.equal(await a.getAttribute('target'), '_blank');
-    assert.equal(await page.locator('.trip').first().innerText().then(t => /\$\d/.test(t)), false, 'no computed price');
+    if (name !== 'STM') assert.equal(await page.locator('.trip').first().innerText().then(t => /\$\d/.test(t)), false, 'no price unless certain');
     await ctx.close();
   }
 });
@@ -448,10 +448,28 @@ test('in French, each fare link goes to the agency\'s French page', async () => 
   for (const [agencies, name, url] of cases) {
     const { page, ctx } = await openTrip({ plan: withAgencies(agencies), now: BEFORE, locale: 'fr-CA' });
     const a = page.locator('.trip').first().locator('a.fare');
-    assert.equal(await a.innerText(), `🎫 Tarifs · ${name}`, agencies.join('+'));
+    assert.equal(await a.innerText(), name === 'STM' ? '🎫 3,75 $ · STM' : `🎫 Tarifs · ${name}`, agencies.join('+'));
     assert.equal(await a.getAttribute('href'), url, agencies.join('+'));
     await ctx.close();
   }
+});
+
+test('TRAJ-25: an STM trip in Montreal shows its one fare ($3.75, transfers included); not to Laval or Longueuil, nor past 120 min', async () => {
+  const stm = withAgencies(['Société de transport de Montréal']);
+  let { page, ctx } = await openTrip({ plan: stm, now: BEFORE });
+  const a = page.locator('.trip').first().locator('a.fare');
+  assert.equal(await a.innerText(), '🎫 $3.75 · STM');
+  assert.match(await a.getAttribute('title'), /zone A[\s\S]*120 min[\s\S]*Reduced fare \$2\.75/);
+  await ctx.close();
+  const laval = structuredClone(stm); laval.itineraries[0].legs.filter(l => l.mode !== 'WALK').at(-1).to.name = 'Montmorency';
+  ({ page, ctx } = await openTrip({ plan: laval, now: BEFORE }));
+  assert.equal(await page.locator('.trip').first().locator('a.fare').innerText(), '🎫 Fares · STM', 'zone B: no price');
+  await ctx.close();
+  const long = structuredClone(stm); const T = long.itineraries[0].legs.filter(l => l.mode !== 'WALK');
+  const late = new Date(Date.parse(T[0].startTime) + 125 * 60000).toISOString(); T.at(-1).startTime = late;
+  ({ page, ctx } = await openTrip({ plan: long, now: BEFORE }));
+  assert.equal(await page.locator('.trip').first().locator('a.fare').innerText(), '🎫 Fares · STM', 'over 120 min: no price');
+  await ctx.close();
 });
 
 /* KAN-38: turns measured on the map, not taken blindly from the router */
