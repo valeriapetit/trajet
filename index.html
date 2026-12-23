@@ -464,7 +464,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.89';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.90';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1253,15 +1253,20 @@ function drawRide(){
   const box=$('ride');
   if(!ride){box.hidden=true;box.innerHTML='';return}
   const now=Date.now(),legs=ride.legs,t0=Math.min(ride.leaveBy,+new Date(legs[0]?.startTime||ride.end)),span=Math.max(1,ride.end-t0);
+  /* TRAJ-43: a step done early ("✓ Done", or at a later stop ahead of time) skips ahead in the same route */
+  const sk=ride.skip||0;
   let cur=legs.findIndex(l=>now<+new Date(l.endTime));
-  const before=now<+new Date(legs[0]?.startTime||ride.end),done=now>=ride.end;
+  if(cur>=0&&sk>cur) cur=sk;
+  const before=!sk&&now<+new Date(legs[0]?.startTime||ride.end),done=now>=ride.end||sk>=legs.length;
   if(done) cur=legs.length;
   const strip=legs.map((l,j)=>`<b class="${j<cur?'done':j===cur?'on':''}" style="flex:${l.duration||1};background:${l.mode==='PITSTOP'?'#ff9f0a':l.mode==='WALK'?'var(--walk)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')};color:${l.mode==='WALK'?'var(--mute)':esc(l.routeColor?'#'+l.routeColor:'#2b6cb0')}"></b>`).join('');
   const pos=Math.min(100,Math.max(0,(now-t0)/span*100));
   let nowTxt,nextTxt='';
   if(done) nowTxt=tx(`You should be at <b>${esc(ride.to)}</b> by now.`,`Tu devrais être à <b>${esc(ride.to)}</b> maintenant.`);
   else if(before&&now<ride.leaveBy) nowTxt=`${tx('Leave by','Pars à')} <b>${hm(ride.leaveBy)}</b> · ${inMin(ride.leaveBy)}`,nextTxt=tx('Then: ','Ensuite : ')+legText(legs[0],legs,0);
-  else{const l=legs[cur];nowTxt=`${tx('Now:','Maintenant :')} ${legText(l,legs,cur)}`+(l.mode==='WALK'&&cur===0&&before?'':` <small>· ${tx('done','fini')} ${inMin(+new Date(l.endTime))}</small>`);
+  else{const l=legs[cur],st=+new Date(l.startTime);
+    nowTxt=isT(l)&&now<st?`${tx('Now: wait for','Maintenant : attends le')} ${bullet(l)} ${tx('at','à')} <b>${esc(l.from?.name||'')}</b> <small>· ${tx('departs','départ')} ${hm(st)} · ${inMin(st)}</small>`
+      :`${tx('Now:','Maintenant :')} ${legText(l,legs,cur)}`+(l.mode==='WALK'&&cur===0&&before?'':` <small>· ${tx('done','fini')} ${inMin(+new Date(l.endTime))}</small>`);
     if(legs[cur+1]) nextTxt=tx('Next: ','Puis : ')+legText(legs[cur+1],legs,cur+1); else nextTxt=tx(`Then you're there: arrive ${hm(ride.end)}`,`Puis tu y es : arrivée à ${hm(ride.end)}`)}
   let ask='';
   if(done){
@@ -1276,7 +1281,7 @@ function drawRide(){
   box.hidden=false;
   box.innerHTML=`<div class="rh"><b>${tx('On your way','En route')}</b><small>${ride.sync?tx(`✓ on track · ${hm(ride.sync)}`,`✓ tout est beau · ${hm(ride.sync)}`):tx('estimate from the timetable','estimation selon l’horaire')}</small><button data-ride="close" aria-label="${tx('Stop following this trip','Arrêter de suivre ce trajet')}">✕</button></div>
     <div class="rstrip" aria-hidden="true">${strip}<i style="left:${pos}%"></i></div>
-    ${ride.note&&now-ride.note.at<10*60000?`<p class="rnote" role="status">${esc(ride.note.t)}</p>`:''}<p class="rnow">${nowTxt}</p>${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="${tx('Plan the rest from where you are now','Planifier la suite à partir d’où tu es')}">${tx('✓ Done · recalculate','✓ Fait · recalculer')}</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
+    ${ride.note&&now-ride.note.at<10*60000?`<p class="rnote" role="status">${esc(ride.note.t)}</p>`:''}<p class="rnow">${nowTxt}</p>${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="${tx('This step is done: go to the next one','Cette étape est finie : passe à la suivante')}">${tx('✓ Done · next step','✓ Fait · étape suivante')}</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
     /* KAN-23: missed a bus, a stop or a transfer? One tap: a new route from where you are, leaving now. */
     `<button class="chip missed" data-ride="reroute" title="${tx('Plan a new route from where you are now','Planifier un nouveau trajet à partir d’où tu es')}">${tx('↺ I missed it · new route','↺ Je l’ai manqué · nouveau trajet')}</button><button class="chip fbtn" data-ride="focus" title="${tx('One step at a time, full screen','Une étape à la fois, plein écran')}">${tx('◉ Focus view','◉ Vue focus')}</button>${alertChip()}`}${ride.steps?`<details class="rsteps"${rideStepsOpen?' open':''}><summary>${tx('All steps','Toutes les étapes')}</summary><ol class="steps">${ride.steps}</ol></details>`:''}`;
   /* Valéria (13 Dec, live test): the route stays readable while you follow it, the step you're on highlighted */
@@ -1296,9 +1301,10 @@ function drawFocus(){
   if(!ride){closeFocus();return}
   const now=Date.now(),legs=ride.legs,SOON=2*60000;
   let cur=legs.findIndex(l=>now<+new Date(l.endTime));
-  const before=now<ride.leaveBy;
+  const sk=ride.skip||0;if(cur>=0&&sk>cur) cur=sk;
+  const before=!sk&&now<ride.leaveBy;
   let big,small,next='',ends;
-  if(now>=ride.end||cur<0){big=tx(`You're there.`,'Tu y es.');small=plainTxt(esc(ride.to));}
+  if(now>=ride.end||cur<0||cur>=legs.length){big=tx(`You're there.`,'Tu y es.');small=plainTxt(esc(ride.to));}
   else if(before){big=tx('Get ready to leave','Prépare-toi à partir');ends=ride.leaveBy;small=tx(`Leave in ${forMin(ends)}`,`Pars dans ${forMin(ends)}`);next=legText(legs[0],legs,0)}
   else{const l=legs[cur];big=plainTxt(legText(l,legs,cur));ends=+new Date(l.endTime);small=tx(`for ${forMin(ends)}`,`pendant ${forMin(ends)}`);if(legs[cur+1])next=legText(legs[cur+1],legs,cur+1);else next=tx(`Arrive at ${esc(ride.to)}`,`Arrivée à ${esc(ride.to)}`)}
   const showNext=next&&ends&&ends-now<=SOON;
@@ -1340,9 +1346,18 @@ function rideAhead(me){
   for(let k=L.length-1;k>cur;k--){
     const a=L[k].from;if(!Number.isFinite(a?.lat)||!Number.isFinite(a?.lon)||!(isT(L[k])||L[k].mode==='PITSTOP')) continue;
     if(hav(me,a)<=50&&now<+new Date(L[k-1].endTime)-3*60000&&!(ride.ahead>=k)&&!(now-aheadAt<5*60000)){
-      ride.ahead=k;aheadAt=now;store.set('ride',ride);here={lat:me.lat,lon:me.lon,name:tx('My location','Ma position')};reroute('ahead');return true}
+      ride.ahead=k;aheadAt=now;
+      /* TRAJ-43: same route, just further along: skip to that step, no new search */
+      const t=tx(`You’re ahead of schedule: skipped to “${plainTxt(legText(L[k],L,k))}”`,`Tu es en avance : je passe à « ${plainTxt(legText(L[k],L,k))} »`);
+      ride.skip=Math.max(ride.skip||0,k);ride.note={t,at:now};store.set('ride',ride);msg(t);drawRide();return true}
   }
   return false;
+}
+/* "✓ Done": this step is over, go to the next one of the same route (TRAJ-43: no new search) */
+function rideSkip(){
+  if(!ride) return;
+  const n=Date.now(),L=ride.legs;let c=L.findIndex(l=>n<+new Date(l.endTime));if(c<0) c=L.length;
+  ride.skip=Math.min(L.length,Math.max(c,ride.skip||0)+1);store.set('ride',ride);drawRide();
 }
 /* you open Trajet, or come back to it: one reading, then a check-in if a change is due */
 async function rideLook(){
@@ -1498,7 +1513,7 @@ $('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');i
   if(a==='focus'){openFocus();return}
   if(a==='alerts'){alertsTap();return}
   if(a==='alertsoff'){const r=ride;store.set('alerts',false);if(r){r.alerts=false;store.set('ride',r)}drawRide();alertQ(alertsOff);return}
-  if(a==='close')endRide();else if(a==='yes'){rideAsk='yes';drawRide();confetti()}else if(a==='no'){rideAsk='no';drawRide()}else if(a==='reroute')reroute('missed');else if(a==='done')reroute('done');
+  if(a==='close')endRide();else if(a==='yes'){rideAsk='yes';drawRide();confetti()}else if(a==='no'){rideAsk='no';drawRide()}else if(a==='reroute')reroute('missed');else if(a==='done')rideSkip();
   else if((a==='up'||a==='down')&&ride&&!ride.voted){ride.voted=a==='up'?1:-1;store.set('ride',ride);sendCount('vote','trip/end',ride.voted);drawRide()}
   else if(a==='tell'){e.preventDefault();const f=$('feedback');f.open=true;f.scrollIntoView({block:'start'})}});
 setInterval(()=>{if(ride&&!document.hidden&&!rideAsk){drawRide();rideCheck()}},15000);
