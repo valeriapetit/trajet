@@ -242,3 +242,40 @@ test('TRAJ-46: with a later departure of the same route in the list, the one you
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+/* TRAJ-16: a fun fact bubble on the metro, never in the way */
+test('TRAJ-16: one fun fact on the metro (about the station you go to), hidden after 10 s, once per trip', async () => {
+  const { page, ctx, errors } = await startTrip();
+  await at(page, '08:11');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#ride .rfact').count(), 0, 'not before you board');
+  await at(page, '08:12');
+  await page.locator('#ride .rfact').waitFor({ timeout: 20000 });
+  assert.match(await page.locator('#ride .rfact').innerText(), /Berri-UQAM is where the green, orange and yellow lines meet[\s\S]*Fun fact · turn off/);
+  await page.clock.fastForward(11000);
+  await page.locator('#ride .rfact').waitFor({ state: 'detached', timeout: 5000 });
+  await at(page, '08:23');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#ride .rfact').count(), 0, 'one per trip');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+test('TRAJ-16: no fact in the last 2 minutes before you get off; × closes it; "turn off" sticks', async () => {
+  let { page, ctx } = await startTrip();
+  await at(page, '08:14');                       // the green line ends at 8:15
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#ride .rfact').count(), 0);
+  await at(page, '08:22');                       // orange line to Lionel-Groulx, off at 8:30
+  await page.locator('#ride .rfact').waitFor({ timeout: 20000 });
+  assert.match(await page.locator('#ride .rfact').innerText(), /Lionel-Groulx/);
+  await page.locator('#ride .rfact .x').click();
+  assert.equal(await page.locator('#ride .rfact').count(), 0, '× closes it');
+  await ctx.close();
+  ({ page, ctx } = await startTrip());
+  await at(page, '08:12');
+  await page.locator('#ride .rfact').waitFor({ timeout: 20000 });
+  await page.locator('#ride [data-ride="factoff"]').click();
+  assert.equal(await page.locator('#ride .rfact').count(), 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem('facts')), '"off"');
+  await ctx.close();
+});

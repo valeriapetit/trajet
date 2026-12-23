@@ -133,6 +133,7 @@ body.xp .wrap>:not(.top):not(.tabs):not(#expert):not(footer):not(dialog){display
 .rstrip{position:relative;display:flex;gap:3px;height:12px;margin:10px 0 4px}.rstrip b{border-radius:4px;opacity:.28}.rstrip b.done{opacity:.55}.rstrip b.on{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
 .rstrip i{position:absolute;top:-5px;width:4px;height:22px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .6s}
 .rnow{font-size:16px;margin:10px 0 2px}.rnext{font-size:14px;color:var(--mute);margin:2px 0 0}
+.rfact{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:14px;font-size:14px;background:rgba(255,255,255,.06);border:1px solid var(--line);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);animation:fin .3s ease}.rfact p{margin:0;flex:1}.rfact small{display:block;color:var(--mute);margin-top:4px}.rfact small button{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;padding:0 4px;min-height:44px;margin:-12px 0;cursor:pointer}.rfact .x{background:none;border:0;color:var(--mute);font-size:18px;min-width:44px;min-height:44px;margin:-10px -12px -10px 0;cursor:pointer}@keyframes fin{from{opacity:0;transform:translateY(4px)}}@media (prefers-reduced-motion:reduce){.rfact{animation:none}}
 .rnote{margin:10px 0 0;padding:8px 12px;border-radius:12px;font-size:14px;background:rgba(10,132,255,.16);border:1px solid rgba(10,132,255,.4)}
 .rask{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.rask p{margin:0 0 8px;font-weight:600}.rask .row2{display:flex;gap:8px;flex-wrap:wrap}.rask .btn{width:auto;flex:1;min-height:46px;font-size:15px}.rask .chip{flex:1;min-height:46px}
 .yay{font:800 20px -apple-system,'SF Pro Display',system-ui,sans-serif;text-align:center;margin:6px 0 0}
@@ -467,7 +468,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.92';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.93';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1308,13 +1309,39 @@ function drawRide(){
   box.hidden=false;
   box.innerHTML=`<div class="rh"><b>${tx('On your way','En route')}</b><small>${ride.sync?tx(`✓ on track · ${hm(ride.sync)}`,`✓ tout est beau · ${hm(ride.sync)}`):tx('estimate from the timetable','estimation selon l’horaire')}</small><button data-ride="close" aria-label="${tx('Stop following this trip','Arrêter de suivre ce trajet')}">✕</button></div>
     <div class="rstrip" aria-hidden="true">${strip}<i style="left:${pos}%"></i></div>
-    ${ride.note&&now-ride.note.at<10*60000?`<p class="rnote" role="status">${esc(ride.note.t)}</p>`:''}<p class="rnow">${nowTxt}</p>${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="${tx('This step is done: go to the next one','Cette étape est finie : passe à la suivante')}">${tx('✓ Done · next step','✓ Fait · étape suivante')}</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
+    ${ride.note&&now-ride.note.at<10*60000?`<p class="rnote" role="status">${esc(ride.note.t)}</p>`:''}${factHtml(cur,now,done)}<p class="rnow">${nowTxt}</p>${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="${tx('This step is done: go to the next one','Cette étape est finie : passe à la suivante')}">${tx('✓ Done · next step','✓ Fait · étape suivante')}</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
     /* KAN-23: missed a bus, a stop or a transfer? One tap: a new route from where you are, leaving now. */
     `<button class="chip missed" data-ride="reroute" title="${tx('Plan a new route from where you are now','Planifier un nouveau trajet à partir d’où tu es')}">${tx('↺ I missed it · new route','↺ Je l’ai manqué · nouveau trajet')}</button><button class="chip fbtn" data-ride="focus" title="${tx('One step at a time, full screen','Une étape à la fois, plein écran')}">${tx('◉ Focus view','◉ Vue focus')}</button>${alertChip()}`}${ride.steps?`<details class="rsteps"${rideStepsOpen?' open':''}><summary>${tx('All steps','Toutes les étapes')}</summary><ol class="steps">${ride.steps}</ol></details>`:''}`;
   /* Valéria (13 Dec, live test): the route stays readable while you follow it, the step you're on highlighted */
   box.querySelectorAll('.rsteps [data-leg]').forEach(li=>li.classList.toggle('now',!done&&!(before&&now<ride.leaveBy)&&+li.dataset.leg===cur));
   box.querySelector('.rsteps')?.addEventListener('toggle',e=>{rideStepsOpen=e.target.open});
   if(focusOn) drawFocus();
+}
+/* TRAJ-16: a fun fact on a metro ride. At most one per ride on the metro, shown after you board and never in
+   the last 2 minutes before you get off; it hides by itself after 10 s or with ×, and one tap turns them off.
+   Shipped with the app (nothing is looked up or sent). Facts about the station you're going to, else the metro. */
+const FACTS=[
+  [/Berri/i,'Berri-UQAM is where the green, orange and yellow lines meet: the busiest station of the network.','Berri-UQAM, c’est là que se croisent les lignes verte, orange et jaune : la station la plus achalandée du réseau.'],
+  [/Lionel-Groulx/i,'At Lionel-Groulx the green and orange lines share stacked platforms, so many transfers are just across the platform.','À Lionel-Groulx, les lignes verte et orange partagent des quais superposés : bien des correspondances se font juste de l’autre côté du quai.'],
+  [/Champ-de-Mars/i,'Champ-de-Mars is known for its large stained-glass windows by the artist Marcelle Ferron.','Champ-de-Mars est connue pour ses grands vitraux de l’artiste Marcelle Ferron.'],
+  [/Square-Victoria/i,'One entrance of Square-Victoria–OACI is an original Paris Métro entrance by Hector Guimard, a gift from Paris.','Une entrée de Square-Victoria–OACI est une authentique bouche du métro de Paris signée Hector Guimard, un cadeau de Paris.'],
+  [/Jean-Drapeau/i,'Jean-Drapeau station is on Île Sainte-Hélène, one of the islands of Expo 67.','La station Jean-Drapeau est sur l’île Sainte-Hélène, une des îles d’Expo 67.'],
+  [/Pie-IX/i,'Pie-IX is next to the Olympic Stadium, built for the 1976 Summer Olympics.','Pie-IX est à côté du Stade olympique, construit pour les Jeux olympiques d’été de 1976.'],
+  [/Jean-Talon/i,'Jean-Talon is a short walk from the Jean-Talon Market, open since 1933.','Jean-Talon est à deux pas du marché Jean-Talon, ouvert depuis 1933.'],
+  [/Place-des-Arts/i,'Place-des-Arts opens onto the Quartier des spectacles, home of the Montreal Jazz Festival.','Place-des-Arts donne sur le Quartier des spectacles, où se tient le Festival de jazz de Montréal.']];
+const FACTS_METRO=[
+  ['Montreal’s metro opened on October 14, 1966.','Le métro de Montréal a ouvert le 14 octobre 1966.'],
+  ['Montreal’s metro runs on rubber tires, which makes it quieter.','Le métro de Montréal roule sur des pneus, ce qui le rend plus silencieux.'],
+  ['Each station of Montreal’s metro was designed by a different architect.','Chaque station du métro de Montréal a été conçue par un architecte différent.']];
+function factHtml(cur,now,done){
+  if(!ride||done||store.get('facts','on')==='off') return '';
+  const l=ride.legs[cur];
+  if(!ride.fact&&l&&l.mode==='SUBWAY'&&now>=+new Date(l.startTime)&&now<=+new Date(l.endTime)-2*60000){
+    const k=FACTS.findIndex(([re])=>re.test(l.to?.name||''));
+    ride.fact={k:k>=0?k:-1-(cur%FACTS_METRO.length),at:now};store.set('ride',ride);setTimeout(()=>{if(ride)drawRide()},10100)}
+  const f=ride.fact;if(!f||now-f.at>10000||now<f.at) return '';
+  const [en,fr]=f.k>=0?FACTS[f.k].slice(1):FACTS_METRO[-1-f.k];
+  return `<div class="rfact" role="status"><span aria-hidden="true">💡</span><p>${esc(tx(en,fr))}<small>${tx('Fun fact','Anecdote')} · <button data-ride="factoff">${tx('turn off','désactiver')}</button></small></p><button class="x" data-ride="factx" aria-label="${tx('Close','Fermer')}">×</button></div>`;
 }
 /* KAN-34: focus view. Full screen, one thing at a time: what to do now and for how long. The next step only
    shows up in the last 2 minutes before you need it. Look: same colours as the app (dark glass, white, green for time), monospace. Silent. */
@@ -1540,6 +1567,8 @@ $('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');i
   if(a==='focus'){openFocus();return}
   if(a==='alerts'){alertsTap();return}
   if(a==='alertsoff'){const r=ride;store.set('alerts',false);if(r){r.alerts=false;store.set('ride',r)}drawRide();alertQ(alertsOff);return}
+  if(a==='factx'){if(ride?.fact){ride.fact.at=0;store.set('ride',ride)}drawRide();return}
+  if(a==='factoff'){store.set('facts','off');drawRide();msg(tx('Fun facts are off.','Les anecdotes sont désactivées.'));return}
   if(a==='close')endRide();else if(a==='yes'){rideAsk='yes';drawRide();confetti()}else if(a==='no'){rideAsk='no';drawRide()}else if(a==='reroute')reroute('missed');else if(a==='done')rideSkip();
   else if((a==='up'||a==='down')&&ride&&!ride.voted){ride.voted=a==='up'?1:-1;store.set('ride',ride);sendCount('vote','trip/end',ride.voted);drawRide()}
   else if(a==='tell'){e.preventDefault();const f=$('feedback');f.open=true;f.scrollIntoView({block:'start'})}});
