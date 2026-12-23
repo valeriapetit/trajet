@@ -1558,22 +1558,30 @@ const twoTrips = () => { const it = structuredClone(PLAN.itineraries[0]);
   it.legs[1].from = { name: 'Papineau', lat: 45.5235, lon: -73.552 };
   return { ...PLAN, itineraries: [it, shiftIt(it, 10, { 3: { routeShortName: '5' } })], direct: [] }; };
 const at = min => new Date(Date.parse(PLAN.itineraries[0].legs[0].startTime) + min * 60000);   // minutes after the first walk starts
-test('"✓ Done · recalculate": one tap plans the rest from here and keeps following the new route', async () => {
+test('TRAJ-43: "✓ Done · next step" skips ahead in the same route, with no new search', async () => {
   const { page, ctx, errors, planUrls } = await openTrip({ plan: twoTrips(), now: BEFORE });
   await page.locator('.trip').first().locator('[data-start]').click();
   assert.equal(await page.locator('#ride .rdone').count(), 0, 'not before you leave');
   await page.clock.setFixedTime(at(2));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   const n = planUrls.length;
+  assert.match(await page.locator('#ride .rnow').innerText(), /Now: Walk to Papineau/);
   await page.locator('#ride .rdone').click();
-  await page.locator('#msg:has-text("Following the new route")').waitFor({ timeout: 15000 });
-  assert.ok(planUrls.length > n, 'a new plan was asked');
+  assert.match(await page.locator('#ride .rnow').innerText(), /Now: wait for\s*1\s*at Papineau · departs/, 'the next step of the same route');
+  assert.equal(await page.locator('#ride .rsteps li.now').getAttribute('data-leg'), '1');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#ride .rstrip b.done').length), 1, 'the first part shows as done');
+  await page.locator('#ride .rdone').click();
+  assert.match(await page.locator('#ride .rnow').innerText(), /Transfer to/, 'and the next');
+  await page.waitForTimeout(500);
+  assert.equal(planUrls.length, n, 'no new search');
+  assert.equal(await page.locator('.trip.chosen').count(), 1, 'same trip, still followed');
+  await page.reload();
+  assert.match(await page.locator('#ride .rnow').innerText(), /Transfer to/, 'kept after reopening');
   assert.equal(await page.locator('#ride details.rsteps').count(), 1, 'still following');
-  assert.equal(await page.locator('.trip.chosen').count(), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
-test('at the next stop 3+ min early (location already allowed), the trip is recalculated without a tap', async () => {
+test('TRAJ-43: at the next stop 3+ min early (location already allowed), Trajet skips to that step of the same route, no new search', async () => {
   const { page, ctx, errors, planUrls } = await openTrip({ plan: twoTrips(), now: BEFORE });
   await page.locator('.trip').first().locator('[data-start]').click();
   // only a minute early: nothing happens
@@ -1586,8 +1594,10 @@ test('at the next stop 3+ min early (location already allowed), the trip is reca
   await page.clock.setFixedTime(at(3));
   await ctx.setGeolocation({ latitude: 45.52351, longitude: -73.55201 }); await look();
   await page.locator('#msg:has-text("ahead of schedule")').waitFor({ timeout: 15000 });
-  assert.ok(planUrls.length > n);
-  assert.equal(await page.locator('.trip.chosen').count(), 1, 'following the new route');
+  assert.equal(planUrls.length, n, 'no new search');
+  assert.match(await page.locator('#ride .rnote').innerText(), /You’re ahead of schedule: skipped to “Ride 1/);
+  assert.match(await page.locator('#ride .rnow').innerText(), /Now: wait for\s*1\s*at Papineau/);
+  assert.equal(await page.locator('.trip.chosen').count(), 1, 'same trip, still followed');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
