@@ -86,6 +86,7 @@ input[type=text]:focus-visible{box-shadow:inset 0 -2px var(--acc)}
 .btn{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:700 17px -apple-system,'SF Pro Display',system-ui,sans-serif;cursor:pointer}
 .btn:disabled{opacity:.5}
 .msg{color:var(--mute);font-size:14px;margin:18px 2px}.msg.err{color:#e5484d}
+.planb{margin:-8px 0 18px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}.planb p{margin:0 0 8px;font-weight:600}.planb .pbrow{display:flex;flex-wrap:wrap;gap:8px}.planb .chip{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;min-height:44px}.planb small{display:block;margin-top:8px;color:var(--mute)}
 .trip{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;cursor:pointer}
 .trip.best{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .tabs{display:flex;gap:4px;margin:14px 0 2px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.tabs button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:var(--mute);font:600 15px -apple-system,system-ui,sans-serif;cursor:pointer}.tabs button[aria-selected="true"]{background:rgba(255,255,255,.14);color:var(--ink)}
@@ -303,6 +304,7 @@ h1{font-weight:700;letter-spacing:-.025em}
 <a class="pnote" href="#privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="pnoteTxt">Private: no tracking, only anonymous counts · <u>How it works</u></span></a>
 <button class="more gone" id="more" aria-label="Scroll down for more"><span id="moreTxt">More</span><svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l6 6 6-6"/></svg></button>
 <div class="msg" id="msg">Tap the target to use your location, then type where you're going.</div>
+<div class="planb" id="planb" hidden></div>
 <section class="ride" id="ride" hidden aria-live="polite"></section>
 <div id="focus" role="dialog" aria-modal="true" aria-label="Focus view" hidden><button id="focusX" aria-label="Leave focus view">✕ Exit focus</button><div id="focusBody" aria-live="polite"></div></div>
 <div id="thanks" role="status" hidden><span class="e" aria-hidden="true">🙏</span><span><b>Thank you!</b><small>Every tip helps keep Trajet free.</small></span><button id="thanksX" aria-label="Close">✕</button></div>
@@ -340,6 +342,7 @@ h1{font-weight:700;letter-spacing:-.025em}
     <li><b>Sharing a route:</b> "Share this route" makes a link that holds the destination, and the start and stop if you typed them. It never includes your own location. Trajet doesn't send it anywhere: you pick who gets it, in your own messaging app.</li>
     <li><b>Hosting:</b> <span id="hostLine"></span></li>
     <li id="privAlerts"><b>Trip alerts:</b> only if you tap "Notify me" on a trip you follow. Your phone's push service (Apple's, on an iPhone) gives Trajet an address that reaches only your phone. My <b>Supabase</b> database (Canada) keeps that address and the times of your alerts, each with a short code (leave, next stop, get off). Never where you're going, the stops or the words of the alerts: those stay on your phone, which shows them when the code arrives. Each alert is deleted once sent, and everything is deleted when the trip ends (12 hours later at most). Once you turn alerts on, your next trips get them too, until you turn them off.</li>
+    <li id="privPlanB"><b>Plan B:</b> if Trajet can't reach its trip planner, it offers to open the same trip in Google Maps, Apple Maps or Waze. Only if you tap one, your start and destination go to that app, under its own privacy policy.</li>
     <li id="privExpert"><b>Expert view:</b> its little map is drawn on your phone from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> data. To get it, OpenStreetMap's Overpass service receives squares of the map about 1 km wide around the bus or metro you follow (or around you, once you tap ◎). Never your exact spot. Your location is read only after you tap ◎ or "Find buses and metros near me", and only while that tab is open; it stays on your phone. For "near me", the trip planner (Transitous) receives a box about 2 km wide around you, to list the vehicles passing by. Where the vehicle is on the map is worked out on your phone from the timetable.</li>
   </ul>
   <h3 id="privacyTips">Tips</h3>
@@ -464,7 +467,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.90';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.91';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -818,7 +821,7 @@ async function run(){
   if(withStop&&!stop){msg(tx('Pick your stop from the suggestions, or tap ✕ to remove it.','Choisis ton arrêt dans les suggestions, ou touche ✕ pour le retirer.'),true);return}
   if(withStop) return runStop();
   const toName=to.name,toOsm=to.osm,To=to,From=from;
-  $('goBtn').disabled=true;msg(tx('Checking live buses and metros…','Vérification des bus et métros en direct…'));$('out').innerHTML='';
+  planB(null);$('goBtn').disabled=true;msg(tx('Checking live buses and metros…','Vérification des bus et métros en direct…'));$('out').innerHTML='';
   /* stress test batch 6: museums, parks, malls… end at their entrance (the main one, else the nearest) */
   const info=toOsm?await placeInfo(toOsm):null,door=info?pickDoor(info.e,To,From):null,dest=door||To;
   const p=new URLSearchParams({fromPlace:`${From.lat},${From.lon}`,toPlace:`${dest.lat},${dest.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)});
@@ -829,9 +832,23 @@ async function run(){
     last=d;lastAt=Date.now();render(d);
   }catch(e){
     msg(e instanceof TypeError?tx('Could not reach the routing service (offline, or the page must be opened over https).','Impossible de joindre le service de trajets (hors ligne, ou la page doit être ouverte en https).'):tx('Routing failed — try again in a moment.','La recherche de trajet a échoué — réessaie dans un instant.'),true);
+    planB(From,To);
   }finally{$('goBtn').disabled=false}
 }
 $('goBtn').onclick=run;
+/* TRAJ-40, Plan B: the trip planner is down (or you're offline)? One tap opens the same trip in another app.
+   Nothing is sent unless you tap one; on an iPhone, Apple Maps comes first. */
+function planB(a,b){
+  const box=$('planb');
+  if(!a||!b||!Number.isFinite(+a.lat)||!Number.isFinite(+b.lat)){box.hidden=true;box.innerHTML='';return}
+  const o=`${(+a.lat).toFixed(5)},${(+a.lon).toFixed(5)}`,d=`${(+b.lat).toFixed(5)},${(+b.lon).toFixed(5)}`;
+  const L=[['Google Maps',`https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${d}&travelmode=transit`],
+    [tx('Apple Maps','Plans d’Apple'),`https://maps.apple.com/?saddr=${o}&daddr=${d}&dirflg=r`],
+    ['Waze',`https://waze.com/ul?ll=${d}&navigate=yes`]];
+  if(onIOS()) L.unshift(L.splice(1,1)[0]);
+  box.innerHTML=`<p>${tx('Plan B: open this trip in another app','Plan B : ouvre ce trajet dans une autre app')}</p><div class="pbrow">${L.map(([n,u])=>`<a class="chip" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join('')}</div><small>${tx('Only if you tap one, your start and destination go to that app. Waze is for driving.','Seulement si tu en touches une, ton départ et ta destination vont à cette app. Waze, c’est pour l’auto.')}</small>`;
+  box.hidden=false;
+}
 
 /* KAN-30: a trip with a stop = two trips joined: From → stop, then stop → To once your stay is over.
    Works the same for a station you want to go through (stay 0) and for an errand (15, 30 or 60 min). */
@@ -857,7 +874,7 @@ async function runStop(){
   const toName=to.name,To=to,From=from,Stop=stop;
   const planP=qs=>planSF(new URLSearchParams(qs));
   const gap=stay*60000,trips=d=>(d.itineraries||[]).map(prep).filter(i=>i.first),walk=d=>(d.direct||[])[0];
-  $('goBtn').disabled=true;msg(tx('Checking live buses and metros, with your stop…','Vérification des bus et métros en direct, avec ton arrêt…'));$('out').innerHTML='';
+  planB(null);$('goBtn').disabled=true;msg(tx('Checking live buses and metros, with your stop…','Vérification des bus et métros en direct, avec ton arrêt…'));$('out').innerHTML='';
   try{
     const joined=[];
     if(!arrive){
@@ -891,6 +908,7 @@ async function runStop(){
     last={itineraries:joined,direct:[],_toName:toName,_toOsm:To.osm};lastAt=Date.now();render(last);
   }catch(e){
     msg(e instanceof TypeError?tx('Could not reach the routing service (offline, or the page must be opened over https).','Impossible de joindre le service de trajets (hors ligne, ou la page doit être ouverte en https).'):e?.message==='none'?tx('No route found with that stop. Try another time or stop.','Aucun trajet trouvé avec cet arrêt. Essaie une autre heure ou un autre arrêt.'):tx('Routing failed — try again in a moment.','La recherche de trajet a échoué — réessaie dans un instant.'),true);
+    planB(From,To);
   }finally{$('goBtn').disabled=false}
 }
 
@@ -2935,6 +2953,7 @@ const STATIC_FR=[
   ['#privCrash','html','<b>Rapports de plantage :</b> si Trajet plante, il propose de m’envoyer un rapport. Seulement si tu touches Envoyer, il va à mon formulaire privé sur <b>Jotform</b>, qui le classe dans mon suivi privé <b>Jira</b>. Il contient l’erreur, la version de Trajet, le navigateur et la taille de l’écran, la partie de l’app qui était ouverte et le nom des derniers boutons touchés. Jamais ce que tu as tapé, tes lieux, ta position ou ton trajet : les courriels, numéros de téléphone et coordonnées sont retirés de l’erreur avant l’envoi.'],
   ['#privacy li:nth-child(10)','html','<b>Partager un trajet :</b> « Partager ce trajet » crée un lien qui contient la destination, et le départ et l’arrêt si tu les as tapés. Il n’inclut jamais ta propre position. Trajet ne l’envoie nulle part : tu choisis qui le reçoit, dans ta propre app de messagerie.'],
   ['#privacy li:nth-child(11)','html','<b>Hébergement :</b> <span id="hostLine"></span>'],
+  ['#privPlanB','html','<b>Plan B :</b> si Trajet n’arrive pas à joindre son planificateur, il propose d’ouvrir le même trajet dans Google Maps, Plans d’Apple ou Waze. Seulement si tu en touches une, ton départ et ta destination vont à cette app, selon sa propre politique de confidentialité.'],
   ['#privacyTips','text','Pourboires'],
   ['#privacyTips + p','text','Trajet ne touche jamais à ton argent. Les pourboires passent par Virement Interac ou PayPal, qui gèrent le paiement selon leurs propres politiques de confidentialité. Trajet ne voit et ne garde jamais ta carte ou tes coordonnées bancaires. Quand tu donnes un pourboire, je reçois seulement ce que ces services transmettent. Interac me montre ton nom, le montant et ton message s’il y en a un, et certaines banques montrent aussi ton courriel ou ton numéro de téléphone. PayPal me montre ton nom, ton courriel et le montant. Les boutons de pourboire sont de simples liens : aucun code de PayPal ou d’Interac ne s’exécute dans Trajet avant que tu en touches un.'],
   ['#privacy > p.small','text','Chaque service a ses propres conditions de confidentialité.'],
