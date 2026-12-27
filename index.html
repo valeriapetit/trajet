@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:search" content="Trajet, a free open-source Montreal transit trip planner">
 <meta name="description" content="Trajet (alpha): the quickest way by bus and metro in Montreal, from where you are. Free, ad-free, private.">
-<meta name="theme-color" content="#07090c">
+<meta name="theme-color" content="#F2EEE3">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,7 +22,7 @@
 <title>Trajet</title>
 <style>
 /* VOICE: quick, calm, glanceable — a transit sign, not a dashboard
-   IDEA: Liquid Glass over a night map of Montreal — frosted panels float above the street grid
+   IDEA: Daylight Bauhaus (27 Dec 2026): warm paper, ink, and the STM orange, yellow and blue as solid shapes
    PICTURE: each trip drawn as a white metro line; stations are white dots rimmed in the official line colour
    COLOUR+TYPE: near-black ground, white lines, STM green/orange/yellow/blue only as rims; the system font (SF on Apple), tight tracking on big numbers
    LAYOUT: one column, thumb-reachable controls on top, results below */
@@ -190,25 +191,6 @@ footer>details>summary{min-height:44px}
 .small{font-size:13px;color:var(--mute)}.proto{margin:10px 0 0!important}
 .set{margin-top:28px;font-size:14px;color:var(--mute)}.set summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink)}.krow{display:flex;gap:8px}.krow input{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;font-family:ui-monospace,monospace}
 footer{margin:28px 2px 12px;font-size:13px;color:var(--mute)}footer h2{font:700 15px -apple-system,'SF Pro Display',system-ui,sans-serif;color:var(--ink);margin:0 0 6px}footer ul{padding-left:18px;margin:0 0 10px}footer li{margin:4px 0}footer a{color:inherit}
-/* ---------- Liquid Glass layer ---------- */
-.ground{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-body{-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-h1{font-weight:700;letter-spacing:-.025em}
-.alpha{background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:999px;font-weight:600}
-.box,.trip,.ride,.privacy,.fb,.tip,.roadlink,.chip,.ib,.when select,.when input,.cust,.krow input,.stand select,.sugg{-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:var(--rim)}
-.box{border-radius:26px;padding:6px 6px 6px 10px;box-shadow:var(--rim),0 18px 40px rgba(0,0,0,.45)}
-.sep{background:var(--line)}
-.dot{border-color:#fff;background:var(--acc);border-width:2.5px;width:13px;height:13px}.dot.to{background:#fff;border-color:#fff;border-radius:3.5px;width:12px;height:12px}
-.ib{border-radius:50%;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16)}
-.chip{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16);font-weight:500}
-.chip.on{background:#f5f5f7;color:#0b0d10;border-color:#f5f5f7;font-weight:600}
-.when select,.when input{border-radius:999px;background:rgba(255,255,255,.1);padding:0 14px}
-.btn{background:#f5f5f7;color:#0b0d10;border-radius:999px;font-weight:600;letter-spacing:-.01em;transition:transform .1s ease-out}.btn:active{transform:scale(.97)}
-.sugg{background:#181a1f;border-radius:20px;box-shadow:var(--rim),0 20px 40px rgba(0,0,0,.5)}
-.trip{border-radius:24px;padding:14px 16px;transition:transform .12s ease-out}.trip:active{transform:scale(.985)}
-.trip.best{border-color:rgba(255,255,255,.32);box-shadow:var(--rim),0 0 0 .5px rgba(255,255,255,.3);background:rgba(44,46,54,.66)}
-.dur{font-weight:700;letter-spacing:-.03em}.lb .now{color:#30d158}.live{background:#30d158}
-.tag{background:rgba(255,255,255,.14);color:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-weight:600;letter-spacing:0}
 .route{display:flex;align-items:center;gap:7px;height:22px;margin:12px 6px 8px}
 .route>b{position:relative;display:block;min-width:12px}
 .route .rw{height:4px;background:radial-gradient(circle,var(--walk) 1.3px,transparent 1.7px) 0 50%/7px 4px repeat-x}
@@ -218,13 +200,6 @@ h1{font-weight:700;letter-spacing:-.025em}
 .route .rr i.e{width:12px;height:12px;margin:-6px;background:#fff;box-shadow:0 0 0 3px var(--c)}
 .route .bus{height:4px;background:rgba(255,255,255,.85)}
 .route .bus i{border-radius:2.5px;background:#d8d8de;box-shadow:none}.route .bus i.e{border-radius:3.5px;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
-.bul{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid var(--line);border-radius:8px;font-weight:600}
-.bul.m{background:#f5f5f7!important;color:#0b0d10!important;border:0;box-shadow:inset 0 0 0 3px var(--c);font-weight:800}
-.xfer.q{background:rgba(48,209,88,.16);color:#5ee07f}.xfer.l{background:rgba(255,214,10,.14);color:#ffd60a}.warn{color:#ffd60a}
-.busy{background:rgba(255,255,255,.08);border-radius:999px;padding:1px 8px;color:rgba(255,255,255,.78)}
-.privacy,.fb,.tip,.roadlink{border-radius:24px}
-.ride{border-color:rgba(255,255,255,.3);border-radius:24px}
-.pbtn.alt{background:#f5f5f7;color:#0b0d10}
 /* the trip's timeline: one rail, white line for rides, dotted for walks, rimmed dots for stations */
 .steps>li{grid-template-columns:66px 24px 1fr;gap:0 10px;padding:0}
 .steps>li>span:last-child{padding:2px 0 14px}
@@ -245,8 +220,228 @@ h1{font-weight:700;letter-spacing:-.025em}
 .steps>.k-stop>span:last-child{color:#ffd7b0}
 .k-start .rl::before{top:10px}.k-start .rl::after{display:block;background:var(--acc);border-color:#fff;border-width:2.5px}
 .k-arr .rl::before{bottom:auto;height:8px}.k-arr .rl::after{border-radius:3.5px;background:#fff;border:0;width:13px;height:13px;left:5px}
-@media (prefers-reduced-transparency:reduce){.box,.trip,.ride,.privacy,.fb,.tip,.roadlink,.sugg{background:#16191e;-webkit-backdrop-filter:none;backdrop-filter:none}}
-@media (prefers-contrast:more){:root{--line:rgba(255,255,255,.4);--mute:rgba(235,235,245,.85)}}
+/* ---------- Daylight Bauhaus (Valéria, 27 Dec 2026) ----------
+   warm paper, ink, heavy rules; the STM orange, yellow and blue only as solid shapes (never as text on paper);
+   square corners everywhere except round icon buttons; Jost (self-hosted, SIL OFL: fonts/OFL.txt) */
+@font-face{font-family:Jost;src:url(fonts/jost.woff2) format('woff2');font-weight:400 800;font-display:swap}
+:root{color-scheme:light;--bg:#F2EEE3;--card:#F2EEE3;--ink:#141414;--mute:#5F5B52;--line:#C9C2B2;--acc:#141414;--walk:#141414;--glass:none;--rim:none;
+  --or:#F58025;--ye:#FFD200;--bl:#0083CA;--f:Jost,Futura,'Century Gothic',system-ui,sans-serif}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);font-size:17px;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+input,select,button,textarea{font-family:var(--f)}
+h1,h2,h3,.dur,.span,.lb,.bul,.steps .t,.btn,.pbtn,.tabs button,.rh b,.yay,.brow output,.tipbtn,.lgbtn,.tip h2,.fb h2,.privacy h2,footer h2,.roadlink b,#thanks b,.cpb,.xpb{font-family:var(--f)!important}
+.wrap{padding:24px 24px 28px}
+a{color:var(--ink)}
+:focus-visible{outline:3px solid var(--bl)!important;outline-offset:2px}
+/* header */
+.top{align-items:center}
+h1{font-size:26px;font-weight:600;letter-spacing:-.01em;text-transform:lowercase;margin:0}
+.alpha{background:var(--ink);color:var(--bg);border:0;border-radius:0;font:600 11px var(--f);letter-spacing:.14em;text-transform:uppercase;padding:3px 6px;margin-left:8px}
+.menub{width:44px;height:44px;border:0;border-radius:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;padding:0;cursor:pointer}
+.xpback{min-height:44px;padding:0 14px;border:2px solid var(--ink);background:transparent;border-radius:0;font-size:16px;cursor:pointer}.xpback[hidden]{display:none}
+body:not(.xp) .xpback{display:none}
+.hart{display:block;width:100%;max-width:342px;height:auto;margin:22px 0 18px}
+.hero{font:500 54px/.95 var(--f)!important;letter-spacing:-.03em;margin:0 0 14px;text-transform:lowercase}
+/* form: one underlined "to", "from my location · change" */
+.box{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}
+.lab{display:block;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.row{padding:0;gap:10px}
+.trow{border-bottom:3px solid var(--ink)}
+#to,#from,#stop{min-height:50px;font-size:20px;padding:0}
+#from,#stop{font-size:18px}
+input[type=text]:focus-visible{box-shadow:none}
+.trow:focus-within{border-bottom-color:var(--bl)}
+::placeholder{color:var(--mute);opacity:1}
+.gob{flex:none;width:44px;height:44px;border:0;border-radius:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer;margin-bottom:3px}
+.gob:disabled{opacity:.45}
+.fromline{display:flex;align-items:center;gap:10px;font-size:16px;margin-top:6px}
+.fromuse{display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:none;padding:0;cursor:pointer;text-align:left;font-size:16px}
+.ring{flex:none;width:12px;height:12px;border-radius:50%;border:3px solid var(--ink)}
+.lnk{margin-left:auto;min-height:44px;border:0;background:none;padding:0 2px;font-size:16px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer;color:var(--ink)}
+#fromRow{margin-top:10px}#fromRow[hidden]{display:none}#fromRow .row{border-bottom:2px solid var(--ink)}
+.fromline[hidden]{display:none}
+.sep{display:none}
+#stopRow{margin-top:12px}#stopRow .row{border-bottom:2px solid var(--ink)}
+.dot.st{width:14px;height:14px;border:0;border-radius:0;background:var(--or);transform:none}
+.stay{padding:10px 0 0}
+.ib{border-radius:50%;border:2px solid var(--ink);background:transparent;color:var(--ink)}
+.sugg{background:var(--bg);border:2px solid var(--ink);border-radius:0;box-shadow:6px 6px 0 var(--ink);padding:0}
+.sugg li{border-radius:0;border-bottom:1px solid var(--line);font-size:16px}.sugg li:last-child{border-bottom:0}.sugg li:hover,.sugg li.on{background:var(--ye)}
+.cpb{border-radius:0}.cpb.rc{background:var(--line);color:var(--ink)}
+/* saved places: rows with a circle, a square or a triangle */
+.saved{display:flex;flex-direction:column;gap:0;margin:22px 0 0}
+.saved button{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:12px;min-height:54px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;font-size:18px;text-align:left;padding:0;cursor:pointer;color:var(--ink)}
+.saved button:first-child{border-top:2px solid var(--ink)}.saved button:last-child{border-bottom:1px solid var(--line)}
+.saved .mk{width:18px;height:18px;display:block}.saved .mk.c{border-radius:50%;background:var(--or)}.saved .mk.s{width:17px;height:17px;background:var(--bl)}
+.saved .mk.t{width:20px;height:18px;background:var(--ink);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.saved .mk.p{width:18px;height:18px;border:2px dashed var(--ink);border-radius:50%}
+.saved .sv{font-size:15px;color:var(--mute)}
+.homeline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;font-size:16px}.homeline .m{color:var(--mute)}
+/* sheets (options, menu, tip jar) */
+dialog.sheet,#tipSheet{margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:92vh;padding:0;border:0;border-top:3px solid var(--ink);background:var(--bg);color:var(--ink);overflow:auto;border-radius:0}
+dialog.sheet::backdrop,#tipSheet::backdrop{background:rgba(20,20,20,.45);-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog.sheet[open]{animation:sheetUp .28s cubic-bezier(.2,.9,.3,1)}
+.sh{padding:18px 22px calc(22px + env(safe-area-inset-bottom))}
+.shh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.shh h2{margin:0;font:600 28px var(--f)!important;letter-spacing:-.02em}
+.shx{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer}
+.sh .tabs{margin:6px 0 16px}
+.orow{display:flex;align-items:center;gap:12px;margin:6px 0 16px;font-size:16px}
+#optDone{margin-top:6px}
+.mrow{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 8px}
+#menuSheet footer{margin:20px 0 0}
+#tipSheet .tip{border:0;background:var(--bg);border-radius:0}
+/* buttons and chips: square, ink */
+.chip{border-radius:0;border:2px solid var(--ink);background:transparent;color:var(--ink);font-size:15px;font-weight:500;box-shadow:none}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{border-radius:0;background:var(--ink);color:var(--bg);font:500 19px var(--f);min-height:56px;box-shadow:none}
+.btn:active{transform:scale(.98)}
+.pbtn{border-radius:0}.pbtn.alt{background:var(--ink);color:var(--bg)}
+.tabs{background:transparent;border:2px solid var(--ink);border-radius:0;padding:0;gap:0}.tabs button{border-radius:0;color:var(--ink);font-weight:500}.tabs button[aria-selected="true"]{background:var(--ink)!important;color:var(--bg)!important}
+.when select,.when input,.stand select,.krow input{border-radius:0;border:2px solid var(--ink);background:transparent;box-shadow:none}
+.when{flex-wrap:wrap}
+.walk span,.bufs summary,.bufs p{color:var(--mute)}.bufs summary span{color:var(--ink)}
+.addstop{margin:0 0 6px;padding:0;color:var(--ink);text-decoration-thickness:2px;text-underline-offset:4px;font-size:16px}
+.cust{border-radius:0;border:2px solid var(--ink)}
+.etp code,.fb input[type=text],.fb textarea,.fb pre{border-radius:0;background:#fff;border:2px solid var(--ink)}
+.fb pre{border-width:1px;border-color:var(--line)}
+/* messages */
+.msg{color:var(--mute);font-size:15px;margin:16px 0}.msg.err{color:#B3261E}
+.pnote{color:var(--mute);font-size:14px}.pnote svg{color:var(--ink)}.pnote u{color:var(--ink)}
+.more{border-radius:0;background:var(--ink);color:var(--bg);border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.planb{margin:0 0 18px;padding:14px 0;border:0;border-top:2px solid var(--ink);border-radius:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* results: a back circle, "from → to", the best route with its big yellow circle */
+.reshead{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:17px}.reshead[hidden]{display:none}.reshead .m{color:var(--mute)}
+.backb{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;padding:0;cursor:pointer}
+body:not(.res) #out,body:not(.res) #shareBtn{display:none!important}
+body.res .hart,body.res .hero,body.res #form,body.res #saved,body.res .pnote{display:none}
+body.res .wrap{display:flex;flex-direction:column}body.res .wrap>*{flex:none}body.res #homeLine{order:99;margin-top:24px}
+body.res .top{margin-bottom:14px}
+.trip{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0;margin:0;box-shadow:none}
+.trip.best{border:0;box-shadow:none;background:transparent;display:grid;grid-template-columns:150px 1fr;column-gap:18px;align-items:center;padding-top:6px}
+.trip.best>*:not(.ycirc){grid-column:1/-1}.trip.best>.lb,.trip.best>.top{grid-column:2}
+.trip.best>.ycirc{grid-row:1/span 2}
+.trip.best>.folw{grid-column:1/-1}
+.trip.best+.trip,.trip.best+.altnote{border-top:2px solid var(--ink);margin-top:14px}
+.ycirc{width:150px;height:150px;border-radius:50%;background:var(--ye);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ycirc b{font-size:84px;line-height:.85;font-weight:600;letter-spacing:-.05em}.ycirc b.nw{font-size:46px}.ycirc span{font-size:15px;font-weight:500}
+.trip.chosen,.trip.chosen.best{border:0;box-shadow:inset 6px 0 0 var(--bl);padding-left:14px}
+.folw{background:var(--ink);color:var(--bg);border-radius:0;font-weight:600}
+.trip.gone{opacity:.55}
+.lb{font-size:16px;font-weight:600;letter-spacing:.1em;font-variant-caps:all-small-caps;color:var(--mute)}.lb b{font-size:16px;color:var(--ink)}.lb .now{color:var(--ink)}
+.dur{font-size:40px;font-weight:600;letter-spacing:-.03em}.dur small{color:var(--mute)}
+.trip:not(.best) .dur{font-size:26px}
+.span{color:var(--ink);font-size:16px;font-weight:400}
+.tag{background:var(--ink);color:var(--bg);border:0;border-radius:0;font-size:14px;letter-spacing:.12em;font-variant-caps:all-small-caps;padding:1px 6px 3px}
+.go{color:var(--mute);font-size:15px}.go b{color:var(--ink)}
+.w{color:var(--mute)}
+.warn{color:var(--ink);font-weight:600;background:linear-gradient(transparent 60%,var(--ye) 60%)}
+.pit{color:var(--ink)}
+.xfer{border-radius:0}.xfer.q{background:var(--ink);color:var(--bg)}.xfer.l{background:var(--ye);color:var(--ink)}
+.busy{border-radius:0;border:1px solid var(--ink);background:transparent;color:var(--ink)}
+.live{background:var(--bl);border-radius:50%}
+.fare{color:var(--ink)}
+.altnote{color:var(--mute)}
+.bul{border-radius:0;font-weight:700;background:var(--c,#141414);color:#141414;border:0}
+.bul.m{border-radius:50%}
+.trip.best .top{flex-direction:column;align-items:flex-start;gap:4px}
+.trip.best .dur{position:relative;padding-top:24px}.trip.best .dur .tag{position:absolute;left:0;top:0;margin:0}
+.sr{font-size:0;line-height:0}
+small.door{color:var(--mute)}li small.fee{color:var(--ink);background:var(--ye);display:inline-block;padding:0 4px}
+a.tosite{border-radius:0;background:var(--ink);color:var(--bg)}
+.dir i{color:var(--ink)}
+.dir .ta{border-radius:0;background:var(--line);color:var(--ink)}
+.dir .ta-left,.dir .ta-sharpLeft,.dir .ta-slightLeft,.dir .ta-uturnLeft,.dir .ta-right,.dir .ta-sharpRight,.dir .ta-slightRight,.dir .ta-uturnRight{background:var(--bl);color:#fff}
+.dir .ta-warn,.dir .ta-exit,.dir .ta-up,.dir .ta-down,.dir .ta-elevator{background:var(--or);color:var(--ink)}
+.dir .dwarn span{color:var(--ink);font-weight:500}
+.steps{border-top:1px solid var(--line)}.steps small,.exn{color:var(--mute)}
+.startli .btn{min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;text-align:left}
+.startli .btn::after{content:'→';font-size:22px}
+/* the route bar: dotted walk, then a thick bar in the line's colour, a ring at the start, a black square at the end */
+.route{height:26px;margin:14px 0 10px;gap:4px}
+.route .rw{height:6px;background:radial-gradient(circle,var(--ink) 1.8px,transparent 2.2px) 0 50%/8px 6px repeat-x}
+.route .rr{height:14px;border-radius:0;background:var(--c,#141414)}
+.route .bus{height:14px;background:var(--c,#141414)}
+.route .rp{border-radius:0;border:2px solid var(--ink);background:var(--or)}
+.route>b{position:relative}
+.route .first::before{content:'';position:absolute;left:-9px;top:-6px;width:26px;height:26px;border-radius:50%;background:var(--bg);border:5px solid var(--ink);box-sizing:border-box}
+.route::after{content:'';flex:none;width:22px;height:22px;background:var(--ink)}
+/* timeline rail */
+.rl::after{background:var(--bg);border-color:var(--c,var(--ink))}
+.k-ride .rl::before,.k-mid .rl::before{background:var(--c,var(--ink))}
+.k-ride .rl::after{background:var(--bg);box-shadow:none}
+.k-mid .rl::after{background:var(--bg)}
+.k-walk .rl::before,.k-arr .rl::before,.k-stop .rl::before{background:linear-gradient(var(--ink) 40%,transparent 40%) 0 0/4px 8px}
+.k-off .rl::before{background:linear-gradient(var(--ink),var(--ink)) 0 0/4px 10px no-repeat,linear-gradient(var(--ink) 40%,transparent 40%) 0 12px/4px 8px}
+.k-off.last .rl::before{background:linear-gradient(var(--ink),var(--ink)) 0 0/4px 10px no-repeat}
+.k-stop .rl::after{background:var(--or);border:2px solid var(--ink);border-radius:0}
+.steps>.k-stop>span:last-child{color:var(--ink)}
+.k-start .rl::after{background:var(--bg);border-color:var(--ink);border-width:3px}
+.k-arr .rl::after{border-radius:0;background:var(--ink)}
+/* "or just walk it": a row under the other options */
+.walkjoke{margin:0;font-size:17px;color:var(--ink)}
+.wrow{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.wrow>summary,p.wrow{display:grid!important;grid-template-columns:40px 1fr auto;align-items:center;gap:10px;min-height:58px;margin:0;cursor:pointer}
+.wrow .tri{width:22px;height:20px}.wrow .m{color:var(--mute)}.wrow b{font-weight:600}
+.wrow .wjm{grid-column:2/-1;justify-self:start;margin:0 0 8px;padding:0;background:none;border:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.trip.best~.wrow{border-top:2px solid var(--ink)}
+/* following a trip */
+.ride{background:transparent;border:0;border-radius:0;padding:0;margin:0 0 20px;box-shadow:none}
+.rh{display:flex;align-items:center;gap:10px}.rh .rto{font-size:17px}.rh .rto b{font:500 17px var(--f)!important}.rh .rto span{color:var(--mute)}
+.rh .rend{margin-left:auto;min-height:44px;min-width:44px;padding:0 18px;border:2px solid var(--ink);border-radius:0;background:transparent;color:var(--ink);font-size:16px;cursor:pointer}
+.rstat{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.rstrip{height:8px;gap:6px;margin:16px 0 18px}.rstrip b{border-radius:0;opacity:1;background:var(--line)!important}.rstrip b.done{background:var(--ink)!important}.rstrip b.on{background:var(--ink)!important;box-shadow:none;opacity:.55}
+.rstrip i{display:none}
+.rblk{position:relative;overflow:hidden;background:var(--bl);color:#fff;padding:24px 22px 26px;margin:0 0 18px}
+.rblk::after{content:'';position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;background:var(--ye)}
+.rblk .kick{position:relative;z-index:1;display:block;font-size:19px;font-weight:700;letter-spacing:.14em;font-variant-caps:all-small-caps;margin-bottom:8px}
+.rblk .rnow{position:relative;z-index:1;margin:0;max-width:calc(100% - 70px);font:600 30px/1.05 var(--f);letter-spacing:-.02em}
+.rblk .rnow small{display:block;font:700 19px var(--f);letter-spacing:0;margin-top:10px;color:#fff}
+.rblk .rnow b,.rblk .rnow a{color:#fff}
+.rblk .bul{box-shadow:0 0 0 2px #fff}
+.rcd{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:18px;margin:0 0 16px}
+.rcd .ycirc{width:110px;height:110px}.rcd .ycirc b{font-size:54px}.rcd .ycirc b.nw{font-size:32px}.rcd .ycirc span{font-size:14px}
+.rcd p{margin:0;font-size:17px}.rcd p b{display:block;font-weight:600}.rcd p span{color:#4A473F}
+.rnext{display:block;padding:16px 0;min-height:60px;margin:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);font-size:17px;color:var(--ink)}
+.ride .rdone{width:100%;margin:0 0 12px;border-color:var(--ink)}
+.ride .missed{border:0;background:none;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;font-size:16px}
+.ride .missed,.ride .fbtn,.ride .abtn{margin-top:8px}
+.ride .abtn.on{border-color:var(--bl)}
+.rnote{border-radius:0;background:var(--ye);border:0;color:var(--ink);margin:0 0 14px}
+.rfact{border-radius:0;background:transparent;border:2px solid var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;margin:0 0 14px}
+.rfact .x{color:var(--ink)}
+.rvote .vb{border-radius:0;border:2px solid var(--ink)}
+.rsteps{border-top:2px solid var(--ink)}.rsteps summary{min-height:44px;display:flex;align-items:center}
+button.xb{min-height:44px}
+.rsteps li.now{background:rgba(255,210,0,.35);border-radius:0;box-shadow:inset 4px 0 0 var(--ink)}
+.rask{border-top:2px solid var(--ink)}
+/* focus view: one big blue block, a yellow countdown, nothing else */
+#focus{background:var(--bg)!important;color:var(--ink);font-family:var(--f)}
+#focusX{border-radius:0;border:2px solid var(--ink);background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;color:var(--ink)}
+#focus .fto{color:var(--mute)}
+#focus .fnow{background:var(--bl);color:#fff;padding:24px 22px;font-size:34px}
+#focus .fsmall{color:var(--ink);font-weight:600}
+#focus .fnext{border-radius:0;border:0;border-top:2px solid var(--ink);background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+/* menu contents */
+.privacy,.fb,.tip,.roadlink{background:transparent;border:0;border-top:2px solid var(--ink);border-radius:0;padding:14px 0;margin-top:14px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.roadlink{min-height:54px;font-size:18px;color:var(--ink)}
+.fb h2,.privacy h2,footer h2{font-weight:600!important;font-size:19px!important;letter-spacing:-.01em}
+.inst{border-radius:0;background:transparent;border:2px solid var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none}
+.inst li::before{background:var(--ye);border-radius:50%;color:var(--ink)}
+footer{color:var(--mute);font-size:14px}footer>details{border-top:1px solid var(--line)}
+.fold>summary::after{border-color:var(--ink)}
+/* overlays */
+#crash{border-radius:0;border:2px solid var(--ink);background:var(--bg);box-shadow:6px 6px 0 var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none}
+#thanks{background:var(--bg)!important;border:2px solid var(--ink)!important;border-radius:0!important;box-shadow:6px 6px 0 var(--ink);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.ptr{border-radius:0;background:var(--ink);color:var(--bg);border:0}
+/* expert view keeps its light map; its panels go square */
+.xpmap{border-radius:0;border:2px solid var(--ink)}
+.xpb{border-radius:0!important;border:2px solid var(--ink)!important;box-shadow:none!important}
+.xphud{border-radius:0;background:transparent;border:0;border-top:2px solid var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;padding:14px 0}
+.xpln{border-radius:0}.xpest{color:var(--ink);font-weight:600}
+.xpo{border-radius:0!important}
+button.xb{border-radius:0;border:2px solid var(--ink);background:transparent;color:var(--ink)}
+.wjm{border-radius:0}
+@media (prefers-contrast:more){:root{--mute:#3D3A33;--line:#7A7466}}
+@media (max-width:370px){.hero{font-size:46px!important}.trip.best{grid-template-columns:120px 1fr}.ycirc{width:120px;height:120px}.ycirc b{font-size:64px}}
 /* Apple HIG: every control answers the moment it's pressed; the stop box grows out of the link that opened it */
 .chip,.ib,.pbtn,.addstop{transition:transform .1s ease-out}.chip:active,.ib:active,.pbtn:active,.addstop:active{transform:scale(.96)}
 #stopRow:not([hidden]){animation:grow .22s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
@@ -257,16 +452,11 @@ h1{font-weight:700;letter-spacing:-.025em}
 </head>
 <body>
 <!-- the night map behind the glass: a rotated street grid and the four metro lines, white with rimmed stations -->
-<svg class="ground" aria-hidden="true" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
-<defs><pattern id="gst" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-34)"><path d="M0 0H34M0 0V34" stroke="rgba(255,255,255,.05)"/></pattern><filter id="gbl"><feGaussianBlur stdDeviation="46"/></filter></defs>
-<rect width="390" height="844" fill="url(#gst)"/>
-<circle cx="10" cy="250" r="90" fill="#f58025" opacity=".16" filter="url(#gbl)"/><circle cx="380" cy="620" r="100" fill="#0083ca" opacity=".18" filter="url(#gbl)"/>
-<g fill="none" stroke="rgba(255,255,255,.16)" stroke-width="5" stroke-linecap="round"><path d="M-10 170C90 150 220 110 400 130"/><path d="M40 900C60 600 120 330 330 40"/><path d="M-10 640C120 670 260 590 400 620"/><path d="M290 800L400 730"/></g>
-<g fill="#e5e5ea" stroke-width="2.5" opacity=".5"><circle cx="80" cy="154" r="5" stroke="#0083ca"/><circle cx="210" cy="127" r="5" stroke="#0083ca"/><circle cx="320" cy="124" r="5" stroke="#0083ca"/><circle cx="66" cy="640" r="5" stroke="#f58025"/><circle cx="118" cy="400" r="5" stroke="#f58025"/><circle cx="196" cy="230" r="5" stroke="#f58025"/><circle cx="60" cy="654" r="5" stroke="#00a650"/><circle cx="190" cy="636" r="5" stroke="#00a650"/><circle cx="310" cy="614" r="5" stroke="#00a650"/><circle cx="325" cy="772" r="5" stroke="#ffd200"/></g>
-</svg>
 <div class="wrap">
-<div class="top"><h1><img class="logo" src="icons/icon.svg" width="32" height="32" alt="" aria-hidden="true">Trajet<span class="alpha">alpha</span></h1><span class="tright"><button class="chip lgbtn" id="langBtn" lang="fr" aria-label="Passer en français">FR</button><button class="chip tipbtn" id="tipOpen" aria-haspopup="dialog" aria-controls="tipSheet"><svg width="22" height="22" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="22" r="3.4" fill="#f58025"/><circle cx="24" cy="19" r="3.4" fill="#00a650"/><circle cx="21" cy="27" r="3.4" fill="#ffd200"/></svg><span id="tipTxt">Tip jar</span></button></span></div>
-<div class="tabs" id="tabs" role="tablist" aria-label="View"><button role="tab" id="tabPlan" aria-selected="true">Plan</button><button role="tab" id="tabXp" aria-selected="false" aria-controls="expert">Expert</button></div>
+<div class="top"><h1>Trajet<span class="alpha">alpha</span></h1><span class="tright"><button class="xpback" id="xpBack">← plan</button><button class="menub" id="menuBtn" aria-label="Menu" aria-haspopup="dialog" aria-controls="menuSheet"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 6h12M3 12h12" stroke="currentColor" stroke-width="2"/></svg></button></span></div>
+<div class="reshead" id="resHead" hidden><button class="backb" id="backBtn" aria-label="Back"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9H4M8 4 3 9l5 5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><span id="resTrip"></span></div>
+<svg class="hart" viewBox="0 0 342 150" aria-hidden="true"><rect x="0" y="20" width="130" height="130" fill="#0083CA"/><circle cx="178" cy="85" r="65" fill="#F58025"/><path d="M342 150A92 92 0 0 0 250 58V150Z" fill="#FFD200"/><path d="M20 128H120L178 85H300" stroke="#141414" stroke-width="6" fill="none"/><circle cx="20" cy="128" r="9" fill="#F2EEE3" stroke="#141414" stroke-width="5"/><rect x="291" y="76" width="18" height="18" fill="#141414"/></svg>
+<h2 class="hero" id="hero">where to?</h2>
 <section id="expert" role="tabpanel" aria-labelledby="tabXp" hidden>
   <div class="xpmap"><canvas id="xpCv" width="360" height="360" role="img" aria-label="Map seen from above: your route, your bus or metro and you"></canvas>
     <div class="xpctl"><button class="xpb" id="xpIn" aria-label="Zoom in">+</button><button class="xpb" id="xpOut" aria-label="Zoom out">−</button><button class="xpb" id="xpMe" aria-label="Show me on the map">◎</button></div>
@@ -275,17 +465,37 @@ h1{font-weight:700;letter-spacing:-.025em}
 </section>
 
 <div class="box" id="form">
-  <div class="row"><span class="dot"></span><input type="text" id="from" placeholder="From — My location" autocomplete="off"><button class="ib" id="loc" title="Use my location" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
-  <div class="sep"></div>
-  <div id="stopRow" hidden><div class="row"><span class="dot st"></span><input type="text" id="stop" placeholder="Stop at — station or place" autocomplete="off"><button class="ib" id="noStop" title="Remove the stop" aria-label="Remove the stop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <label class="lab" for="to" id="toLab">to</label>
+  <div class="row trow"><input type="text" id="to" placeholder="place, address or station" autocomplete="off"><button class="gob" id="goBtn" aria-label="Find quickest route"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11h13M12 5l6 6-6 6" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></button></div>
+  <div class="fromline" id="fromLine"><button class="fromuse" id="fromUse"><span class="ring" aria-hidden="true"></span><span id="fromTxt">from my location</span></button><button class="lnk" id="fromChg">change</button></div>
+  <div id="fromRow" hidden><label class="lab" for="from" id="fromLab">from</label>
+  <div class="row"><input type="text" id="from" placeholder="From — My location" autocomplete="off"><button class="ib" id="loc" title="Use my location" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+  </div>
+  <div id="stopRow" hidden><div class="row"><span class="dot st" aria-hidden="true"></span><input type="text" id="stop" placeholder="Stop at — station or place" autocomplete="off"><button class="ib" id="noStop" title="Remove the stop" aria-label="Remove the stop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="stay" role="group" aria-label="How long you stop there"><button class="chip on" data-stay="0">Pass through</button><button class="chip" data-stay="15">15 min</button><button class="chip" data-stay="30">30 min</button><button class="chip" data-stay="60">1 h</button></div>
     <div class="sep"></div></div>
-  <div class="row"><span class="dot to"></span><input type="text" id="to" placeholder="To — address or place" autocomplete="off"><button class="ib" id="swap" title="Swap" aria-label="Swap from and to"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></div>
   <ul class="sugg" id="sugg" hidden></ul>
 </div>
+<div class="saved" id="saved"></div>
+<div class="homeline" id="homeLine"><span id="homeSum"></span><button class="lnk" id="optBtn" aria-haspopup="dialog" aria-controls="optSheet">options</button></div>
+<a class="pnote" href="#privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="pnoteTxt">Private: no tracking, only anonymous counts · <u>How it works</u></span></a>
+<button class="more gone" id="more" aria-label="Scroll down for more"><span id="moreTxt">More</span><svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l6 6 6-6"/></svg></button>
+<div class="msg" id="msg">Tap the target to use your location, then type where you're going.</div>
+<div class="planb" id="planb" hidden></div>
+<section class="ride" id="ride" hidden aria-live="polite"></section>
+<div id="focus" role="dialog" aria-modal="true" aria-label="Focus view" hidden><button id="focusX" aria-label="Leave focus view">✕ Exit focus</button><div id="focusBody" aria-live="polite"></div></div>
+<div id="thanks" role="status" hidden><span class="e" aria-hidden="true">🙏</span><span><b>Thank you!</b><small>Every tip helps keep Trajet free.</small></span><button id="thanksX" aria-label="Close">✕</button></div>
+<div id="ptr" class="ptr" aria-hidden="true"></div>
+<button class="chip share" id="shareBtn" hidden>↗ Share this route</button>
+<div id="out"></div>
+
+</div>
+
+<dialog class="sheet" id="optSheet" aria-labelledby="optH"><div class="sh">
+  <div class="shh"><h2 id="optH">options</h2><button class="shx" id="optX" aria-label="Close options"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="View"><button role="tab" id="tabPlan" aria-selected="true">Plan</button><button role="tab" id="tabXp" aria-selected="false" aria-controls="expert">Expert</button></div>
 <button class="addstop" id="addStop">＋ Add a stop</button>
 
-<div class="chips" id="saved"></div>
 
 <div class="when">
   <select id="mode" aria-label="When"><option value="now">Leave now</option><option value="dep">Leave at</option><option value="arr">Arrive by</option></select>
@@ -301,18 +511,13 @@ h1{font-weight:700;letter-spacing:-.025em}
   <div class="brow"><label for="bufRail">Metro, REM, train</label><button class="ib" data-b="rail" data-d="-1" aria-label="Less metro buffer">−</button><output id="bufRail"></output><button class="ib" data-b="rail" data-d="1" aria-label="More metro buffer">+</button></div>
   <button class="chip" id="bufReset">Reset to 2 and 5 min</button>
 </details>
-<button class="btn" id="goBtn">Find quickest route</button>
-<a class="pnote" href="#privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="pnoteTxt">Private: no tracking, only anonymous counts · <u>How it works</u></span></a>
-<button class="more gone" id="more" aria-label="Scroll down for more"><span id="moreTxt">More</span><svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l6 6 6-6"/></svg></button>
-<div class="msg" id="msg">Tap the target to use your location, then type where you're going.</div>
-<div class="planb" id="planb" hidden></div>
-<section class="ride" id="ride" hidden aria-live="polite"></section>
-<div id="focus" role="dialog" aria-modal="true" aria-label="Focus view" hidden><button id="focusX" aria-label="Leave focus view">✕ Exit focus</button><div id="focusBody" aria-live="polite"></div></div>
-<div id="thanks" role="status" hidden><span class="e" aria-hidden="true">🙏</span><span><b>Thank you!</b><small>Every tip helps keep Trajet free.</small></span><button id="thanksX" aria-label="Close">✕</button></div>
-<div id="ptr" class="ptr" aria-hidden="true"></div>
-<button class="chip share" id="shareBtn" hidden>↗ Share this route</button>
-<div id="out"></div>
-
+  <div class="orow"><button class="ib" id="swap" aria-label="Swap from and to"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button><span id="swapTxt">swap from and to</span></div>
+  <button class="btn" id="optDone">done</button>
+</div></dialog>
+<dialog class="sheet" id="menuSheet" aria-labelledby="menuH"><div class="sh">
+  <div class="shh"><h2 id="menuH">menu</h2><button class="shx" id="menuX" aria-label="Close the menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mrow"><button class="chip lgbtn" id="langBtn" lang="fr" aria-label="Passer en français">FR</button><button class="chip tipbtn" id="tipOpen" aria-haspopup="dialog" aria-controls="tipSheet"><svg width="22" height="22" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 9V6h18v3" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="22" r="3.4" fill="#f58025"/><circle cx="24" cy="19" r="3.4" fill="#00a650"/><circle cx="21" cy="27" r="3.4" fill="#ffd200"/></svg><span id="tipTxt">Tip jar</span></button></div>
+  <p><a class="roadlink" id="aboutLink" href="about.html"><span>About Trajet</span><i aria-hidden="true">›</i></a></p>
 <details class="fb fold" id="feedback">
   <summary><h2>Found a bug? Have an idea?</h2></summary>
   <p>Trajet is in alpha and every report helps. No account needed.</p>
@@ -381,8 +586,7 @@ h1{font-weight:700;letter-spacing:-.025em}
   <p id="madeBy">Trajet: original idea, design and code by Valeria Petit. Open source under the <a href="LICENSE" data-gh="blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>. Making your own version? Please keep this credit (see <a href="NOTICE.md" data-gh="blob/main/NOTICE.md" target="_blank" rel="noopener">fork notice</a>).</p>
   <p id="ver" class="ver">Trajet <span id="verNum"></span></p>
 </footer>
-</div>
-
+</div></dialog>
 <!-- Shared "where to stand" tips, reviewed from users' reports. Each: {"key":"station|line|direction|exit or transfer <line>","pos":"front|fmid|mid|bmid|back","car":"optional","exit":"optional exit name","src":"who/when"} -->
 <script type="application/json" id="standData">[]</script>
 <dialog id="tipSheet" aria-labelledby="tipH">
@@ -443,7 +647,7 @@ function caught(msg,stack,src){
   if(sent[sig]&&now-sent[sig]<864e5)return;                // this phone already sent this one today
   if(errs.some(e=>e.sig===sig))return;
   errs.push({sig,msg,stack:scrub(stack),when:new Date().toISOString(),where:where()});
-  if(errs.length===1){crDraw();$('crash').hidden=false;$('crashGo').disabled=false}
+  if(errs.length===1){crDraw();document.querySelectorAll('dialog.sheet[open]').forEach(d=>d.close());$('crash').hidden=false;$('crashGo').disabled=false}
 }
 addEventListener('error',e=>{if(e.error||e.message)caught(e.message,e.error?.stack||'',e.filename)});
 addEventListener('unhandledrejection',e=>{const r=e.reason;caught(r?.message||String(r),r?.stack||'')});
@@ -468,7 +672,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.93';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.94';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -493,7 +697,7 @@ function locate(silent){
   if(!silent) msg(tx('Finding you…','Je te localise…'));
   navigator.geolocation.getCurrentPosition(p=>{
     here={lat:p.coords.latitude,lon:p.coords.longitude,name:tx('My location','Ma position')};
-    if(!silent||!from||from===here){from=here;$('from').value=''}$('from').placeholder=tx('From — My location ✓','De — Ma position ✓');
+    if(!silent||!from||from===here){from=here;$('from').value=''}$('from').placeholder=tx('From — My location ✓','De — Ma position ✓');drawFrom();
     if(linkRun){linkRun=false;run()}
     if(!silent) msg(to?tx('Ready.','Prêt.'):tx('Got you. Where to?','Trouvé. Où vas-tu?'));
   },e=>{ if(!silent) msg(e.code===1?tx('Location permission denied — allow it in Chrome site settings, or type an address.','Localisation refusée — permets-la dans les paramètres du site de ton navigateur, ou tape une adresse.'):tx('Could not get your location — type a starting address.','Impossible de trouver ta position — tape une adresse de départ.'),true)},
@@ -718,6 +922,10 @@ async function pick(i){
   if(p.aq){hide();active.inp.value=p.name;msg(tx('Locating address…','Recherche de l’adresse…'));try{p=await aqResolve(p);msg(tx('Ready.','Prêt.'))}catch(e){msg(e.message||tx('Could not locate that address.','Impossible de trouver cette adresse.'),true);return}}
   if(p.recent){p={...p};delete p.recent}
   active.inp.value=p.name;active.setter(p);hide();remember(p);if(active.inp===$('to'))store.set('lastTo',p);
+  drawFrom();
+  /* Daylight Bauhaus: no "Find" button to press: picking a place searches right away */
+  /* not for the stop: its "how long" chips come first, then the arrow */
+  if(active.inp!==$('stop')&&to&&(from||here)&&!$('goBtn').disabled) run();
 }
 function hide(){$('sugg').hidden=true}
 $('sugg').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
@@ -731,19 +939,52 @@ function showStop(on){
   if(!on){stop=null;stay=0;$('stop').value='';drawStay()}
 }
 function drawStay(){document.querySelectorAll('.stay .chip').forEach(c=>c.classList.toggle('on',+c.dataset.stay===stay))}
-$('addStop').onclick=()=>{showStop(true);$('stop').focus()};
+$('addStop').onclick=()=>{optSheet.close();showStop(true);drawHome();$('stop').focus()};
 $('noStop').onclick=()=>{showStop(false);hide();if(last&&to)run()};
 document.querySelector('.stay').addEventListener('click',e=>{const b=e.target.closest('button[data-stay]');if(!b)return;stay=+b.dataset.stay;drawStay();if(last&&stop&&to)run()});
 
+/* ---------- Daylight Bauhaus chrome: options and menu sheets, "from my location", results header ---------- */
+const optSheet=$('optSheet'),menuSheet=$('menuSheet');
+const openSheet=d=>{if(!d.open) d.showModal()};
+$('optBtn').onclick=()=>openSheet(optSheet);
+$('mode').addEventListener('change',()=>drawHome());$('time').addEventListener('change',()=>drawHome());
+$('optX').onclick=$('optDone').onclick=()=>optSheet.close();
+$('menuBtn').onclick=()=>openSheet(menuSheet);
+$('menuX').onclick=()=>menuSheet.close();
+[optSheet,menuSheet].forEach(d=>d.addEventListener('click',e=>{if(e.target===d) d.close()}));
+optSheet.addEventListener('close',()=>drawHome());
+function openIn(el){const d=el?.closest?.('dialog.sheet');if(d) openSheet(d);return d}
+function drawFrom(){
+  const own=!!from&&from!==here;
+  $('fromRow').hidden=!own&&!$('fromRow').dataset.open;$('fromLine').hidden=!$('fromRow').hidden;
+  $('fromTxt').textContent=here?tx('from my location','de ma position'):tx('from my location (tap to allow)','de ma position (touche pour permettre)');
+}
+$('fromUse').onclick=()=>locate(false);
+$('fromChg').onclick=()=>{$('fromRow').dataset.open='1';drawFrom();$('from').focus()};
+function drawHome(){
+  const m=$('mode').value,w={slow:tx('slow walk','marche lente'),normal:tx('normal walk','marche normale'),fast:tx('fast walk','marche rapide')}[set.walk]||set.walk;
+  const t=$('time').value?hm(new Date($('time').value)):'';
+  const when=m==='now'||!t?tx('leaving now','départ maintenant'):m==='dep'?tx(`leaving at ${t}`,`départ à ${t}`):tx(`arriving by ${t}`,`arrivée avant ${t}`);
+  $('homeSum').innerHTML=`${when} <span class="m">· ${w}${set.sf?' · ♿':''}${stop?tx(' · 1 stop',' · 1 arrêt'):''}</span>`;
+}
+function setRes(on){
+  document.body.classList.toggle('res',on);$('resHead').hidden=!on;
+  if(on){const a=from&&from!==here?from.name:tx('my location','ma position');$('resTrip').innerHTML=`${esc(a)} <span class="m">→</span> ${esc(to?.name||shownTo||'')}`}
+}
+/* back to the search: the results stay ready behind it (the 30 s refresh keeps them fresh) until the next search */
+$('backBtn').onclick=()=>{resBack=true;setRes(false);planB(null);msg(here?tx('Where to? Type a destination.','Où vas-tu? Tape une destination.'):msg0());scrollTo({top:0});$('to').focus({preventScroll:true})};
+$('xpBack').onclick=()=>$('tabPlan').click();
 $('swap').onclick=()=>{
   const a=from,b=to;from=b;to=a;
   $('from').value=from&&from!==here?from.name:'';$('to').value=to?(to===here?tx('My location','Ma position'):to.name):'';
+  drawFrom();
 };
 
 /* ---------- saved places ---------- */
 function drawSaved(){
-  $('saved').innerHTML=saved.map((s,i)=>`<button class="chip" data-i="${i}">${esc(s.label)}</button>`).join('')+
-    `<button class="chip" id="addSaved">${tx('＋ Save destination','＋ Enregistrer la destination')}</button>`;
+  const MK=['c','s','t'];
+  $('saved').innerHTML=saved.map((s,i)=>`<button data-i="${i}"><span class="mk ${MK[i%3]}" aria-hidden="true"></span><span>${esc(s.label)}</span><span></span></button>`).join('')+
+    `<button id="addSaved"><span class="mk p" aria-hidden="true"></span><span>${tx('save this destination','enregistrer cette destination')}</span><span class="sv">＋</span></button>`;
 }
 $('saved').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -771,6 +1012,7 @@ $('mode').onchange=()=>{
 const SPEEDS={slow:1.0,normal:1.3,fast:1.6}; /* metres per second */
 let set=Object.assign({walk:'normal',bus:2,rail:5},store.get('set',{}));
 function drawSet(){
+  queueMicrotask(()=>{try{drawHome()}catch{}});
   document.querySelectorAll('.walk .chip[data-s]').forEach(c=>c.classList.toggle('on',c.dataset.s===set.walk));
   $('stepFree').classList.toggle('on',!!set.sf);$('stepFree').setAttribute('aria-pressed',String(!!set.sf));
   $('bufBus').textContent=set.bus+' min';$('bufRail').textContent=set.rail+' min';
@@ -814,7 +1056,8 @@ async function plan(qs){
   }
   throw lastErr;
 }
-async function run(){
+var resBack=false;
+async function run(){resBack=false;
   if(!from&&$('from').value.trim()===''&&here) from=here;
   if(!from){msg($('from').value.trim()?tx('Pick your start from the suggestions.','Choisis ton départ dans les suggestions.'):tx('Need a start point — tap the target or type an address.','Il faut un point de départ — touche la cible ou tape une adresse.'),true);return}
   if(!to){msg(tx('Pick a destination from the suggestions.','Choisis une destination dans les suggestions.'),true);return}
@@ -868,7 +1111,7 @@ function joinStop(a,b){
   return {legs:[...al,pit,...bl],startTime:a.startTime,endTime:b.endTime,duration:(+new Date(b.endTime)-+new Date(a.startTime))/1000,
     transfers:(a.transfers||0)+(b.transfers||0)+(!stay&&hasT(a)&&hasT(b)?1:0),_stop:true};
 }
-async function runStop(){
+async function runStop(){resBack=false;
   const q=(a,b,t,arr)=>{const p=new URLSearchParams({fromPlace:`${a.lat},${a.lon}`,toPlace:`${b.lat},${b.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)});
     if(t)p.set('time',iso(t));if(arr)p.set('arriveBy','true');return p.toString()};
   const m=$('mode').value,t=m!=='now'&&$('time').value?new Date($('time').value):null,arrive=m==='arr'&&t;
@@ -927,12 +1170,8 @@ function routeLine(legs){
     const fl=Math.max(l.duration||1,60);
     if(l.mode==='PITSTOP') return l.stay?`<b class="rp" style="flex:${fl}"></b>`:'';
     if(!isT(l)) return (l.duration||0)<60?'':`<b class="rw" style="flex:${fl}"></b>`;
-    let n=(l.intermediateStops||[]).length;const k=Math.min(n,isBus(l)?3:6);
-    const dots=['<i class="e" style="left:0"></i>'];
-    for(let j=1;j<=k;j++) dots.push(`<i style="left:${(j/(k+1)*100).toFixed(1)}%"></i>`);
-    dots.push('<i class="e" style="left:100%"></i>');
-    return `<b class="rr${isBus(l)?' bus':''}" style="flex:${fl};--c:${esc(lineColor(l))}">${dots.join('')}</b>`;
-  }).join('')}</div>`;
+    return `<b class="rr${isBus(l)?' bus':''}" style="flex:${fl};--c:${esc(lineColor(l))}"></b>`;
+  }).join('').replace('<b class="rr','<b class="first rr')}</div>`;
 }
 const isBus=l=>['BUS','COACH','TROLLEYBUS'].includes(l.mode)||l.routeType===3;
 const BUF=l=>isBus(l)?set.bus:set.rail; /* minutes to reach the stop/platform, user-adjustable */
@@ -1123,7 +1362,7 @@ function render(d){
   msg(tx(`${ok} catchable option${ok===1?'':'s'} · ${set.walk} walking${set.sf?(sfMiss?' · ♿ step-free routes unavailable right now, usual routes shown':' · ♿ step-free'):''} · buffers bus ${set.bus}, metro ${set.rail} min · updated ${hm(lastAt)}`,
     `${ok} option${ok===1?'':'s'} possible${ok===1?'':'s'} · marche ${{slow:'lente',normal:'normale',fast:'rapide'}[set.walk]||set.walk}${set.sf?(sfMiss?' · ♿ trajets sans marches indisponibles pour l’instant, trajets habituels affichés':' · ♿ sans marches'):''} · marges bus ${set.bus}, métro ${set.rail} min · mis à jour à ${hm(lastAt)}`));
   shownIts=its;$('shareBtn').hidden=false;
-  $('out').innerHTML=joke+its.map((it,i)=>{
+  $('out').innerHTML=its.map((it,i)=>{
     const legs=it.legs||[];
     const best=it===top&&!it.missed;
     /* batch 12: a safer ride listed first over a tighter one that arrives sooner is not "Fastest" */
@@ -1140,7 +1379,7 @@ function render(d){
     /* Valéria (13 Dec, live test): "picking one takes it away". The trip you follow stays marked in the list */
     const chosen=!!ride&&ride.key===tripKey(it);
     return `${it._alt&&i>0?`<p class="altnote">${tx('No other reasonable route. Here\'s another departure time instead.','Aucun autre trajet raisonnable. Voici plutôt un autre départ.')}</p>`:''}<div class="trip${best?' best':''}${it.missed?' gone':''}${chosen?' chosen':''}" data-i="${i}" tabindex="0">${chosen?`<div class="folw">${tx('✓ Following this trip','✓ Trajet suivi')}</div>`:''}
-      <div class="lb">${when}</div>
+      ${best?ycirc(it):''}<div class="lb">${when}</div>
       <div class="top"><div class="dur">${mins(it.door)}${best?'<span class="tag">'+tag+'</span>':''}</div><div class="span">${tx('arrive','arrivée')} ${hm(it.endTime)}</div></div>
       ${routeLine(legs)}
       <div class="legs">${chips}</div>
@@ -1148,7 +1387,8 @@ function render(d){
       <div class="go">${it.transfers?it.transfers+tx(' transfer',' correspondance')+(it.transfers>1?'s':''):tx('No transfers','Aucune correspondance')} · ${walkMin} min ${tx('walking','de marche')}${it.tight?` · <span class="warn">${tx(`${it.tight} tight transfer${it.tight>1?'s':''}`,`${it.tight} correspondance${it.tight>1?'s':''} serrée${it.tight>1?'s':''}`)}</span>`:''}${(()=>{const f=fare(it);return f?' · '+f:''})()}</div>
       <ol class="steps" hidden>${f?`<li class="k-walk k-start"><span class="t">${hm(it.leaveBy)}</span><span class="rl"></span><span><b>${tx('Leave','Départ')}</b> <small>${tx(`(with ${BUF(f)} min to spare at the ${isBus(f)?'stop':'platform'})`,`(avec ${BUF(f)} min de marge ${isBus(f)?'à l’arrêt':'sur le quai'})`)}</small></span></li>`:''}${legs.map((l,j)=>step(l,legs,j,!f&&j===0,!!f&&j===0).replace(/^\s*<li\b/,`<li data-leg="${j}"`)).join('')}<li class="k-arr"><span class="t">${hm(it.endTime)}</span><span class="rl"></span><span><b>${tx('Arrive','Arrivée')}</b> ${esc(shownTo)}${toSite}</span></li>${it.missed||chosen?'':`<li class="startli"><button class="btn" data-start="${i}">${tx('Start this trip','Commencer ce trajet')}</button></li>`}</ol>
     </div>`;
-  }).join('');
+  }).join('')+joke;
+  if(!resBack) setRes(true);
   if(autoFollow&&Date.now()-autoFollow<90000){autoFollow=0;const k=its.findIndex(x=>!x.missed);
     if(k>=0){startRide(its[k],document.querySelector(`#out .trip[data-i="${k}"]`));
       if(autoNote){msg(autoNote);ride.note={t:autoNote,at:Date.now()};autoNote='';store.set('ride',ride);drawRide();return}
@@ -1166,12 +1406,21 @@ function walkEstimate(){
   const m=2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2));
   return {s:m*1.3/(SPEEDS[set.walk]||1.3),est:true};
 }
+/* Daylight Bauhaus: the best route's big yellow circle, minutes left before you need to leave */
+function ycirc(it){
+  const n=Math.round((it.leaveBy-Date.now())/60000);
+  return n<=0?`<div class="ycirc" aria-hidden="true"><b class="nw">${tx('now','go')}</b><span>${tx('leave now','pars')}</span></div>`
+    :`<div class="ycirc" aria-hidden="true"><b>${n<100?n:'99+'}</b><span>${tx('min to leave','min avant de partir')}</span></div>`;
+}
 function walkJoke(sec,est,steps){
   const m=Math.max(1,Math.round(sec/60)),t=(est?tx('about ','environ '):'')+(m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+m%60+' min':''}`);
-  const quip=m<20?tx('Honestly, your legs might win.','Franchement, tes jambes pourraient gagner.'):m<60?tx('Good podcast length.','Parfait pour un balado.'):m<180?tx('Bring snacks.','Apporte des collations.'):m<480?tx('Maybe pack a lunch.','Prévois un lunch.'):tx('Maybe not today.','Peut-être pas aujourd’hui.');
+  const quip=m<20?tx('your legs might win','tes jambes pourraient gagner'):m<60?tx('good podcast length','parfait pour un balado'):m<180?tx('bring snacks','apporte des collations'):m<480?tx('pack a lunch','prévois un lunch'):tx('maybe not today','peut-être pas aujourd’hui');
   /* stress test batch 1: with the router's walk, the line opens to show its steps */
-  return steps?`<details class="walkjoke"><summary><span>🚶 ${tx('Or just walk it:','Ou juste à pied :')} <b>${t}</b>. ${quip}</span><span class="wjm">${tx('Steps','Étapes')}</span></summary><ol class="steps">${steps}</ol></details>`
-    :`<p class="walkjoke">🚶 ${tx('Or just walk it:','Ou juste à pied :')} <b>${t}</b>. ${quip}</p>`;
+  /* Daylight Bauhaus: a row under the other options, an outlined triangle, the time on the right */
+  const TRI='<svg class="tri" viewBox="0 0 22 20" aria-hidden="true"><path d="M11 2 20 18H2Z" stroke="#141414" stroke-width="2.5" fill="none"/></svg>';
+  const row=`${TRI}<span>${tx('or just walk it','ou juste à pied')} <span class="m">· ${quip}</span></span><b>${t}</b>`;
+  return steps?`<details class="walkjoke wrow"><summary>${row}<span class="wjm">${tx('Steps','Étapes')}</span></summary><ol class="steps">${steps}</ol></details>`
+    :`<p class="walkjoke wrow">${row}</p>`;
 }
 setInterval(()=>{if(last&&!document.hidden&&!document.activeElement?.closest?.('#out select'))reRender()},30000);
 const stayTxt=n=>n>=60?`${n/60} h`:`${n} min`;
@@ -1260,7 +1509,7 @@ function resetTrip(){
   $('to').value='';$('from').value='';showStop(false);hide();
   $('mode').value='now';$('time').hidden=true;
   store.set('lastTo',null);endRide();
-  $('out').innerHTML='';msg(here?tx('Where to? Type a destination.','Où vas-tu? Tape une destination.'):msg0());
+  $('out').innerHTML='';setRes(false);delete $('fromRow').dataset.open;drawFrom();drawHome();optSheet.close();msg(here?tx('Where to? Type a destination.','Où vas-tu? Tape une destination.'):msg0());
   scrollTo({top:0,behavior:'smooth'});$('to').focus({preventScroll:true});
 }
 $('resetBtn').onclick=resetTrip;
@@ -1293,8 +1542,8 @@ function drawRide(){
   if(done) nowTxt=tx(`You should be at <b>${esc(ride.to)}</b> by now.`,`Tu devrais être à <b>${esc(ride.to)}</b> maintenant.`);
   else if(before&&now<ride.leaveBy) nowTxt=`${tx('Leave by','Pars à')} <b>${hm(ride.leaveBy)}</b> · ${inMin(ride.leaveBy)}`,nextTxt=tx('Then: ','Ensuite : ')+legText(legs[0],legs,0);
   else{const l=legs[cur],st=+new Date(l.startTime);
-    nowTxt=isT(l)&&now<st?`${tx('Now: wait for','Maintenant : attends le')} ${bullet(l)} ${tx('at','à')} <b>${esc(l.from?.name||'')}</b> <small>· ${tx('departs','départ')} ${hm(st)} · ${inMin(st)}</small>`
-      :`${tx('Now:','Maintenant :')} ${legText(l,legs,cur)}`+(l.mode==='WALK'&&cur===0&&before?'':` <small>· ${tx('done','fini')} ${inMin(+new Date(l.endTime))}</small>`);
+    nowTxt=isT(l)&&now<st?`<span class="sr">${tx('Now: ','Maintenant : ')}</span>${tx('wait for','attends le')} ${bullet(l)} ${tx('at','à')} <b>${esc(l.from?.name||'')}</b> <small>· ${tx('departs','départ')} ${hm(st)} · ${inMin(st)}</small>`
+      :`<span class="sr">${tx('Now: ','Maintenant : ')}</span>${legText(l,legs,cur)}`+(l.mode==='WALK'&&cur===0&&before?'':` <small>· ${tx('done','fini')} ${inMin(+new Date(l.endTime))}</small>`);
     if(legs[cur+1]) nextTxt=tx('Next: ','Puis : ')+legText(legs[cur+1],legs,cur+1); else nextTxt=tx(`Then you're there: arrive ${hm(ride.end)}`,`Puis tu y es : arrivée à ${hm(ride.end)}`)}
   let ask='';
   if(done){
@@ -1307,11 +1556,17 @@ function drawRide(){
   /* Valéria (13 Dec, live test): "a trip is quicker than expected: this part is done, recalculate". One tap, no confirm */
   const onStep=!done&&!(before&&now<ride.leaveBy);
   box.hidden=false;
-  box.innerHTML=`<div class="rh"><b>${tx('On your way','En route')}</b><small>${ride.sync?tx(`✓ on track · ${hm(ride.sync)}`,`✓ tout est beau · ${hm(ride.sync)}`):tx('estimate from the timetable','estimation selon l’horaire')}</small><button data-ride="close" aria-label="${tx('Stop following this trip','Arrêter de suivre ce trajet')}">✕</button></div>
+  /* Daylight Bauhaus: "jean-talon by 3:46" and an "end" square; the step you're on in a big blue block; a yellow countdown */
+  const cdTo=done?0:before&&now<ride.leaveBy?ride.leaveBy:legs[cur]?(isT(legs[cur])&&now<+new Date(legs[cur].startTime)?+new Date(legs[cur].startTime):+new Date(legs[cur].endTime)):0;
+  const cdN=cdTo?Math.max(0,Math.round((cdTo-now)/60000)):0;
+  const cdLab=before&&now<ride.leaveBy?(cdN<=0?tx('leave now','pars maintenant'):tx('leave in','pars dans')):legs[cur]&&isT(legs[cur])&&now<+new Date(legs[cur].startTime)?tx('departs in','départ dans'):tx('this step ends in','fin de l’étape dans');
+  const cd=done||!cdTo?'':`<div class="rcd"><div class="ycirc" aria-hidden="true">${cdN<=0?`<b class="nw">${tx('now','go')}</b>`:`<b>${cdN<100?cdN:'99+'}</b><span>min</span>`}</div><p><b>${cdLab}${cdN>0?` ${cdN} min`:''}</b><span>${hm(cdTo)}</span></p></div>`;
+  box.innerHTML=`<div class="rh"><span class="rto"><b>${esc(ride.to)}</b> <span>${tx('by','avant')} ${hm(ride.end)}</span></span><button class="rend" data-ride="close" aria-label="${tx('Stop following this trip','Arrêter de suivre ce trajet')}">${tx('end','fin')}</button></div>
+    <small class="rstat">${tx('On your way','En route')} · ${ride.sync?tx(`✓ on track · ${hm(ride.sync)}`,`✓ tout est beau · ${hm(ride.sync)}`):tx('estimate from the timetable','estimation selon l’horaire')}</small>
     <div class="rstrip" aria-hidden="true">${strip}<i style="left:${pos}%"></i></div>
-    ${ride.note&&now-ride.note.at<10*60000?`<p class="rnote" role="status">${esc(ride.note.t)}</p>`:''}${factHtml(cur,now,done)}<p class="rnow">${nowTxt}</p>${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="${tx('This step is done: go to the next one','Cette étape est finie : passe à la suivante')}">${tx('✓ Done · next step','✓ Fait · étape suivante')}</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
+    ${ride.note&&now-ride.note.at<10*60000?`<p class="rnote" role="status">${esc(ride.note.t)}</p>`:''}${factHtml(cur,now,done)}<section class="rblk" aria-label="${tx('Now','Maintenant')}"><span class="kick" aria-hidden="true">${done?tx('arrived','arrivé'):tx('now','maintenant')}</span><p class="rnow">${nowTxt}</p></section>${cd}${onStep&&!rideAsk?`<button class="chip rdone" data-ride="done" title="${tx('This step is done: go to the next one','Cette étape est finie : passe à la suivante')}">${tx('✓ Done · next step','✓ Fait · étape suivante')}</button>`:''}${nextTxt?`<p class="rnext">${nextTxt}</p>`:''}${ask}${done?'':
     /* KAN-23: missed a bus, a stop or a transfer? One tap: a new route from where you are, leaving now. */
-    `<button class="chip missed" data-ride="reroute" title="${tx('Plan a new route from where you are now','Planifier un nouveau trajet à partir d’où tu es')}">${tx('↺ I missed it · new route','↺ Je l’ai manqué · nouveau trajet')}</button><button class="chip fbtn" data-ride="focus" title="${tx('One step at a time, full screen','Une étape à la fois, plein écran')}">${tx('◉ Focus view','◉ Vue focus')}</button>${alertChip()}`}${ride.steps?`<details class="rsteps"${rideStepsOpen?' open':''}><summary>${tx('All steps','Toutes les étapes')}</summary><ol class="steps">${ride.steps}</ol></details>`:''}`;
+    `<button class="chip missed" data-ride="reroute" title="${tx('Plan a new route from where you are now','Planifier un nouveau trajet à partir d’où tu es')}">${tx('i missed it, find another way','je l’ai manqué, trouve un autre chemin')}</button><button class="chip fbtn" data-ride="focus" title="${tx('One step at a time, full screen','Une étape à la fois, plein écran')}">${tx('◉ Focus view','◉ Vue focus')}</button>${alertChip()}`}${ride.steps?`<details class="rsteps"${rideStepsOpen?' open':''}><summary>${tx('All steps','Toutes les étapes')}</summary><ol class="steps">${ride.steps}</ol></details>`:''}`;
   /* Valéria (13 Dec, live test): the route stays readable while you follow it, the step you're on highlighted */
   box.querySelectorAll('.rsteps [data-leg]').forEach(li=>li.classList.toggle('now',!done&&!(before&&now<ride.leaveBy)&&+li.dataset.leg===cur));
   box.querySelector('.rsteps')?.addEventListener('toggle',e=>{rideStepsOpen=e.target.open});
@@ -2387,7 +2642,9 @@ Object.defineProperty(window,'__trajetTip',{value:{set(o){Object.assign(TIP,o);d
 drawTip();
 /* the tip jar lives in its own sheet, opened from the header */
 const tipSheet=$('tipSheet');
-$('tipOpen').onclick=()=>{if(!tipSheet.open)tipSheet.showModal()};
+$('tipOpen').onclick=()=>{menuSheet.close();if(!tipSheet.open)tipSheet.showModal()};
+/* the landing page's "Tip jar" link (about.html → ./#tip) opens the tip jar */
+const tipHash=()=>{if(location.hash==='#tip'&&!tipSheet.open){tipSheet.showModal();history.replaceState(null,'',location.pathname+location.search)}};addEventListener('hashchange',tipHash);tipHash();
 $('tipClose').onclick=()=>tipSheet.close();
 tipSheet.addEventListener('click',e=>{if(e.target===tipSheet)tipSheet.close()});
 /* "More" arrow: invites people to scroll on the first screen; gone once they scroll or get results */
@@ -2506,13 +2763,14 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('ins
 /* only the steps for your phone (a computer sees both) */
 {const and=/Android/i.test(navigator.userAgent);if(onIOS()) $('instAnd').hidden=true;else if(and) $('instIOS').hidden=true}
 /* "add Trajet to your home screen first" links here: open the steps right away */
-const openInstall=()=>{if(location.hash==='#install'&&!$('install').hidden){$('install').open=true;$('install').scrollIntoView({block:'start'})}};
+const openInstall=()=>{if(location.hash==='#install'&&!$('install').hidden){openIn($('install'));$('install').open=true;$('install').scrollIntoView({block:'start'})}};
 addEventListener('hashchange',openInstall);openInstall();
 $('installBtn').onclick=async()=>{if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch{}installEv=null;$('installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('installBtn').hidden=true});
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone) $('install').hidden=true;
 /* a link to a folded section opens it */
-function openHash(){const d=location.hash&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView({block:'start'})}}
+function openHash(){const d=location.hash&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS'){openIn(d);d.open=true;d.scrollIntoView({block:'start'})}}
+document.querySelector('a.pnote').addEventListener('click',e=>{e.preventDefault();const d=$('privacy');openIn(d);d.open=true;d.scrollIntoView({block:'start'})});
 addEventListener('hashchange',openHash);openHash();
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]'),d=a&&document.getElementById(a.getAttribute('href').slice(1));if(d&&d.tagName==='DETAILS')d.open=true});
 
@@ -2912,6 +3170,7 @@ function xpLoop(t){
   if(t-xpLast>=(matchMedia('(prefers-reduced-motion: reduce)').matches?1000:100)){xpLast=t;const now=Date.now();xpDraw(now);if(t-xpHudAt>=1000){xpHudAt=t;xpHud(now)}}
   xpRaf=requestAnimationFrame(xpLoop)}
 function xpShow(on){
+  if(optSheet.open) optSheet.close();
   xpOn=on;document.body.classList.toggle('xp',on);$('expert').hidden=!on;
   $('tabPlan').setAttribute('aria-selected',String(!on));$('tabXp').setAttribute('aria-selected',String(on));
   if(on&&location.hash!=='#expert') history.replaceState(null,'',location.pathname+location.search+'#expert');
@@ -2954,7 +3213,7 @@ const STATIC_FR=[
   ['#stop','placeholder','Arrêt à — station ou lieu'],
   ['#noStop','title','Retirer l’arrêt'],['#noStop','aria-label','Retirer l’arrêt'],
   ['.stay','aria-label','Combien de temps tu t’arrêtes'],['.stay [data-stay="0"]','text','Juste passer'],
-  ['#to','placeholder','À — adresse ou lieu'],
+  ['#to','placeholder','lieu, adresse ou station'],['#toLab','text','vers'],['#fromLab','text','de'],['#fromChg','text','changer'],['#hero','text','où vas-tu?'],['#optBtn','text','options'],['#optH','text','options'],['#optX','aria-label','Fermer les options'],['#optDone','text','ok'],['#swapTxt','text','inverser le départ et l’arrivée'],['#menuH','text','menu'],['#menuX','aria-label','Fermer le menu'],['#menuBtn','aria-label','Menu'],['#backBtn','aria-label','Retour'],['#xpBack','text','← planifier'],['#aboutLink span','text','À propos de Trajet'],
   ['#swap','title','Inverser'],['#swap','aria-label','Inverser le départ et l’arrivée'],
   ['#addStop','text','＋ Ajouter un arrêt'],
   ['#mode','aria-label','Quand'],['#mode option[value="now"]','text','Partir maintenant'],['#mode option[value="dep"]','text','Partir à'],['#mode option[value="arr"]','text','Arriver avant'],
@@ -2969,7 +3228,7 @@ const STATIC_FR=[
   ['[data-b="bus"][data-d="-1"]','aria-label','Moins de marge pour le bus'],['[data-b="bus"][data-d="1"]','aria-label','Plus de marge pour le bus'],
   ['[data-b="rail"][data-d="-1"]','aria-label','Moins de marge pour le métro'],['[data-b="rail"][data-d="1"]','aria-label','Plus de marge pour le métro'],
   ['#bufReset','text','Revenir à 2 et 5 min'],
-  ['#goBtn','text','Trouver le trajet le plus rapide'],
+  ['#goBtn','aria-label','Trouver le trajet le plus rapide'],
   ['#pnoteTxt','html','Privé : aucun suivi, seulement des comptes anonymes · <u>Comment ça marche</u>'],
   ['#more','aria-label','Défiler pour voir la suite'],['#moreTxt','text','Plus'],
   ['#focus','aria-label','Vue focus'],['#focusX','text','✕ Quitter le focus'],['#focusX','aria-label','Quitter la vue focus'],
@@ -3045,14 +3304,14 @@ function applyLang(switched){
   const b=$('langBtn');b.textContent=LANG==='fr'?'EN':'FR';b.lang=LANG==='fr'?'en':'fr';b.setAttribute('aria-label',LANG==='fr'?'Switch to English':'Passer en français');
   if(here) $('from').placeholder=tx('From — My location ✓','De — Ma position ✓');
   if(here) here.name=tx('My location','Ma position');
-  ghLinks();drawHost();drawSaved();drawSet();drawTip();fbDest();drawFb();
+  ghLinks();drawHost();drawSaved();drawSet();drawTip();fbDest();drawFb();drawFrom();drawHome();if(last&&document.body.classList.contains('res')) setRes(true);
   window.__trajetCrashLang?.();
   const m0=['Tap the target to use your location, then type where you\'re going.','Touche la cible pour utiliser ta position, puis tape où tu vas.'];
   if(last) reRender(); else if(switched||m0.includes($('msg').textContent)) msg(here?tx('Where to? Type a destination.','Où vas-tu? Tape une destination.'):msg0());
   drawRide();if(focusOn) drawFocus();
   if(xpOn){xpHudHtml='';xpHud();xpSrc()}
 }
-$('langBtn').onclick=()=>{LANG=LANG==='fr'?'en':'fr';store.set('lang',LANG);applyLang(true)};
+$('langBtn').onclick=()=>{LANG=LANG==='fr'?'en':'fr';store.set('lang',LANG);applyLang(true);menuSheet.close()};
 applyLang();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&last&&$('mode').value==='now'&&!ride){locate(true)}});   /* following a trip: its own single reading serves (battery) */
 }

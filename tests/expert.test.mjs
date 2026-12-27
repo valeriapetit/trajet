@@ -5,7 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { NOW, planXp, enc, at } from './fixture.mjs';
+import { NOW, planXp, enc, at, go, reveal } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -55,7 +55,7 @@ async function open({ locale = 'en-US', geo = true, hash = '', nearSegs = null, 
 }
 async function search(page) {
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').first().waitFor();
 }
 async function startTrip(page) {
@@ -78,17 +78,16 @@ test('expert mode is its own tab: the planner hides, the map shows, and back aga
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
   assert.equal(await page.locator('#tabPlan').getAttribute('aria-selected'), 'true');
   assert.equal(await page.locator('#expert').isVisible(), false);
-  await page.locator('#tabXp').click();
+  await (await reveal(page, '#tabXp')).click();
   assert.equal(await page.locator('#expert').isVisible(), true);
   assert.equal(await page.locator('#goBtn').isVisible(), false);
   assert.equal(await page.locator('#tabXp').getAttribute('aria-selected'), 'true');
   assert.match(page.url(), /#expert$/);
   assert.match(await hud(page), /Follow your bus or metro from above/);
   assert.match(await hud(page), /Find buses and metros near me/);
-  for (const id of ['#tabPlan', '#tabXp'])
-    assert.ok((await page.locator(id).boundingBox()).height >= 44, `${id} is at least 44 px tall`);
+  assert.ok((await page.locator('#xpBack').boundingBox()).height >= 44, 'the way back is at least 44 px tall');
   assert.equal(await page.locator('.xpmap').isVisible(), false, 'no empty map: the choices come first');
-  await page.locator('#tabPlan').click();
+  await (await reveal(page, '#tabPlan')).click();
   assert.equal(await page.locator('#goBtn').isVisible(), true);
   assert.equal(await page.locator('#expert').isVisible(), false);
   assert.doesNotMatch(page.url(), /#expert/);
@@ -109,7 +108,7 @@ test('following a started trip: no typing, the metro moves along its line by the
   const { page, ctx, errors } = await open({ seen });
   await startTrip(page);
   await goTo(page, '08:13');
-  await page.locator('#tabXp').click();
+  await (await reveal(page, '#tabXp')).click();
   const t = await hud(page);
   assert.match(t, /1\s*→ Angrignon/);
   assert.match(t, /Next stop: Beaudry · now/);
@@ -144,7 +143,7 @@ test('v2: a pale, sharp map with street and station names, so you can see where 
   const { page, ctx, errors } = await open({ dsf: 2 });
   await startTrip(page);
   await goTo(page, '08:13');
-  await page.locator('#tabXp').click();
+  await (await reveal(page, '#tabXp')).click();
   await page.waitForFunction(() => window.__trajetXp.tiles().some(t => t.endsWith(':ok')));
   await page.evaluate(() => window.__trajetXp.draw());
   const cv = await page.evaluate(() => { const c = document.getElementById('xpCv'); return { w: c.width, css: c.getBoundingClientRect().width, r: getComputedStyle(c).imageRendering }; });
@@ -171,7 +170,7 @@ test('the one before yours and the one after: when they leave your stop, and on 
   const { page, ctx, errors } = await open({ seen, stops: STOPS });
   await startTrip(page);
   await goTo(page, '08:05');
-  await page.locator('#tabXp').click();
+  await (await reveal(page, '#tabXp')).click();
   await page.waitForFunction(() => /Next one/.test(document.getElementById('xpHud').innerText));
   assert.match(await hud(page), /Previous one 0?8:08( AM)? \(in 3 min\) · Next one 0?8:17( AM)? \(in 12 min\)/);
   assert.ok(seen.stops.some(u => u.includes('stopId=stm_PAP')), 'asks the departures at your stop');
@@ -195,7 +194,7 @@ test('the one before yours and the one after: when they leave your stop, and on 
 test('a modern look: no retro typewriter font anywhere in the expert tab, choices included', async () => {
   const { page, ctx, errors } = await open();
   await search(page);
-  await page.locator('#tabXp').click();
+  await (await reveal(page, '#tabXp')).click();
   await page.locator('#xpHud .xpo').first().waitFor();
   const fonts = await page.evaluate(() => [...document.querySelectorAll('#expert, #expert *')].filter(e => e.offsetParent).map(e => e.className + ': ' + getComputedStyle(e).fontFamily));
   assert.deepEqual(fonts.filter(f => /mono|Menlo/i.test(f)), []);
@@ -208,7 +207,7 @@ test('metro and train station names on the map, even off your route; never piled
   const { page, ctx, errors } = await open({ seen });
   await startTrip(page);
   await goTo(page, '08:13');
-  await page.locator('#tabXp').click();
+  await (await reveal(page, '#tabXp')).click();
   await page.waitForFunction(() => window.__trajetXp.tiles().some(t => t.endsWith(':ok')));
   await page.evaluate(() => window.__trajetXp.draw());
   assert.ok(seen.map.some(b => b.includes('node["railway"~"^(station|halt)$"]')), 'asks OpenStreetMap for stations');
@@ -237,7 +236,7 @@ test('iPhone width with long names: each choice is badge, then direction with st
     return r.abort(); });
   await page.goto(base);
   await search(page);
-  await page.locator('#tabXp').click();
+  await (await reveal(page, '#tabXp')).click();
   const boxes = await page.locator('#xpHud .xpo').evaluateAll(bs => bs.map(b => { const r = e => e.getBoundingClientRect();
     return { btn: r(b), badge: r(b.querySelector('.xpln')), head: r(b.querySelector('.xpot > span')), sub: r(b.querySelector('small')) }; }));
   assert.equal(boxes.length, 2);
@@ -255,7 +254,7 @@ test('before the metro: walk to the station, then when it leaves; at the end, "Y
   const { page, ctx, errors } = await open();
   await startTrip(page);
   await goTo(page, '08:05');
-  await page.locator('#tabXp').click();
+  await (await reveal(page, '#tabXp')).click();
   const t = await hud(page);
   assert.match(t, /Now: walk to Papineau/);
   assert.match(t, /Your metro leaves from Papineau at 0?8:12( AM)? · in 7 min/);
@@ -273,7 +272,7 @@ test('before the metro: walk to the station, then when it leaves; at the end, "Y
 test('no trip started: "What did you take?" offers the lines from your search, one tap to follow', async () => {
   const { page, ctx, errors } = await open();
   await search(page);
-  await page.locator('#tabXp').click();
+  await (await reveal(page, '#tabXp')).click();
   assert.match(await hud(page), /What did you take\?/);
   assert.equal(await page.locator('.xpo').count(), 2);
   await page.locator('.xpo', { hasText: 'Côte-Vertu' }).click();
@@ -325,7 +324,7 @@ test('location is read only after a tap, and "near me" sends only a rounded box 
   assert.ok(s.veh.lat > 45.5262 && s.veh.lat < 45.5290, `the bus is on its path (${s.veh.lat})`);
   assert.equal(seen.trip.length > 0, true, 'asks the planner for the whole trip');
   // leaving the tab stops reading location
-  await page.locator('#tabPlan').click();
+  await (await reveal(page, '#tabPlan')).click();
   assert.equal(await page.evaluate(() => window.__trajetXp.state() !== null), true);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -335,7 +334,7 @@ test('en français: the tab, the panel and the map notice', async () => {
   const { page, ctx, errors } = await open({ locale: 'fr-CA' });
   await startTrip(page);
   await goTo(page, '08:13');
-  await page.locator('#tabXp').click();
+  await (await reveal(page, '#tabXp')).click();
   assert.equal(await page.locator('#tabPlan').innerText(), 'Planifier');
   const t = await hud(page);
   assert.match(t, /Prochain arrêt : Beaudry · maintenant/);
@@ -343,7 +342,7 @@ test('en français: the tab, the panel and the map notice', async () => {
   assert.match(t, /Position estimée selon l’horaire, pas le GPS/);
   assert.equal(await page.locator('#xpMe').getAttribute('aria-label'), 'Me montrer sur la carte');
   assert.deepEqual(await page.evaluate(() => window.__trajetI18nMiss), []);
-  await page.locator('#langBtn').click();
+  await (await reveal(page, '#langBtn')).click();
   assert.match(await hud(page), /Next stop: Beaudry/);
   assert.deepEqual(errors, []);
   await ctx.close();

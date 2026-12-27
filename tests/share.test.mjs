@@ -5,7 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { NOW, PLAN } from './fixture.mjs';
+import { NOW, PLAN, go } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -41,7 +41,7 @@ test('KAN-32: no share button before a search; after one, it shares a link to th
   await page.evaluate(() => { localStorage.setItem('lastTo', JSON.stringify({ lat: 45.48, lon: -73.58, name: 'Atwater Market' })); });
   await page.reload();
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').first().waitFor();
   await page.locator('#shareBtn').click();
   const [d] = await page.evaluate(() => window.__shared);

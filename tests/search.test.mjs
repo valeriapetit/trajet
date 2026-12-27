@@ -92,7 +92,9 @@ test('places you picked before show up when you tap the box', async () => {
   const { page, ctx } = await open({ photon: () => [feat('Marché Jean-Talon', 45.536, -73.615)] });
   await type(page, 'jean-talon');
   await page.locator('#sugg li', { hasText: 'Marché Jean-Talon' }).click();
+  if (await page.locator('#backBtn').isVisible()) await page.locator('#backBtn').click();
   await page.locator('#to').fill('');
+  await page.locator('#fromChg').click();
   await page.locator('#from').click();
   await page.locator('#sugg li').first().waitFor();
   assert.match((await rows(page))[0], /🕘\s*Marché Jean-Talon/);
@@ -259,7 +261,7 @@ test('of two places with the same name, the one near the start of the trip comes
       : [{ type: 'PLACE', name: 'Église Saint-Raphaël-Archange', lat: 45.4980, lon: -73.6290, areas: lvl8('Côte-des-Neiges') },
          { type: 'PLACE', name: 'Église Saint-Raphaël-Archange', lat: 45.4960, lon: -73.8900, areas: lvl8("L'Île-Bizard") }],
   });
-  await page.locator('#from').fill('Parc du Bizard'); await page.locator('#sugg li').first().waitFor(); await page.waitForTimeout(400);
+  await page.locator('#fromChg').click(); await page.locator('#from').fill('Parc du Bizard'); await page.locator('#sugg li').first().waitFor(); await page.waitForTimeout(400);
   await page.locator('#sugg li').first().dispatchEvent('mousedown');
   await type(page, 'Église Saint-Raphaël-Archange');
   const r = await rows(page);

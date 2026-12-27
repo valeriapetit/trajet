@@ -46,3 +46,24 @@ export function planXp() {
   Object.assign(L[4], { from: place('Lionel-Groulx', 'LG'), to: place('END', 'END'), legGeometry: PL([P.LG, P.END]) });
   return p;
 }
+
+/* Daylight Bauhaus (alpha 0.94): settings live in the "options" sheet, the rest in the "menu" sheet, and results
+   have their own screen. These open the right sheet first, the way a person would, then hand back the control. */
+const OPENER = { optSheet: '#optBtn', menuSheet: '#menuBtn' };
+export async function reveal(page, sel) {
+  const id = await page.evaluate(s => { const d = document.querySelector(s)?.closest('dialog.sheet'); return d && !d.open ? d.id : null; }, sel);
+  if (id) {
+    if (id === 'optSheet' && await page.evaluate(() => document.body.classList.contains('xp'))) await page.locator('#xpBack').click();
+    await page.locator(OPENER[id]).click();
+  }
+  return page.locator(sel);
+}
+export async function closeSheets(page) {
+  for (const id of ['optSheet', 'menuSheet']) if (await page.evaluate(i => document.getElementById(i).open, id)) await page.locator(`#${id} .shx`).click();
+}
+/* "search again": from the results screen, back to the search, then the arrow */
+export async function go(page) {
+  await closeSheets(page);
+  if (await page.evaluate(() => document.body.classList.contains('res') && !document.getElementById('goBtn').checkVisibility())) await page.locator('#backBtn').click();
+  await page.locator('#goBtn').click();
+}

@@ -6,7 +6,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { NOW, at } from './fixture.mjs';
+import { NOW, at, go as goAgain, reveal } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -56,17 +56,21 @@ async function open({ now = EARLY } = {}) {
   return { page, ctx, errors, plans };
 }
 async function addStop(page) {
-  await page.locator('#addStop').click();
+  await (await reveal(page, '#addStop')).click();
   await page.locator('#stop').fill('Jean-Talon');
   await page.locator('#sugg li[data-i]').first().click();
+  /* picking a place searches right away (no Find button): let that search finish */
+  await page.waitForTimeout(150); await page.waitForFunction(() => !document.getElementById('goBtn').disabled);
 }
-const go = async page => { await page.locator('#goBtn').click(); await page.locator('.trip').first().waitFor(); };
+/* the stop and its "how long" chips are on the search screen: from the results, go back first */
+const back = async page => { if (await page.locator('#backBtn').isVisible()) await page.locator('#backBtn').click(); };
+const go = async page => { await goAgain(page); await page.locator('.trip').first().waitFor(); };
 
 test('KAN-30: no stop by default; "+ Add a stop" opens one box with "Pass through" chosen', async () => {
   const { page, ctx, errors } = await open();
   assert.equal(await page.locator('#stopRow').isHidden(), true);
   assert.equal(await page.locator('#addStop').innerText(), '＋ Add a stop');
-  await page.locator('#addStop').click();
+  await (await reveal(page, '#addStop')).click();
   assert.equal(await page.locator('#stopRow').isVisible(), true);
   assert.equal(await page.locator('#addStop').isHidden(), true);
   assert.deepEqual(await page.locator('.stay .chip').allInnerTexts(), ['Pass through', '15 min', '30 min', '1 h']);
@@ -101,6 +105,7 @@ test('KAN-30: an errand of 30 min waits for the stay before the next bus', async
   await addStop(page);
   await go(page);
   plans.length = 0;
+  await back(page);
   await page.locator('.stay .chip', { hasText: '30 min' }).click();    // re-plans by itself
   await page.waitForFunction(() => document.querySelector('.trip')?.innerText.includes('🛍'));
   assert.ok(new Date(plans[1].get('time')) >= new Date(at(52)), 'second plan starts after the 30 min stay');
@@ -121,11 +126,13 @@ test('KAN-30: ✕ removes the stop and re-plans a normal trip; the stop is not s
   await addStop(page);
   await go(page);
   plans.length = 0;
+  await back(page);
   await page.locator('#noStop').click();
   await page.waitForFunction(() => !document.querySelector('.trip')?.innerText.includes('via'));
   assert.equal(plans.length, 1);
-  assert.equal(await page.locator('#stopRow').isHidden(), true);
-  assert.equal(await page.locator('#addStop').isVisible(), true);
+  assert.equal(await page.locator('#stopRow').evaluate(e => e.hidden), true);
+  assert.equal(await page.locator('#addStop').evaluate(e => e.hidden), false, 'back in the options');
+  await back(page);
   await addStop(page);
   await page.reload();
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
@@ -136,10 +143,10 @@ test('KAN-30: ✕ removes the stop and re-plans a normal trip; the stop is not s
 
 test('KAN-30: a stop typed but not picked asks you to pick it', async () => {
   const { page, ctx, plans } = await open();
-  await page.locator('#addStop').click();
+  await (await reveal(page, '#addStop')).click();
   await page.locator('#stop').fill('Jean');
   plans.length = 0;
-  await page.locator('#goBtn').click();
+  await goAgain(page);
   assert.match(await page.locator('#msg').innerText(), /Pick your stop from the suggestions/);
   assert.equal(plans.length, 0);
   await ctx.close();
@@ -149,8 +156,8 @@ test('KAN-30: "Arrive by" plans backwards: from the stop first, then to the stop
   const { page, ctx, errors, plans } = await open();
   await addStop(page);
   await page.locator('.stay .chip', { hasText: '15 min' }).click();
-  await page.selectOption('#mode', 'arr');
-  await page.locator('#time').fill('2026-12-15T09:40');
+  await (await reveal(page, '#mode')).selectOption('arr');
+  await (await reveal(page, '#time')).fill('2026-12-15T09:40');
   plans.length = 0;
   await go(page);
   assert.equal(plans[0].get('fromPlace'), `${STOP.lat},${STOP.lon}`);
@@ -165,7 +172,7 @@ test('KAN-30: "Arrive by" plans backwards: from the stop first, then to the stop
 test('KAN-30: Reset removes the stop too', async () => {
   const { page, ctx } = await open();
   await addStop(page);
-  await page.locator('#resetBtn').click();
+  await (await reveal(page, '#resetBtn')).click();
   assert.equal(await page.locator('#stopRow').isHidden(), true);
   assert.equal(await page.locator('#stop').inputValue(), '');
   await ctx.close();
@@ -195,7 +202,7 @@ test('KAN-30: "I missed it" after reaching the stop plans straight to the destin
     await page.locator('[data-ride="reroute"]').click();
     await page.waitForFunction(() => document.getElementById('goBtn').disabled === false && !/Finding/.test(document.getElementById('msg').textContent));
     assert.equal(plans[0].get('toPlace') === `${STOP.lat},${STOP.lon}`, keeps, `at +${min} min`);
-    assert.equal(await page.locator('#stopRow').isHidden(), !keeps);
+    assert.equal(await page.locator('#stopRow').evaluate(e => e.hidden), !keeps);
     await ctx.close();
   }
 });

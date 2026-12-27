@@ -5,7 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { NOW, at as atISO, planXp } from './fixture.mjs';
+import { NOW, at as atISO, planXp, go } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -54,7 +54,7 @@ async function follow({ next, geo = { latitude: 45.5265, longitude: -73.5495, ac
   });
   await page.goto(base);
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').first().click();
   await page.locator('[data-start="0"]').click();
   if (!allow) await ctx.clearPermissions();

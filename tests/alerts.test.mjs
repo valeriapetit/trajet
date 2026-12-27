@@ -5,7 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { NOW, planXp } from './fixture.mjs';
+import { NOW, planXp, go } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const TYPES = { js: 'text/javascript', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
@@ -61,7 +61,7 @@ async function open({ locale = 'en-US', notify = 'granted', iphoneSafari = false
 }
 async function startTrip(page) {
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').first().click();
   await page.locator('[data-start="0"]').click();
 }

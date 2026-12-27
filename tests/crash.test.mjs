@@ -5,6 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { reveal } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -28,7 +29,7 @@ const boom = (page, msg) => page.evaluate(m => setTimeout(() => { throw new Erro
 test('A crash offers a one-tap report that holds no personal details', async () => {
   const ctx = await browser.newContext(); const page = await open(ctx);
   assert.equal(await page.locator('#crash').isVisible(), false);
-  await page.locator('#feedback > summary').click();
+  await (await reveal(page, '#feedback > summary')).click();
   await boom(page, 'Cannot read x near 45.501234,-73.567890 for me@example.com, call 514 555-0199 or +1 (438) 555 0123');
   await page.locator('#crash').waitFor();
   assert.equal(await page.evaluate(() => window.__posts.length), 0, 'nothing is sent before the tap');

@@ -6,6 +6,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from 'playwright';
+import { reveal } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -22,7 +23,7 @@ test('HIG: every visible button, chip, menu and fold on the main screen is at le
   const page = await ctx.newPage();
   await page.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
   await page.goto(base);
-  await page.locator('#addStop').click();                       // include the stop box and its chips
+  await (await reveal(page, '#addStop')).click();                       // include the stop box and its chips
   await page.waitForFunction(() => document.getAnimations().length === 0);
   const small = await page.evaluate(() => [...document.querySelectorAll('button,select,summary,.chip,a.pnote,.addstop')]
     .filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden'; })

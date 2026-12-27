@@ -5,7 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { NOW, PLAN } from './fixture.mjs';
+import { NOW, PLAN, go } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -32,7 +32,7 @@ async function startTrip({ reducedMotion = 'no-preference', plan = PLAN } = {}) 
   });
   await page.goto(base);
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').first().click();
   await page.locator('[data-start="0"]').click();
   return { page, ctx, errors, plans };
@@ -126,7 +126,7 @@ test('KAN-23: "I missed it" during the trip plans a new route from here, leaving
   const { page, ctx, plans, errors } = await startTrip();
   await at(page, '08:13');
   const btn = card(page).locator('.missed');
-  assert.match(await btn.innerText(), /I missed it/);
+  assert.match(await btn.innerText(), /I missed it/i);
   const before = plans.length;
   await btn.click();
   await page.waitForTimeout(500);
@@ -169,7 +169,7 @@ async function openTwo(reducedMotion) {
     return r.abort(); });
   await page.goto(base);
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').nth(1).waitFor();
   return { page, ctx, errors };
 }
@@ -189,7 +189,7 @@ test('the trip you follow moves to the top of the list, still marked, with its s
   assert.ok(await page.evaluate(() => document.getAnimations().some(a => a.effect?.target?.classList?.contains('chosen'))), 'it glides up');
   // stays on top after reopening the app
   await page.reload();
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').nth(1).waitFor();
   assert.match(await page.locator('.trip').first().getAttribute('class'), /\bchosen\b/);
   assert.deepEqual(errors, []);

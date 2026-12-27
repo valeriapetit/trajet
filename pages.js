@@ -19,7 +19,7 @@
     for (const el of document.querySelectorAll('[data-fr-content]')) swap(el, 'Content', e => e.getAttribute('content'), (e, v) => e.setAttribute('content', v));
     const b = document.getElementById('langBtn');
     if (b) {
-      b.textContent = L === 'fr' ? 'EN' : 'FR';
+      b.textContent = b.dataset.long != null ? (L === 'fr' ? 'English' : 'Français') : (L === 'fr' ? 'EN' : 'FR');
       b.lang = L === 'fr' ? 'en' : 'fr';
       b.setAttribute('aria-label', L === 'fr' ? 'Switch to English' : 'Passer en français');
     }
