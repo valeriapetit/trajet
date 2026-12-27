@@ -124,3 +124,4 @@ in from the named street running alongside (Overpass lookup, `fillStreets` in `i
 | 2026-12-23 | 0.92 | TRAJ-16: fun fact bubble | In 0.93: once per trip on the metro, a 💡 fact about the station you go to (or the metro); hides after 10 s, never in the last 2 min, × and turn off; built in, nothing sent; EN + FR; FAQ. 269 tests pass. |
 | 2026-12-27 | 0.93 | New Daylight Bauhaus look; options and menu sheets; search on pick; walk row back; about.html landing. In 0.94 |
 | 2026-12-27 | 0.94 | French landing tagline is PRENDS LA VOIE RAPIDE. In 0.95 |
+| 2026-12-27 | 0.95 | FAQ and roadmap pages in the Daylight Bauhaus look. In 0.96 |
