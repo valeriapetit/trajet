@@ -205,3 +205,34 @@ test('the landing page "Tip jar" link opens the tip jar in the app', async () =>
   await page.waitForFunction(() => document.getElementById('tipSheet').open);
   await ctx.close();
 });
+
+test('Help & FAQ and roadmap pages wear the same look: paper, ink, Jost, flat shapes, no glass; back and FR stay 44 px', async () => {
+  for (const path of ['faq.html', 'roadmap.html']) {
+    const { page, ctx, errors } = await open({ path });
+    await page.evaluate(() => document.fonts.ready);
+    const st = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, ink: getComputedStyle(document.body).color,
+      font: getComputedStyle(document.body).fontFamily, jost: document.fonts.check('500 17px Jost'),
+      glass: [...document.querySelectorAll('*')].filter(e => { const s = getComputedStyle(e); return (s.backdropFilter && s.backdropFilter !== 'none') || /gradient/.test(s.backgroundImage); }).length,
+      rule: getComputedStyle(document.querySelector('.road')).borderTop }));
+    assert.equal(st.bg, 'rgb(242, 238, 227)', `${path}: paper`);
+    assert.equal(st.ink, 'rgb(20, 20, 20)', `${path}: ink`);
+    assert.match(st.font, /^Jost/); assert.equal(st.jost, true);
+    assert.equal(st.glass, 0, `${path}: no glass or gradients`);
+    assert.equal(st.rule, '3px solid rgb(20, 20, 20)', `${path}: heavy rule between sections`);
+    assert.equal(await page.locator('.ground').count(), 0);
+    for (const s of ['.back', '#langBtn']) assert.ok((await page.locator(s).boundingBox()).height >= 44, `${path}: ${s} is 44 px`);
+    assert.deepEqual(await audit(page), [], path);
+    if (path === 'faq.html') {
+      const shapes = await page.locator('h1 i b').evaluateAll(bs => bs.map(b => [getComputedStyle(b).backgroundColor, getComputedStyle(b).borderRadius, getComputedStyle(b).clipPath !== 'none']));
+      assert.deepEqual(shapes.map(s => s[0]), ['rgb(0, 166, 80)', 'rgb(245, 128, 37)', 'rgb(255, 210, 0)', 'rgb(0, 131, 202)'], 'the 4 metro colours stay');
+      assert.deepEqual(shapes.map(s => s[1] === '50%' ? 'circle' : s[2] ? 'triangle' : 'square'), ['circle', 'square', 'triangle', 'circle'], 'flat shapes');
+    } else {
+      assert.equal(await page.locator('h1 img.logo').getAttribute('src'), 'icons/roadmap-flat.svg', 'the steps logo, flat');
+      assert.equal(await page.locator('#roadmap li.now').evaluate(li => getComputedStyle(li, '::before').backgroundColor), 'rgb(245, 128, 37)', 'now: an orange circle');
+    }
+    await page.locator('#langBtn').click();
+    assert.match(await page.locator('.back').innerText(), /Retour à Trajet/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
