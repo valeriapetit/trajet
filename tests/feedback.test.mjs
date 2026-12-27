@@ -5,6 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { reveal } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -31,7 +32,7 @@ async function open({ app = false } = {}) {
   await page.addInitScript(() => { window.open = u => { window.__open(u); return null; }; });
   await page.addInitScript(() => { window.__posts = []; window.__trajetPost = (u, o) => { if (window.__failPost) return Promise.reject(new TypeError('offline')); window.__posts.push([u, o.body.toString()]); return Promise.resolve(); }; });
   await page.goto(app ? base : base + '?gh=1');
-  await page.locator('#feedback > summary').click();   // the form is folded by default
+  await (await reveal(page, '#feedback > summary')).click();   // the form is folded by default
   return { page, ctx, errors, opened };
 }
 const settle = p => p.waitForTimeout(50);
@@ -39,9 +40,9 @@ const settle = p => p.waitForTimeout(50);
 test('Button stays disabled until something is written', async () => {
   const { page, ctx, opened } = await open();
   assert.equal(await page.locator('#fbGo').isDisabled(), true);
-  await page.locator('#fbBody').fill('   ');
+  await (await reveal(page, '#fbBody')).fill('   ');
   assert.equal(await page.locator('#fbGo').isDisabled(), true);
-  await page.locator('#fbBody').fill('Map is blank');
+  await (await reveal(page, '#fbBody')).fill('Map is blank');
   assert.equal(await page.locator('#fbGo').isDisabled(), false);
   assert.deepEqual(opened, []);
   await ctx.close();
@@ -49,8 +50,8 @@ test('Button stays disabled until something is written', async () => {
 
 test('GitHub fallback: bug report opens the bug form, title from the first line, no device info by default', async () => {
   const { page, ctx, errors, opened } = await open();
-  await page.locator('#fbBody').fill('747 bus missing\nFrom Berri-UQAM at 8:10 & it said "walk" — ?');
-  await page.locator('#fbGo').click(); await settle(page);
+  await (await reveal(page, '#fbBody')).fill('747 bus missing\nFrom Berri-UQAM at 8:10 & it said "walk" — ?');
+  await (await reveal(page, '#fbGo')).click(); await settle(page);
   assert.equal(opened.length, 1);
   const u = new URL(opened[0]);
   assert.equal(u.origin + u.pathname, 'https://github.com/valeriapetit/trajet/issues/new');
@@ -65,11 +66,11 @@ test('GitHub fallback: bug report opens the bug form, title from the first line,
 
 test('Feature idea uses the feature form and changes the labels', async () => {
   const { page, ctx, opened } = await open();
-  await page.locator('#feedback [data-k="feature"]').click();
+  await (await reveal(page, '#feedback [data-k="feature"]')).click();
   assert.equal(await page.locator('#feedback [data-k="feature"]').getAttribute('aria-pressed'), 'true');
   assert.match(await page.locator('#fbBodyL').innerText(), /like Trajet to do/i);
-  await page.locator('#fbBody').fill('Disruption alerts');
-  await page.locator('#fbGo').click(); await settle(page);
+  await (await reveal(page, '#fbBody')).fill('Disruption alerts');
+  await (await reveal(page, '#fbGo')).click(); await settle(page);
   const u = new URL(opened[0]);
   assert.equal(u.searchParams.get('template'), 'feature_request.yml');
   assert.equal(u.searchParams.get('title'), '[Idea] Disruption alerts');
@@ -79,21 +80,21 @@ test('Feature idea uses the feature form and changes the labels', async () => {
 test('Device info is shown before sending and only added when ticked', async () => {
   const { page, ctx, opened } = await open();
   assert.equal(await page.locator('#fbDevTxt').isHidden(), true);
-  await page.locator('#fbDev').check();
+  await (await reveal(page, '#fbDev')).check();
   const shown = await page.locator('#fbDevTxt').innerText();
   assert.match(shown, /Trajet alpha/);
   assert.doesNotMatch(shown, /-?\d+\.\d{3,}, ?-?\d+\.\d{3,}/, 'no coordinates');
-  await page.locator('#fbBody').fill('x');
-  await page.locator('#fbGo').click(); await settle(page);
+  await (await reveal(page, '#fbBody')).fill('x');
+  await (await reveal(page, '#fbGo')).click(); await settle(page);
   assert.equal(new URL(opened[0]).searchParams.get('device'), shown);
   await ctx.close();
 });
 
 test('Very long reports are trimmed to fit in a GitHub link', async () => {
   const { page, ctx, opened } = await open();
-  await page.locator('#fbBody').fill('é'.repeat(4000));
-  await page.locator('#fbDev').check();
-  await page.locator('#fbGo').click(); await settle(page);
+  await (await reveal(page, '#fbBody')).fill('é'.repeat(4000));
+  await (await reveal(page, '#fbDev')).check();
+  await (await reveal(page, '#fbGo')).click(); await settle(page);
   assert.ok(opened[0].length < 8000, `URL is ${opened[0].length} chars`);
   await ctx.close();
 });
@@ -120,16 +121,16 @@ test('once the Jira help desk is set, reports go only there as a pre-filled emai
   await page.exposeFunction('__open', u => opened.push(u));
   await page.addInitScript(() => { window.open = u => { window.__open(u); return null; }; });
   await page.goto(base);
-  await page.locator('#feedback > summary').click();
+  await (await reveal(page, '#feedback > summary')).click();
   assert.equal(await page.locator('#fbGo').innerText(), 'Send');
   assert.match(await page.locator('#fbNote').innerText(), /private Jira help desk/);
   assert.match(await page.locator('#privReports').textContent(), /Nothing goes to GitHub/);
   assert.equal((await page.content()).includes('support@trajet-alpha'), false, 'address not in the page as plain text');
-  await page.locator('#fbBody').fill('Map is blank\n' + 'x'.repeat(3000));
+  await (await reveal(page, '#fbBody')).fill('Map is blank\n' + 'x'.repeat(3000));
   const mails = [];
   await page.exposeFunction('__mail', u => mails.push(u));
   await page.evaluate(() => { window.__trajetMail = u => window.__mail(u); });
-  await page.locator('#fbGo').click(); await page.waitForTimeout(50);
+  await (await reveal(page, '#fbGo')).click(); await page.waitForTimeout(50);
   const href = mails[0];
   assert.deepEqual(opened, [], 'nothing opened on GitHub');
   assert.ok(href && href.startsWith('mailto:support@trajet-alpha.atlassian.net?'), `mailto link (${String(href).slice(0, 60)})`);
@@ -148,8 +149,8 @@ test('the app version shows at the bottom of the page and matches what reports s
   const box = await page.locator('#ver').boundingBox();
   const madeBy = await page.locator('#madeBy').boundingBox();
   assert.ok(box.y > madeBy.y, 'below the credit line');
-  await page.locator('#fbBody').fill('x');
-  await page.locator('#fbGo').click(); await page.waitForTimeout(50);
+  await (await reveal(page, '#fbBody')).fill('x');
+  await (await reveal(page, '#fbGo')).click(); await page.waitForTimeout(50);
   assert.equal('Trajet ' + new URL(opened[0]).searchParams.get('version'), shown);
   await ctx.close();
 });
@@ -159,9 +160,9 @@ test('in-app: one box and Send, the report goes straight to the form with the ve
   assert.equal(await page.locator('#fbTitle').count(), 0, 'no separate title box');
   assert.equal(await page.locator('#fbGo').innerText(), 'Send');
   assert.match(await page.locator('#fbNote').innerText(), /No account|private tracker/);
-  await page.locator('#feedback [data-k="feature"]').click();
-  await page.locator('#fbBody').fill('Recommend a song for the walk');
-  await page.locator('#fbGo').click();
+  await (await reveal(page, '#feedback [data-k="feature"]')).click();
+  await (await reveal(page, '#fbBody')).fill('Recommend a song for the walk');
+  await (await reveal(page, '#fbGo')).click();
   await page.waitForFunction(() => /Sent/.test(document.getElementById('fbNote').innerText));
   const posts = await page.evaluate(() => window.__posts);
   assert.equal(posts.length, 1);
@@ -181,7 +182,7 @@ test('in-app: one box and Send, the report goes straight to the form with the ve
 
 test('in-app: a second report within 20 s is held back (spam guard)', async () => {
   const { page, ctx } = await open({ app: true });
-  for (const m of ['one', 'two']) { await page.locator('#fbBody').fill(m); await page.locator('#fbGo').click(); await page.waitForTimeout(80); }
+  for (const m of ['one', 'two']) { await (await reveal(page, '#fbBody')).fill(m); await (await reveal(page, '#fbGo')).click(); await page.waitForTimeout(80); }
   assert.equal((await page.evaluate(() => window.__posts)).length, 1);
   assert.match(await page.locator('#fbNote').innerText(), /wait a moment/);
   assert.equal(await page.locator('#fbBody').inputValue(), 'two', 'text kept');
@@ -191,7 +192,7 @@ test('in-app: a second report within 20 s is held back (spam guard)', async () =
 test('in-app: the hidden bot field drops the report quietly', async () => {
   const { page, ctx } = await open({ app: true });
   await page.evaluate(() => { document.getElementById('fbHp').value = 'http://spam'; });
-  await page.locator('#fbBody').fill('buy stuff'); await page.locator('#fbGo').click(); await page.waitForTimeout(80);
+  await (await reveal(page, '#fbBody')).fill('buy stuff'); await (await reveal(page, '#fbGo')).click(); await page.waitForTimeout(80);
   assert.equal((await page.evaluate(() => window.__posts)).length, 0);
   await ctx.close();
 });
@@ -199,7 +200,7 @@ test('in-app: the hidden bot field drops the report quietly', async () => {
 test('in-app: if sending fails, the text stays and a GitHub link is offered', async () => {
   const { page, ctx } = await open({ app: true });
   await page.evaluate(() => { window.__failPost = true; });
-  await page.locator('#fbBody').fill('Map is blank'); await page.locator('#fbGo').click(); await page.waitForTimeout(80);
+  await (await reveal(page, '#fbBody')).fill('Map is blank'); await (await reveal(page, '#fbGo')).click(); await page.waitForTimeout(80);
   assert.match(await page.locator('#fbNote').innerText(), /Couldn't send/);
   const href = await page.locator('#fbNote a').getAttribute('href');
   assert.match(href, /^https:\/\/github\.com\/.+\/issues\/new\?/);

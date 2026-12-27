@@ -7,6 +7,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { reveal } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -35,7 +36,8 @@ async function open({ clipboard = true } = {}) {
   page.on('pageerror', e => errors.push(e.message));
   await page.route(u => !u.href.startsWith(base), r => r.abort());
   await page.goto(base);
-  await page.locator('#tipOpen').click();   // the tip jar opens in its own sheet
+  await (await reveal(page, '#tipOpen')).click();   // the tip jar opens in its own sheet
+  await page.waitForFunction(() => document.getElementById('tipSheet').getAnimations().every(x => x.playState !== 'running'));   // let it finish sliding up
   return { page, ctx, errors };
 }
 const text = (p, sel) => p.locator(sel).innerText();
@@ -262,7 +264,7 @@ test('coming back after tapping PayPal shows a thank-you with 🙏, once', async
   await page.goto(base);
   await page.evaluate(() => { window.open = () => null; });
   assert.equal(await page.locator('#thanks').isHidden(), true);
-  await page.locator('#tipOpen').click();
+  await (await reveal(page, '#tipOpen')).click();
   await page.locator('#payPP').click();
   await leave(page); await page.clock.fastForward(60000); await back(page);
   assert.equal(await page.locator('#thanks').isVisible(), true);
@@ -279,7 +281,7 @@ test('copying the e-Transfer address then coming back also thanks; a quick blink
   await page.clock.install({ time: new Date('2026-12-15T12:00:00-05:00') });
   await page.route(u => !u.href.startsWith(base), r => r.abort());
   await page.goto(base);
-  await page.locator('#tipOpen').click();
+  await (await reveal(page, '#tipOpen')).click();
   await page.locator('#payET').click(); await page.locator('#cpMail').click(); await page.locator('#cpMail').click();
   await page.waitForFunction(() => /Copied/.test(document.getElementById('cpMail').innerText));
   await leave(page); await page.clock.fastForward(1000); await back(page);
@@ -311,10 +313,10 @@ test('the tip jar is in its own sheet: closed at first, opens from the header, c
   await page.locator('#tipClose').click();
   assert.equal(await page.locator('#tipSheet').isVisible(), false);
   assert.equal(await page.locator('#payET').isVisible(), false, 'not on the main screen any more');
-  await page.locator('#tipOpen').click();
+  await (await reveal(page, '#tipOpen')).click();
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#tipSheet').isVisible(), false);
-  await page.locator('#tipOpen').click();
+  await (await reveal(page, '#tipOpen')).click();
   await page.mouse.click(10, 10);
   assert.equal(await page.locator('#tipSheet').isVisible(), false);
   assert.deepEqual(errors, []);

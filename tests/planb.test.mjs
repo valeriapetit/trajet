@@ -5,7 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { NOW, PLAN } from './fixture.mjs';
+import { NOW, PLAN, go, reveal } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -39,7 +39,7 @@ async function open({ down = true, ua, locale } = {}) {
 test('TRAJ-40: planner down: Plan B offers Google Maps, Apple Maps and Waze with the same trip; a good search hides it', async () => {
   const { page, ctx, errors, state } = await open();
   assert.equal(await page.locator('#planb').isVisible(), false, 'nothing until it is needed');
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('#planb').waitFor();
   assert.match(await page.locator('#msg').innerText(), /Routing failed/);
   assert.match(await page.locator('#planb').innerText(), /Plan B: open this trip in another app/);
@@ -52,7 +52,7 @@ test('TRAJ-40: planner down: Plan B offers Google Maps, Apple Maps and Waze with
   const small = await page.evaluate(() => [...document.querySelectorAll('#planb a')].filter(e => e.getBoundingClientRect().height < 44).length);
   assert.equal(small, 0, 'tap targets at least 44 px');
   state.down = false;
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').first().waitFor();
   assert.equal(await page.locator('#planb').isVisible(), false, 'gone once Trajet works again');
   assert.deepEqual(errors, []);
@@ -61,13 +61,13 @@ test('TRAJ-40: planner down: Plan B offers Google Maps, Apple Maps and Waze with
 
 test('TRAJ-40: on an iPhone, Apple Maps comes first; in French too; and the privacy panel says what Plan B sends', async () => {
   const { page, ctx } = await open({ ua: IPHONE, locale: 'fr-CA' });
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('#planb').waitFor();
   assert.match(await page.locator('#planb').innerText(), /Plan B : ouvre ce trajet dans une autre app/);
   assert.deepEqual(await page.locator('#planb a').allInnerTexts(), ['Plans d’Apple', 'Google Maps', 'Waze']);
-  await page.locator('#privacy > summary').click();
+  await (await reveal(page, '#privacy > summary')).click();
   assert.match(await page.locator('#privPlanB').innerText(), /Seulement si tu en touches une, ton départ et ta destination vont à cette app/);
-  await page.locator('#langBtn').click();
+  await (await reveal(page, '#langBtn')).click();
   assert.match(await page.locator('#privPlanB').innerText(), /Only if you tap one, your start and destination go to that app/);
   await ctx.close();
 });

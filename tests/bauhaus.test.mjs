@@ -1,0 +1,205 @@
+// Daylight Bauhaus (alpha 0.94, Valéria 27 Dec 2026): the new look, fewer controls up front, and the landing page.  Run:  npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { NOW, PLAN } from './fixture.mjs';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+let server, base, browser;
+before(async () => {
+  server = http.createServer(async (req, res) => {
+    const f = new URL(req.url, 'http://x').pathname.replace(/^\/$/, '/index.html').slice(1);
+    const types = { html: 'text/html; charset=utf-8', svg: 'image/svg+xml', js: 'text/javascript; charset=utf-8', woff2: 'font/woff2', png: 'image/png' };
+    try { res.writeHead(200, { 'content-type': types[f.split('.').pop()] || 'application/octet-stream' }).end(await readFile(ROOT + f)); }
+    catch { res.writeHead(404).end(); }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+const ATWATER = { lat: 45.48, lon: -73.58, name: 'Atwater Market' };
+async function open({ path = '', width = 390, locale = 'en-CA', lastTo = null, plan = PLAN } = {}) {
+  const ctx = await browser.newContext({ locale, viewport: { width, height: 844 }, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
+  const page = await ctx.newPage();
+  const errors = [], plans = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install({ time: new Date(NOW.getTime() - 10 * 60000) });
+  if (lastTo) await page.addInitScript(t => localStorage.setItem('lastTo', JSON.stringify(t)), lastTo);
+  await page.route('**/*', r => {
+    const u = r.request().url();
+    if (u.startsWith(base)) return r.continue();
+    if (/\/api\/v\d+\/plan/.test(u)) { plans.push(u); return r.fulfill({ json: plan }); }
+    if (u.includes('photon.komoot.io')) return r.fulfill({ json: { features: [{ geometry: { coordinates: [ATWATER.lon, ATWATER.lat] }, properties: { name: 'Atwater Market', city: 'Montréal', osm_key: 'amenity', osm_value: 'marketplace' } }] } });
+    return r.abort();
+  });
+  await page.goto(base + path);
+  if (!path) await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
+  return { page, ctx, errors, plans };
+}
+/* WCAG AA: 4.5:1 for body text, 3:1 for large text; touch targets 44 px (links inside a sentence aside) */
+const audit = page => page.evaluate(() => {
+  const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  const bgOf = el => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e), c = cs.backgroundColor, a = (c.match(/[\d.]+/g) || [])[3];
+    if (c !== 'rgba(0, 0, 0, 0)' && (a === undefined || +a > .9)) return c; if (cs.backgroundImage !== 'none' && e.tagName !== 'BODY') return null; } return getComputedStyle(document.body).backgroundColor; };
+  const bad = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('.sr,svg,[aria-hidden="true"]')) continue;
+    const cs = getComputedStyle(el), bg = bgOf(el); if (!bg) continue;
+    const L1 = lum(cs.color), L2 = lum(bg), ratio = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
+    const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && +cs.fontWeight >= 700);
+    if (ratio < (big ? 3 : 4.5)) bad.push(`${ratio.toFixed(2)} "${el.textContent.trim().slice(0, 30)}"`);
+  }
+  for (const el of document.querySelectorAll('button,summary,select,input[type=text]')) {
+    const r = el.getBoundingClientRect(); if (!r.width || !el.checkVisibility()) continue;
+    if (r.height < 43.5) bad.push(`target ${Math.round(r.height)} px: ${el.id || el.className}`);
+  }
+  return bad;
+});
+
+test('the look: warm paper, ink, Jost, square corners, no glass anywhere', async () => {
+  const { page, ctx, errors } = await open();
+  await page.evaluate(() => document.fonts.ready);
+  const st = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, ink: getComputedStyle(document.body).color,
+    font: getComputedStyle(document.body).fontFamily, jost: document.fonts.check('500 20px Jost'),
+    glass: [...document.querySelectorAll('*')].filter(e => { const b = getComputedStyle(e).backdropFilter; return b && b !== 'none'; }).length,
+    radius: [...document.querySelectorAll('.chip, .btn, .gob, .menub')].map(e => getComputedStyle(e).borderRadius).filter(r => r !== '0px') }));
+  assert.equal(st.bg, 'rgb(242, 238, 227)', 'paper #F2EEE3');
+  assert.equal(st.ink, 'rgb(20, 20, 20)', 'ink #141414');
+  assert.match(st.font, /^Jost/);
+  assert.equal(st.jost, true, 'Jost is loaded from Trajet itself (no Google request)');
+  assert.equal(st.glass, 0, 'no blur');
+  assert.deepEqual(st.radius, [], 'square corners');
+  assert.equal(await page.locator('.ground').count(), 0, 'no night map');
+  assert.equal(await page.locator('.hart').isVisible(), true, 'the circle, square and quarter-circle composition');
+  assert.equal(await page.locator('#hero').innerText(), 'where to?');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('home keeps only what you need: where to, from, saved places, one "options" line; nothing was deleted', async () => {
+  const { page, ctx, errors } = await open();
+  const shown = await page.evaluate(() => [...document.querySelectorAll('button, select, input[type=text], summary, a')].filter(e => e.checkVisibility()).map(e => e.id || e.className));
+  assert.ok(shown.length <= 10, `few controls up front (${shown.length}: ${shown.join(', ')})`);
+  for (const id of ['#tabXp', '#mode', '#stepFree', '#addStop', '#swap', '#resetBtn', '#bufReset'])
+    assert.equal(await page.locator(id).evaluate(e => !!e.closest('#optSheet')), true, `${id} is in options`);
+  for (const id of ['#langBtn', '#tipOpen', '#feedback', '#privacy', '#faqlink', '#roadfold', '#install', '#credits', '#aboutLink'])
+    assert.equal(await page.locator(id).evaluate(e => !!e.closest('#menuSheet')), true, `${id} is in the menu`);
+  assert.match(await page.locator('#homeLine').innerText(), /leaving now · normal walk\s*options/);
+  await page.locator('#optBtn').click();
+  await page.locator('#optSheet .walk [data-s="fast"]').click();
+  await page.locator('#optDone').click();
+  assert.match(await page.locator('#homeLine').innerText(), /leaving now · fast walk/);
+  assert.match(await page.locator('#fromLine').innerText(), /from my location\s*change/);
+  await page.locator('#fromChg').click();
+  assert.equal(await page.locator('#from').isVisible(), true, '"change" opens the start box');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('no Find button to press: picking a destination searches; the results screen has a way back that keeps your trip', async () => {
+  const { page, ctx, errors, plans } = await open();
+  await page.locator('#to').fill('atwater');
+  await page.locator('#sugg li[data-i]').first().click();
+  await page.locator('.trip').first().waitFor();
+  assert.equal(plans.length, 1, 'one search, by itself');
+  assert.equal(await page.locator('#resHead').isVisible(), true);
+  assert.match(await page.locator('#resTrip').innerText(), /my location → Atwater Market/);
+  assert.equal(await page.locator('#form').isVisible(), false, 'results have their own screen');
+  const best = page.locator('.trip.best');
+  assert.match(await best.locator('.ycirc').innerText(), /^9\s*min to leave$/);
+  assert.match(await best.innerText(), /41\s*min[\s\S]*Fastest[\s\S]*arrive 0?8:40/i);
+  assert.equal(await page.locator('.trip.best .route .first').count(), 1, 'the route bar starts with a ring');
+  await page.locator('#backBtn').click();
+  assert.equal(await page.locator('#to').inputValue(), 'Atwater Market', 'your destination stays');
+  assert.equal(await page.locator('#out').isVisible(), false);
+  await page.locator('#goBtn').click();
+  await page.locator('.trip').first().waitFor();
+  assert.equal(plans.length, 2, 'the → arrow searches again');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('"or just walk it" is back, as the last row, with its joke and its time', async () => {
+  const { page, ctx } = await open({ lastTo: ATWATER });
+  await page.locator('#goBtn').click();
+  await page.locator('.trip').first().waitFor();
+  const row = page.locator('#out > .walkjoke');
+  assert.equal(await row.count(), 1);
+  assert.match(await row.innerText(), /^or just walk it · (your legs might win|good podcast length|bring snacks|pack a lunch|maybe not today)\s*about \d/);
+  assert.equal(await page.evaluate(() => document.querySelector('#out').lastElementChild.classList.contains('walkjoke')), true, 'under the other options');
+  await ctx.close();
+});
+
+test('the ride: destination and "end", a blue "now" block, a yellow countdown', async () => {
+  const { page, ctx, errors } = await open({ lastTo: ATWATER });
+  await page.locator('#goBtn').click();
+  await page.locator('.trip').first().click();
+  await page.locator('[data-start="0"]').click();
+  assert.match(await page.locator('#ride .rh').innerText(), /Atwater Market by 0?8:40(?: [AaPp]\.?[Mm]\.?)?\s*end/);
+  assert.equal(await page.locator('#ride .rblk').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(0, 131, 202)');
+  assert.match(await page.locator('#ride .rcd').innerText(), /9\s*min\s*leave in 9 min/);
+  assert.deepEqual(await audit(page), []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('contrast and touch targets on home, options, menu and results', async () => {
+  const { page, ctx } = await open({ lastTo: ATWATER });
+  assert.deepEqual(await audit(page), [], 'home');
+  await page.locator('#optBtn').click(); await page.waitForTimeout(350);
+  assert.deepEqual(await audit(page), [], 'options'); await page.locator('#optDone').click();
+  await page.locator('#menuBtn').click(); await page.waitForTimeout(350);
+  await page.evaluate(() => document.querySelectorAll('#menuSheet details').forEach(d => { d.open = true; }));
+  assert.deepEqual((await audit(page)).filter(x => !/fbDev/.test(x)), [], 'menu'); await page.locator('#menuX').click();
+  await page.locator('#goBtn').click(); await page.locator('.trip').first().waitFor();
+  assert.deepEqual(await audit(page), [], 'results');
+  await ctx.close();
+});
+
+test('French: the new words are in Quebec French too', async () => {
+  const { page, ctx } = await open({ locale: 'fr-CA' });
+  assert.equal(await page.locator('#hero').innerText(), 'où vas-tu?');
+  assert.equal(await page.locator('#toLab').innerText(), 'VERS');
+  assert.match(await page.locator('#homeLine').innerText(), /départ maintenant · marche normale\s*options/);
+  assert.match(await page.locator('#fromLine').innerText(), /de ma position\s*changer/);
+  assert.equal(await page.locator('#goBtn').getAttribute('aria-label'), 'Trouver le trajet le plus rapide');
+  assert.deepEqual(await page.evaluate(() => window.__trajetI18nMiss), []);
+  await ctx.close();
+});
+
+test('landing page: dark poster, TR▲JET, Open Trajet, three columns, French, and linked from the menu', async () => {
+  const { page, ctx, errors } = await open();
+  await page.locator('#menuBtn').click();
+  await page.locator('#aboutLink').click();
+  await page.waitForURL(/about\.html$/);
+  assert.equal(await page.locator('h1').getAttribute('aria-label'), 'Trajet');
+  assert.match(await page.locator('.kick').innerText(), /THE QUICKEST WAY THROUGH/);
+  assert.match(await page.locator('.no').innerText(), /NO APP STORE\s*—\s*NO ACCOUNT\s*—\s*NO TRACKING/);
+  assert.equal(await page.locator('a.open').getAttribute('href'), './');
+  assert.deepEqual(await page.locator('.col h2').allInnerTexts(), ['leave on time', 'every step', 'private by design']);
+  assert.match(await page.locator('.col').nth(1).innerText(), /Or just walk it, and bring snacks\./);
+  const xs = await page.locator('.col').evaluateAll(c => c.map(e => Math.round(e.getBoundingClientRect().x)));
+  assert.equal(new Set(xs).size, 1, 'stacked at phone width');
+  assert.deepEqual(await audit(page), []);
+  await page.locator('#langBtn').click();
+  assert.equal(await page.locator('.col h2').first().innerText(), 'pars à temps');
+  assert.equal(await page.locator('#langBtn').innerText(), 'English');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const xw = await page.locator('.col').evaluateAll(c => c.map(e => Math.round(e.getBoundingClientRect().x)));
+  assert.equal(new Set(xw).size, 3, 'side by side on a wide screen');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('the landing page "Tip jar" link opens the tip jar in the app', async () => {
+  const { page, ctx } = await open({ path: '#tip' });
+  await page.waitForFunction(() => document.getElementById('tipSheet').open);
+  await ctx.close();
+});

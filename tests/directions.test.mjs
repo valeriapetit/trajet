@@ -22,7 +22,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-import { NOW, PLAN } from './fixture.mjs';
+import { NOW, PLAN, go, reveal } from './fixture.mjs';
 
 async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touch = false, overpass = null, overpassCalls = [], toPlace = { lat: 45.48, lon: -73.58, name: 'Atwater Market' }, nominatim = null, nominatimCalls = [], mirror = null, init = null, query = '', refuseProfile = false, locale = 'en-US' } = {}) {
   const ctx = await browser.newContext({ locale, hasTouch: touch, timezoneId: 'America/Toronto', geolocation: { latitude: 45.52, longitude: -73.56 }, permissions: ['geolocation'] });
@@ -47,7 +47,7 @@ async function openTrip({ tips = null, app = false, plan = PLAN, now = NOW, touc
   await page.addInitScript(() => { window.__posts = []; window.__trajetPost = (u, o) => { window.__posts.push([u, o.body.toString()]); return Promise.resolve(); }; });
   await page.goto((app ? base : base + '?gh=1') + (query ? (app ? '?' : '&') + query : ''));
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').first().waitFor();
   await page.locator('.trip').first().click();          // open the steps
   return { page, ctx, errors, planUrls };
@@ -182,7 +182,7 @@ const walkLeg = (dur) => ({ duration: dur, startTime: '2026-12-15T13:00:00Z', en
 test('"Or just walk it" line: an estimate when the router gives no walking option', async () => {
   const { page, ctx, errors } = await openTrip();
   const t = await page.locator('.walkjoke').innerText();
-  assert.match(t, /Or just walk it: about \d+ (min|h)/);
+  assert.match(t, /or just walk it · .+\s*about \d+ (min|h)/);
   assert.equal(await page.locator('.walkjoke').count(), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -190,7 +190,7 @@ test('"Or just walk it" line: an estimate when the router gives no walking optio
 
 test('"Or just walk it" uses the router\'s walking time and doesn\'t add a second walking card', async () => {
   const { page, ctx } = await openTrip({ plan: { ...PLAN, direct: [walkLeg(2 * 3600 + 5 * 60)] }, now: BEFORE });
-  assert.match(await page.locator('.walkjoke').innerText(), /Or just walk it: 2 h 5 min\. Bring snacks\./);
+  assert.match(await page.locator('.walkjoke').innerText(), /or just walk it · bring snacks\s*2 h 5 min/);
   assert.equal(await page.locator('.trip:has-text("Walk the whole way")').count(), 0);
   await ctx.close();
 });
@@ -209,7 +209,7 @@ test('walking that arrives first is "Fastest", even when the search is a few min
   const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, direct: [w] }, now: new Date(Date.parse(NOW) + 5 * 60000) });
   const first = page.locator('.trip').first();
   assert.match(await first.innerText(), /Walk the whole way/);
-  assert.match(await first.locator('.tag').innerText(), /Fastest/);
+  assert.match(await first.locator('.tag').innerText(), /Fastest/i);
   assert.doesNotMatch(await first.getAttribute('class'), /gone/);
   assert.equal(await page.locator('.walkjoke').count(), 0);
   assert.deepEqual(errors, []);
@@ -248,6 +248,7 @@ test('"Or just walk it" opens to show the walking steps', async () => {
    (typing clears the destination; the next refresh read its name) */
 test('typing a new destination while results show does not break the refresh', async () => {
   const { page, ctx, errors } = await openTrip();
+  await page.locator('#backBtn').click();
   await page.locator('#to').fill('Jean-T');
   await page.evaluate(() => reRender());
   await page.waitForTimeout(300);
@@ -342,7 +343,7 @@ test('KAN-19: walking steps give a compass heading at the start and a distance o
 
 test('KAN-20: Reset clears the trip and starts over', async () => {
   const { page, ctx } = await openTrip();
-  await page.locator('#resetBtn').click();
+  await (await reveal(page, '#resetBtn')).click();
   assert.equal(await page.locator('.trip').count(), 0);
   assert.equal(await page.locator('#to').inputValue(), '');
   assert.equal(await page.evaluate(() => localStorage.getItem('lastTo')), 'null');
@@ -551,7 +552,7 @@ test('KAN-26: the metro exit gets its name from OpenStreetMap, asked once and re
   assert.match(q, /45\.4826/, 'only the exit point is sent');
   assert.doesNotMatch(q, /45\.52|73\.56\b/, 'never the phone\'s location');
   const n = calls.length;
-  await page.locator('#goBtn').click(); await page.waitForTimeout(300);
+  await go(page); await page.waitForTimeout(300);
   assert.equal(calls.length, n, 'remembered on the phone');
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -645,7 +646,7 @@ test('KAN-39: unnamed stretches get their street name from OpenStreetMap; the en
   assert.ok(!decodeURIComponent(calls.join('')).includes('45.52,'), 'never the phone\'s own location');
   const asked = () => calls.filter(c => decodeURIComponent(c).includes('highway')).length, n = asked();
   assert.equal(n, 1, 'all unnamed stretches asked in one request');
-  await page.locator('#goBtn').click(); await page.waitForTimeout(400);
+  await go(page); await page.waitForTimeout(400);
   assert.equal(asked(), n, 'street names remembered on the phone, not asked again');
   assert.deepEqual(errors, []);
   console.log('# Google route 2:', text.replace(/\n/g, ' '));
@@ -895,7 +896,7 @@ test('elevators: ♿ next to metro stations that OpenStreetMap marks wheelchair=
   assert.equal(await ride.locator('.stn:has-text("Papineau") .acc').count(), 0);
   assert.equal(await ride.locator('.acc').getAttribute('aria-label'), 'elevator, step-free access');
   const n = calls.length;
-  await page.locator('#goBtn').click(); await page.waitForTimeout(400);
+  await go(page); await page.waitForTimeout(400);
   assert.equal(await page.locator('.stn .acc').count() > 0, true, 'still shown after a new search');
   assert.equal(calls.length, n, 'remembered on the phone, not asked again');
   assert.ok(!decodeURIComponent(calls[0]).includes('45.52,'), 'never the phone\'s own location');
@@ -965,7 +966,7 @@ test('unnamed stretches fall back to Nominatim, one request a second, never the 
     assert.ok(!u.searchParams.get('lat').startsWith('45.52'), 'never the phone\'s own location');
     assert.ok(c.ref.startsWith('http'), 'the page is named in the Referer, as the usage policy asks');
   }
-  await page.locator('#goBtn').click(); await page.waitForTimeout(1500);
+  await go(page); await page.waitForTimeout(1500);
   assert.equal(calls.length, 2, 'answers kept on the phone, not asked again');
   assert.match(await page.locator('body').textContent(), /same map point goes to Nominatim/, 'the privacy section says so');
   assert.deepEqual(errors, []);
@@ -1146,7 +1147,7 @@ test('a server that fails is skipped for a while; the one that answered is asked
   assert.equal(new URL(planUrls[0]).searchParams.get('toPlace'), '45.556,-73.563');
   await page.waitForTimeout(500);
   const before = main.length;
-  await page.locator('#goBtn').click(); await page.waitForTimeout(800);
+  await go(page); await page.waitForTimeout(800);
   assert.equal(main.length, before, 'the failing server is not asked again right away');
   const log = await page.locator('#opdebug').innerText();
   assert.match(log, /overpass-api\.de entrances \d+ ms HTTP 503/);
@@ -1200,7 +1201,7 @@ const sfOn = () => localStorage.setItem('set', JSON.stringify({ walk: 'normal', 
 test('Step-free: off by default; on, the trip planner is asked for step-free walking, and it is remembered', async () => {
   const { page, ctx, planUrls } = await openTrip();
   assert.equal(new URL(planUrls[0]).searchParams.get('pedestrianProfile'), null);
-  const b = page.locator('#stepFree');
+  const b = await reveal(page, '#stepFree');
   assert.equal(await b.getAttribute('aria-pressed'), 'false');
   await b.click();
   await page.waitForTimeout(600);
@@ -1242,7 +1243,7 @@ test('answers saved by 0.58–0.60 are dropped once; ?debug=1 shows saved answer
   const init = () => { if (localStorage.getItem('opv') !== '3') { localStorage.setItem('opv', '2'); localStorage.setItem('doors', JSON.stringify({ R5555: { e: [], fee: false, t: Date.now() } })); } };
   const { page, ctx, planUrls } = await openTrip({ toPlace: garden, overpass: doorsReply(nodes), init, query: 'debug=1' });
   assert.equal(new URL(planUrls[0]).searchParams.get('toPlace'), '45.556,-73.563', 'looked up again, not the saved "no entrance"');
-  await page.locator('#goBtn').click(); await page.locator('.trip').first().waitFor(); await page.waitForTimeout(500);
+  await go(page); await page.locator('.trip').first().waitFor(); await page.waitForTimeout(500);
   const log = await page.locator('#opdebug').innerText();
   assert.match(log, /alpha 0\.\d+ · debug/);
   assert.match(log, /saved on phone entrances 0 ms 1 entrance\(s\)/, log);
@@ -1405,7 +1406,7 @@ test('while the map servers rest, unnamed stretches still get their name from No
   assert.ok(ops.length > 0, 'the first trip asked the map servers, which failed: they rest for a minute');
   const n0 = calls.length;
   plan.itineraries[0].legs[0].steps = [st('DEPART', '', 220, [at2(0, 0), at2(220, 0)])];
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').first().waitFor(); await page.locator('.trip').first().click();
   await page.locator('.trip').first().locator('.steps:has-text("Sherbrooke")').waitFor({ state: 'attached', timeout: 15000 });
   assert.ok(calls.length > n0);
@@ -1467,10 +1468,10 @@ test('a safer ride listed above one that arrives sooner is tagged "Safer transfe
   const safe = shiftIt(it, 7, { 0: keep(0), 1: keep(1), 2: keep(2), 3: { routeShortName: '5' } });
   const { page, ctx } = await openTrip({ plan: { ...PLAN, itineraries: [it, safe], direct: [] }, now: BEFORE });
   const first = await page.locator('.trip').first().innerText();
-  assert.match(first, /Safer transfer/); assert.doesNotMatch(first, /Fastest/);
+  assert.match(first, /Safer transfer/i); assert.doesNotMatch(first, /Fastest/i);
   await ctx.close();
   const b = await openTrip({ now: BEFORE });
-  assert.match(await b.page.locator('.trip').first().innerText(), /Fastest/, 'the earliest arrival is still "Fastest"');
+  assert.match(await b.page.locator('.trip').first().innerText(), /Fastest/i, 'the earliest arrival is still "Fastest"');
   await b.ctx.close();
 });
 test('stop names in capitals read "Station Berri-UQAM", "Station McGill"', async () => {
@@ -1506,7 +1507,7 @@ test('two rides arriving at the same time: the shorter trip (leave later) comes 
   const short = { ...it, startTime: mv(it.startTime, 4), legs: it.legs.map((l, i) => i === 0 ? { ...l, startTime: mv(l.startTime, 4), duration: l.duration - 240 } : i === 1 ? { ...l, headsign: 'Honoré-Beaugrand' } : l) };
   const { page, ctx, errors } = await openTrip({ plan: { ...PLAN, itineraries: [it, short], direct: [] }, now: BEFORE });
   const first = await page.locator('.trip').first().innerText();
-  assert.match(first, /Fastest/); assert.match(first, /Honoré-Beaugrand/, first);
+  assert.match(first, /Fastest/i); assert.match(first, /Honoré-Beaugrand/, first);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -1554,7 +1555,7 @@ test('following a trip: all its steps stay open in "On your way", and the trip i
   await page.reload(); await page.locator('#ride details.rsteps[open]').waitFor();
   assert.match(await page.locator('#ride .rsteps').innerText(), /Head along Rue Ontario Est/);
   // stop following: the mark goes away
-  await page.locator('#goBtn').click(); await page.locator('.trip').first().waitFor();
+  await go(page); await page.locator('.trip').first().waitFor();
   assert.equal(await page.locator('.trip.chosen').count(), 1);
   await page.locator('#ride [data-ride="close"]').first().click();
   assert.equal(await page.locator('.trip.chosen').count(), 0);
@@ -1585,7 +1586,7 @@ test('TRAJ-43: "✓ Done · next step" skips ahead in the same route, with no ne
   const n = planUrls.length;
   assert.match(await page.locator('#ride .rnow').innerText(), /Now: Walk to Papineau/);
   await page.locator('#ride .rdone').click();
-  assert.match(await page.locator('#ride .rnow').innerText(), /Now: wait for\s*1\s*at Papineau · departs/, 'the next step of the same route');
+  assert.match(await page.locator('#ride .rnow').innerText(), /Now: wait for\s*1\s*at Papineau\s*· departs/, 'the next step of the same route');
   assert.equal(await page.locator('#ride .rsteps li.now').getAttribute('data-leg'), '1');
   assert.equal(await page.evaluate(() => document.querySelectorAll('#ride .rstrip b.done').length), 1, 'the first part shows as done');
   await page.locator('#ride .rdone').click();
@@ -1723,7 +1724,7 @@ test('a French phone gets Trajet in Quebec French: the page, the trip and the wa
   const { page, ctx, errors } = await openTrip({ locale: 'fr-CA', now: BEFORE });
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'fr');
   assert.deepEqual(await page.evaluate(() => window.__trajetI18nMiss), [], 'every French text found its place');
-  assert.equal(await page.locator('#goBtn').innerText(), 'Trouver le trajet le plus rapide');
+  assert.equal(await page.locator('#goBtn').getAttribute('aria-label'), 'Trouver le trajet le plus rapide');
   assert.equal(await page.locator('#langBtn').innerText(), 'EN');
   assert.match(await page.locator('#msg').innerText(), /option possible · marche normale/);
   const card = await page.locator('.trip').first().innerText();
@@ -1746,15 +1747,15 @@ test('the FR/EN switch: one tap, everything switches at once (results too), and 
   const { page, ctx, errors } = await openTrip({ now: BEFORE });
   assert.equal(await page.locator('#langBtn').innerText(), 'FR');
   assert.match(await stepsText(page), /Head along Rue Ontario Est/);
-  await page.locator('#langBtn').click();
+  await (await reveal(page, '#langBtn')).click();
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'fr');
-  assert.equal(await page.locator('#goBtn').innerText(), 'Trouver le trajet le plus rapide');
+  assert.equal(await page.locator('#goBtn').getAttribute('aria-label'), 'Trouver le trajet le plus rapide');
   assert.match(await stepsText(page), /Prends Rue Ontario Est vers Avenue Papineau/, 'the trip on screen is redrawn in French');
   assert.match(await page.locator('#privCount').textContent(), /jamais les lire/);
-  await page.reload(); await page.locator('#goBtn').click(); await page.locator('.trip').first().waitFor();
-  assert.equal(await page.locator('#goBtn').innerText(), 'Trouver le trajet le plus rapide', 'remembered on this phone');
-  await page.locator('#langBtn').click();
-  assert.equal(await page.locator('#goBtn').innerText(), 'Find quickest route');
+  await page.reload(); await go(page); await page.locator('.trip').first().waitFor();
+  assert.equal(await page.locator('#goBtn').getAttribute('aria-label'), 'Trouver le trajet le plus rapide', 'remembered on this phone');
+  await (await reveal(page, '#langBtn')).click();
+  assert.equal(await page.locator('#goBtn').getAttribute('aria-label'), 'Find quickest route');
   assert.match(await page.locator('#privCount').textContent(), /only add lines, never read them/, 'the English comes back as it was');
   assert.match(await stepsText(page), /Head along Rue Ontario Est/);
   assert.equal(await page.locator('#langBtn').innerText(), 'FR');
@@ -1774,13 +1775,13 @@ test('an English choice wins over a French phone, and following a trip speaks Fr
   assert.deepEqual(fr.errors, []);
   await fr.ctx.close();
   const en = await openTrip({ locale: 'fr-CA', now: BEFORE, init: () => localStorage.setItem('lang', JSON.stringify('en')) });
-  assert.equal(await en.page.locator('#goBtn').innerText(), 'Find quickest route');
+  assert.equal(await en.page.locator('#goBtn').getAttribute('aria-label'), 'Find quickest route');
   assert.match(await stepsText(en.page), /Head along Rue Ontario Est/);
   await en.ctx.close();
 });
 test('the crash card follows the language picked in Trajet', async () => {
   const { page, ctx } = await openTrip({ now: BEFORE });
-  await page.locator('#langBtn').click();
+  await (await reveal(page, '#langBtn')).click();
   await page.evaluate(() => dispatchEvent(new ErrorEvent('error', { error: new Error('boom'), message: 'boom' })));
   await page.locator('#crash').waitFor();
   assert.match(await page.locator('#crashTxt').innerText(), /^Oups, quelque chose a planté/);

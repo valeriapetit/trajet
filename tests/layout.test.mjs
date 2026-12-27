@@ -5,6 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { reveal } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -34,6 +35,7 @@ async function open(path = '') {
 
 test('report form, privacy and credits start folded; the made-by credit stays visible', async () => {
   const { page, ctx, errors } = await open();
+  await page.locator('#menuBtn').click();
   for (const id of ['feedback', 'privacy', 'credits']) {
     assert.equal(await page.locator(`#${id}`).getAttribute('open'), null, `${id} folded`);
     assert.equal(await page.locator(`#${id} > summary`).isVisible(), true, `${id} heading visible`);
@@ -46,7 +48,7 @@ test('report form, privacy and credits start folded; the made-by credit stays vi
 
 test('tapping a folded heading opens it', async () => {
   const { page, ctx } = await open();
-  await page.locator('#privacy > summary').click();
+  await (await reveal(page, '#privacy > summary')).click();
   assert.equal(await page.locator('#privacy li').first().isVisible(), true);
   await ctx.close();
 });
@@ -65,7 +67,7 @@ test('roadmap lives on its own page, linked from the app and back', async () => 
   const { page, ctx, errors } = await open();
   assert.equal(await page.locator('#roadmap').count(), 0, 'not on the main page');
   assert.equal(await page.locator('a.roadlink[href="roadmap.html"]').isVisible(), false, 'tucked in a closed menu, not up front');
-  await page.locator('#roadfold > summary').click();
+  await (await reveal(page, '#roadfold > summary')).click();
   assert.match(await page.locator('#roadfold').innerText(), /alpha: it works, but it's still very much in early testing/);
   await page.locator('a.roadlink[href="roadmap.html"]').click();
   await page.waitForURL(/roadmap\.html$/);
@@ -81,7 +83,7 @@ test('roadmap lives on its own page, linked from the app and back', async () => 
 
 test('privacy names every outside service the app can talk to', async () => {
   const { page, ctx } = await open();
-  await page.locator('#privacy > summary').click();
+  await (await reveal(page, '#privacy > summary')).click();
   const t = await page.locator('#privacy').innerText();
   for (const name of ['Transitous', 'Adresses Québec', 'Photon', 'GitHub', 'Jira', 'PayPal', 'Hosting', 'where to stand'])
     assert.ok(t.includes(name), `mentions ${name}`);
@@ -110,7 +112,7 @@ test('"Add Trajet to your home screen" gives iPhone and Android steps; Android g
   const { page, ctx } = await open();
   const d = page.locator('#install');
   assert.equal(await d.evaluate(e => e.open), false, 'folded by default');
-  await d.locator('summary').click();
+  await (await reveal(page, '#install summary')).click();
   const t = await d.innerText();
   assert.match(t, /iPhone\s+Open this page in Safari\s+Tap Share\s+Tap Add to Home Screen/);
   assert.match(t, /Android\s+Open this page in Chrome\s+Tap the ⋮ menu\s+Tap Add to Home screen/);
@@ -123,7 +125,7 @@ test('"Add Trajet to your home screen" gives iPhone and Android steps; Android g
   });
   assert.equal(await page.locator('#installBtn').isVisible(), true);
   assert.equal(await page.locator('#instAnd').isVisible(), false, 'the one-tap button replaces the Android steps');
-  await page.locator('#installBtn').click();
+  await (await reveal(page, '#installBtn')).click();
   assert.equal(await page.evaluate(() => window.__prompted), true);
   await page.waitForFunction(() => document.getElementById('installBtn').hidden);
   await ctx.close();
@@ -152,15 +154,13 @@ test('home-screen steps: only your own phone\'s, short, in French too; the alert
   await ctx.close();
 });
 
-test('the logo sits next to the name at the top', async () => {
+test('Daylight Bauhaus: the wordmark "trajet" and a black square menu button sit at the top', async () => {
   const { page, ctx } = await open();
-  const img = page.locator('h1 img.logo');
-  assert.equal(await img.getAttribute('src'), 'icons/icon.svg');
-  await page.waitForFunction(() => document.querySelector('h1 img.logo').complete);
-  assert.ok(await img.evaluate(i => i.naturalWidth > 0), 'logo loads');
-  const b = await img.boundingBox();
-  assert.equal(Math.round(b.width), 32);
-  assert.equal(await page.locator('h1').innerText().then(t => /^Trajet\s*alpha$/i.test(t.trim())), true);
+  assert.equal(await page.locator('h1').evaluate(h => h.innerText.trim().split(/\s/)[0]), 'trajet');
+  const m = await page.locator('#menuBtn').boundingBox(), h = await page.locator('h1').boundingBox();
+  assert.ok(m.width >= 44 && m.height >= 44, 'menu is a 44 px target');
+  assert.ok(Math.abs((m.y + m.height / 2) - (h.y + h.height / 2)) < 12 && m.x > h.x, 'on the same line, menu on the right');
+  assert.equal(await page.locator('#menuBtn').evaluate(b => [getComputedStyle(b).backgroundColor, getComputedStyle(b).borderRadius]).then(String), 'rgb(20, 20, 20),0px');
   await ctx.close();
 });
 
@@ -183,7 +183,7 @@ test('KAN-18: the destination suggestions pop over the rest of the page', async 
 
 test('KAN-14: privacy names the web host and links its privacy policy', async () => {
   const { page, ctx } = await open();
-  await page.locator('#privacy > summary').click();
+  await (await reveal(page, '#privacy > summary')).click();
   assert.match(await page.locator('#hostLine').innerText(), /hosted by GitHub Pages/);
   assert.match(await page.locator('#hostLine a').getAttribute('href'), /^https:\/\/docs\.github\.com\/.*privacy/);
   await ctx.close();
@@ -191,10 +191,11 @@ test('KAN-14: privacy names the web host and links its privacy policy', async ()
 
 test('KAN-33: Help & FAQ page: linked from the app, has every section, links back, keeps the credits', async () => {
   const { page, ctx } = await open();
-  await page.locator('#faqlink').click();
+  await (await reveal(page, '#faqlink')).click();
   await page.waitForURL(/faq\.html$/);
   for (const id of ['features', 'icons', 'progress', 'report', 'idea', 'privacy', 'credits']) assert.equal(await page.locator('#' + id).count(), 1, id);
-  assert.equal(await page.locator('nav.toc a').count(), 7);
+  assert.equal(await page.locator('nav.toc a').count(), 8);
+  assert.equal(await page.locator('nav.toc a[href="about.html"]').count(), 1, 'links to the landing page');
   const t = await page.locator('body').innerText();
   assert.match(t, /We're in alpha\./);
   for (const c of ['Transitous', 'MOTIS', 'Adresses Québec', 'CC BY 4.0', 'Photon', 'OpenStreetMap', 'MIT license']) assert.ok(t.includes(c), c);
@@ -231,7 +232,7 @@ test("Help & FAQ in Quebec French: follows the app's language, nothing left in E
   const t = await page.locator('body').innerText();
   assert.match(t, /‹ Retour à Trajet/);
   assert.match(t, /On est en alpha\./);
-  assert.match(t, /Touche ＋ Ajouter un arrêt/, "the app's own French button names");
+  assert.match(t, /touche ＋ Ajouter un arrêt/, "the app's own French button names");
   assert.match(t, /Touche ↗ Partager ce trajet/);
   assert.match(t, /Escaliers qui montent[\s\S]*vers le haut à droite/);
   assert.match(t, /« Un bogue\? Une idée\? »/);
@@ -248,8 +249,8 @@ test("Help & FAQ in Quebec French: follows the app's language, nothing left in E
   assert.equal(await b.innerText(), 'FR');
   // the choice is the app's: it carries over to the app and back
   await page.goto(base);
-  assert.equal(await page.locator('#goBtn').innerText(), 'Find quickest route');
-  await page.locator('#langBtn').click();
+  assert.equal(await page.locator('#goBtn').getAttribute('aria-label'), 'Find quickest route');
+  await (await reveal(page, '#langBtn')).click();
   await page.goto(base + 'faq.html');
   assert.equal(await page.locator('#about h2').innerText(), 'Aide et FAQ');
   await ctx.close();
@@ -268,11 +269,11 @@ test('roadmap in Quebec French too: same switch, nothing left in English, and "N
   assert.match(t, /anglais et français, alertes de trajet sur ton téléphone, vue expert/);
   assert.match(t, /App iPhone[\s\S]*D’autres villes du Québec[\s\S]*Les grandes villes partout au Canada/);
   assert.deepEqual(await untranslated(page), []);
-  await page.locator('#langBtn').click();
+  await (await reveal(page, '#langBtn')).click();
   assert.match(await page.locator('#roadmap').innerText(), /English and French, trip alerts on your phone, expert view/);
   await page.locator('a.back').click();
   await page.locator('#goBtn').waitFor();
-  assert.equal(await page.locator('#goBtn').innerText(), 'Find quickest route', 'the app follows the switch');
+  assert.equal(await page.locator('#goBtn').getAttribute('aria-label'), 'Find quickest route', 'the app follows the switch');
   await ctx.close();
 });
 
@@ -283,11 +284,11 @@ test('privacy: location is read once at each planned change, not tracked; bug re
   assert.doesNotMatch(rep, /public/);
   assert.doesNotMatch(html, /to notice when you're ahead of schedule/);
   const { page, ctx } = await open();
-  await page.locator('#privacy > summary').click();
+  await (await reveal(page, '#privacy > summary')).click();
   const t = await page.locator('#privacy').innerText();
   assert.match(t, /While you follow a trip, Trajet doesn't track you\. It reads your location once at each planned change/);
   assert.match(t, /Bug reports[\s\S]*private form on Jotform/);
-  await page.locator('#langBtn').click();
+  await (await reveal(page, '#langBtn')).click();
   const f = await page.locator('#privacy').innerText();
   assert.match(f, /Trajet ne te suit pas à la trace\. Il lit ta position une fois à chaque changement prévu/);
   assert.match(f, /formulaire privé sur Jotform/);

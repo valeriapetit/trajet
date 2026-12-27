@@ -5,7 +5,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { NOW, PLAN, at } from './fixture.mjs';
+import { NOW, PLAN, at, go } from './fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 let server, base, browser;
@@ -27,7 +27,7 @@ async function startFocus() {
   await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith(base)) return r.continue(); if (/\/plan/.test(u)) return r.fulfill({ json: PLAN }); return r.abort(); });
   await page.goto(base);
   await page.waitForFunction(() => document.getElementById('from').placeholder.includes('✓'));
-  await page.locator('#goBtn').click();
+  await go(page);
   await page.locator('.trip').first().click();
   await page.locator('[data-start="0"]').click();
   await page.locator('[data-ride="focus"]').click();
@@ -43,7 +43,7 @@ test('KAN-34: focus view opens full screen with one instruction and how long it 
   assert.match(t, /Get ready to leave/);
   assert.match(t, /Leave in 9 min/);
   assert.doesNotMatch(t, /Up next/i, 'the next step stays hidden until it is close');
-  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('focus')).fontFamily).then(f => /mono/i.test(f)), true);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('focus')).fontFamily).then(f => /Jost/.test(f)), true, 'Daylight Bauhaus: Jost, like the app');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
