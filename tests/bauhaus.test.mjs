@@ -190,6 +190,8 @@ test('landing page: dark poster, TR▲JET, Open Trajet, three columns, French, a
   assert.deepEqual(await audit(page), []);
   await page.locator('#langBtn').click();
   assert.equal(await page.locator('.col h2').first().innerText(), 'pars à temps');
+  assert.equal(await page.locator('.kick').innerText(), 'PRENDS LA VOIE RAPIDE', 'Valéria’s French tagline');
+  assert.equal(await page.title(), 'Trajet · prends la voie rapide');
   assert.equal(await page.locator('#langBtn').innerText(), 'English');
   await page.setViewportSize({ width: 1280, height: 900 });
   const xw = await page.locator('.col').evaluateAll(c => c.map(e => Math.round(e.getBoundingClientRect().x)));
