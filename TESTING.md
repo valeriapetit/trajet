@@ -125,3 +125,4 @@ in from the named street running alongside (Overpass lookup, `fillStreets` in `i
 | 2026-12-27 | 0.93 | New Daylight Bauhaus look; options and menu sheets; search on pick; walk row back; about.html landing. In 0.94 |
 | 2026-12-27 | 0.94 | French landing tagline is PRENDS LA VOIE RAPIDE. In 0.95 |
 | 2026-12-27 | 0.95 | FAQ and roadmap pages in the Daylight Bauhaus look. In 0.96 |
+| 2026-12-28 | 0.96 | FAQ questions open with a tap. In 0.97 |

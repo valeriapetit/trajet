@@ -236,3 +236,30 @@ test('Help & FAQ and roadmap pages wear the same look: paper, ink, Jost, flat sh
     await ctx.close();
   }
 });
+
+test('Help & FAQ: each question opens with a tap and closes again; a square when closed, an orange circle when open', async () => {
+  const { page, ctx, errors } = await open({ path: 'faq.html' });
+  const qs = page.locator('details.q');
+  assert.equal(await qs.count(), 22, 'every question');
+  assert.equal(await page.locator('details.q[open]').count(), 0, 'all closed: the questions read like a list');
+  const i = await qs.evaluateAll(d => d.findIndex(x => /Can I stop somewhere on the way\?/.test(x.textContent)));
+  const q = qs.nth(i);
+  const answer = q.locator('.a');
+  assert.equal(await answer.isVisible(), false);
+  const sum = q.locator('summary');
+  assert.ok((await sum.boundingBox()).height >= 44, 'the question is a 44 px target');
+  assert.equal(await sum.evaluate(e => getComputedStyle(e, '::before').borderRadius), '0px', 'closed: a square');
+  await sum.click();
+  assert.equal(await answer.isVisible(), true);
+  assert.match(await answer.innerText(), /In options, tap ＋ Add a stop/);
+  assert.equal(await sum.evaluate(e => getComputedStyle(e, '::before').backgroundColor), 'rgb(245, 128, 37)', 'open: an orange circle');
+  await sum.focus(); await page.keyboard.press('Enter');
+  assert.equal(await answer.isVisible(), false, 'closes again, also from the keyboard');
+  await page.locator('#langBtn').click();
+  assert.equal(await q.locator('summary').innerText(), 'Je peux m’arrêter quelque part en chemin?');
+  await q.locator('summary').click();
+  assert.match(await answer.innerText(), /Dans options, touche ＋ Ajouter un arrêt/);
+  assert.deepEqual(await audit(page), []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
