@@ -672,7 +672,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.100';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.101';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1829,7 +1829,8 @@ $('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');i
   else if(a==='tell'){e.preventDefault();const f=$('feedback');f.open=true;f.scrollIntoView({block:'start'})}});
 setInterval(()=>{if(ride&&!document.hidden&&!rideAsk){drawRide();rideCheck()}},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ride){drawRide();rideLook()}});
-drawRide();rideLook();
+/* the saved trip is drawn at the end of startup (applyLang, below), once everything it uses exists:
+   drawn here it hit names declared further down (alpha 0.78–0.100 crash: "Cannot access 'xpKind' before initialization") */
 
 
 /* ---------- KAN-26: metro exit names from OpenStreetMap ---------- */
@@ -3039,7 +3040,7 @@ function xpSrc(){const e=$('xpSrc');if(!e) return;
   if(e.innerHTML!==h) e.innerHTML=h}
 
 /* the panel under the map: what you're on, the next stop, where to get off */
-const xpKind=l=>isBus(l)?tx('bus','bus'):l.mode==='SUBWAY'?tx('metro','métro'):tx('train','train');
+function xpKind(l){return isBus(l)?tx('bus','bus'):l.mode==='SUBWAY'?tx('metro','métro'):tx('train','train')}   /* a declaration: usable from the start */
 function xpBadge(l){const bg=xpHex(l.routeColor),h=bg.slice(1),lum=(parseInt(h.slice(0,2),16)*299+parseInt(h.slice(2,4),16)*587+parseInt(h.slice(4,6),16)*114)/1000;
   const fg=/^[0-9a-f]{6}$/i.test(l.routeTextColor||'')&&l.routeTextColor.toLowerCase()!==h.toLowerCase()?'#'+l.routeTextColor:lum>150?'#111':'#fff';
   return `<b class="xpln" style="background:${esc(bg)};color:${esc(fg)}">${esc(l.routeShortName||l.displayName||xpKind(l))}</b>`}
@@ -3312,7 +3313,8 @@ function applyLang(switched){
   if(xpOn){xpHudHtml='';xpHud();xpSrc()}
 }
 $('langBtn').onclick=()=>{LANG=LANG==='fr'?'en':'fr';store.set('lang',LANG);applyLang(true);menuSheet.close()};
-applyLang();
+applyLang();   /* draws the saved trip too */
+rideLook();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&last&&$('mode').value==='now'&&!ride){locate(true)}});   /* following a trip: its own single reading serves (battery) */
 }
 </script>
