@@ -196,6 +196,7 @@ test('KAN-33: Help & FAQ page: linked from the app, has every section, links bac
   for (const id of ['features', 'icons', 'progress', 'report', 'idea', 'privacy', 'credits']) assert.equal(await page.locator('#' + id).count(), 1, id);
   assert.equal(await page.locator('nav.toc a').count(), 8);
   assert.equal(await page.locator('nav.toc a[href="about.html"]').count(), 1, 'links to the landing page');
+  await openAll(page);   // questions open with a tap: read every answer
   const t = await page.locator('body').innerText();
   assert.match(t, /We're in alpha\./);
   for (const c of ['Transitous', 'MOTIS', 'Adresses Québec', 'CC BY 4.0', 'Photon', 'OpenStreetMap', 'MIT license']) assert.ok(t.includes(c), c);
@@ -209,6 +210,8 @@ test('KAN-33: Help & FAQ page: linked from the app, has every section, links bac
   await page.locator('#goBtn').waitFor();
   await ctx.close();
 });
+
+const openAll = page => page.evaluate(() => document.querySelectorAll('details.q').forEach(d => { d.open = true; }));
 
 // Text in the page that has no French: every bit of writing must sit inside an element that carries data-fr
 // (the logo's "Trajet alpha" is a name, and the FR/EN switch names the other language).
@@ -229,6 +232,7 @@ test("Help & FAQ in Quebec French: follows the app's language, nothing left in E
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'fr');
   assert.equal(await page.title(), 'Trajet · Aide et FAQ');
   assert.match(await page.locator('meta[name=description]').getAttribute('content'), /^Aide et FAQ de Trajet/);
+  await openAll(page);
   const t = await page.locator('body').innerText();
   assert.match(t, /‹ Retour à Trajet/);
   assert.match(t, /On est en alpha\./);
