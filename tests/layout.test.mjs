@@ -298,3 +298,22 @@ test('privacy: location is read once at each planned change, not tracked; bug re
   assert.match(f, /formulaire privé sur Jotform/);
   await ctx.close();
 });
+
+test('French speaks to you with "tu" everywhere: no "vous", "votre" or "vos" in the app, FAQ, roadmap or landing page', async () => {
+  const words = /\b(vous|votre|vos|veuillez)\b/i;
+  for (const f of ['index.html', 'faq.html', 'roadmap.html', 'about.html', 'pages.js', 'sw.js']) {
+    const src = await readFile(ROOT + f, 'utf8');
+    const hit = src.split('\n').findIndex(l => words.test(l));
+    assert.equal(hit, -1, `${f} line ${hit + 1}: ${hit >= 0 ? src.split('\n')[hit].match(words)[0] : ''}`);
+  }
+  for (const path of ['', 'faq.html', 'roadmap.html', 'about.html']) {
+    const ctx = await browser.newContext({ locale: 'fr-CA' });
+    const page = await ctx.newPage();
+    await page.route(u => !u.href.startsWith(base), r => r.abort());
+    await page.goto(base + path);
+    await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+    const t = await page.evaluate(() => document.body.innerText + ' ' + [...document.querySelectorAll('[placeholder],[aria-label],[title]')].map(e => [e.placeholder, e.ariaLabel, e.title].join(' ')).join(' '));
+    assert.doesNotMatch(t, words, path || 'index.html');
+    await ctx.close();
+  }
+});
