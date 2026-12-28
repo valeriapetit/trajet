@@ -225,9 +225,12 @@ test('metro and train station names on the map, even off your route; never piled
 });
 
 test('iPhone width with long names: each choice is badge, then direction with stop · time underneath, all lined up (TRAJ-41)', async () => {
+  /* also with a wide fallback font (Jost not loaded): the badges keep one column, so the choices still line up (failed on GitHub's runner in 0.98) */
+  for (const wide of [false, true]) {
   const ctx = await browser.newContext({ locale: 'en-US', timezoneId: 'America/Toronto', viewport: { width: 393, height: 793 }, geolocation: ME, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   await page.clock.install({ time: new Date(NOW.getTime() - 10 * 60000) });
+  if (wide) await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>*{font-family:"DejaVu Sans",Verdana,sans-serif!important;letter-spacing:.04em!important}</style>')));
   await page.addInitScript(() => localStorage.setItem('lastTo', JSON.stringify({ lat: 45.4806, lon: -73.5770, name: 'Atwater Market' })));
   await page.route('**/*', r => { const u = r.request().url(); if (u.startsWith(base)) return r.continue();
     if (/\/api\/v\d+\/plan/.test(u)) { const p = planXp(), L = p.itineraries[0].legs;
@@ -246,8 +249,9 @@ test('iPhone width with long names: each choice is badge, then direction with st
     assert.ok(b.sub.top >= b.head.bottom - 1, 'stop · time is under the direction, not beside it');
     assert.ok(b.sub.right <= b.btn.right && b.head.right <= b.btn.right, 'nothing spills out of the button');
   }
-  assert.ok(Math.abs(boxes[0].head.left - boxes[1].head.left) < 1, 'both choices line up');
+  assert.ok(Math.abs(boxes[0].head.left - boxes[1].head.left) < 1, `both choices line up${wide ? ' (wide font)' : ''}`);
   await ctx.close();
+  }
 });
 
 test('before the metro: walk to the station, then when it leaves; at the end, "You\'re there."', async () => {
