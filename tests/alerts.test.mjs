@@ -196,3 +196,23 @@ test('when an alert arrives, the phone shows its own words for that code', async
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('opening Trajet with a followed trip saved (leaves in 9 min, alerts off, push available) does not crash, and shows "Notify me"', async () => {
+  /* Dec 27 crash reports, alpha 0.98 on a home-screen iPhone: "Cannot access 'xpKind' before initialization", then 'OPLOG' on later taps.
+     At startup the saved trip is drawn before the rest of the script has run: everything that drawing needs must already exist. */
+  for (const notify of ['granted', 'default']) {
+    const { page, ctx, errors } = await open({ notify });
+    await startTrip(page);
+    await page.reload();
+    await page.waitForTimeout(800);
+    assert.deepEqual(errors, [], `no error on opening (${notify})`);
+    assert.equal(await page.locator('#ride').isVisible(), true, 'the followed trip is back');
+    assert.equal(await page.locator('#crash').isVisible(), false, 'no crash card');
+    assert.match(await page.locator('#ride [data-ride="alerts"]').innerText(), /Notify me: leave, next stop, get off/);
+    await page.locator('#ride [data-ride="end"], #ride [data-ride="close"]').first().click();   // the rest of the app works: later taps too
+    await go(page);
+    await page.locator('.trip').first().waitFor();
+    assert.deepEqual(errors, [], `no error on later taps (${notify})`);
+    await ctx.close();
+  }
+});

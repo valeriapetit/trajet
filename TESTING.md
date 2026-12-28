@@ -129,3 +129,4 @@ in from the named street running alongside (Overpass lookup, `fillStreets` in `i
 | 2026-12-28 | 0.97 | Tests run on every PR (GitHub Actions); tu-only French guarded by a test. In 0.98 |
 | 2026-12-28 | 0.98 | Expert view choices line up whatever the font. In 0.99 |
 | 2026-12-28 | 0.99 | Roadmap: one Later line (simple version for drivers). In 0.100 |
+| 2026-12-28 | 0.100 | Startup crash with a saved followed trip fixed. In 0.101 |
