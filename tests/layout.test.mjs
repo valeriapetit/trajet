@@ -74,6 +74,7 @@ test('roadmap lives on its own page, linked from the app and back', async () => 
   assert.match(await page.locator('#roadmap').innerText(), /iPhone app/);
   assert.match(await page.locator('#roadmap .now').innerText(), /We're in alpha\. Trajet works, but it's still very much in early testing/);
   assert.match(await page.locator('#roadmap').innerText(), /Metropolitan cities across Canada/);
+  assert.match(await page.locator('#roadmap .later').innerText(), /^LATER\s+A simple version for drivers\.$/, 'one small line for later, under the steps');
   await page.locator('a.back').click();
   await page.waitForURL(u => !/roadmap/.test(u.href));
   assert.equal(await page.locator('#goBtn').isVisible(), true);
@@ -272,6 +273,7 @@ test('roadmap in Quebec French too: same switch, nothing left in English, and "N
   assert.match(t, /On est en alpha\./);
   assert.match(t, /anglais et français, alertes de trajet sur ton téléphone, vue expert/);
   assert.match(t, /App iPhone[\s\S]*D’autres villes du Québec[\s\S]*Les grandes villes partout au Canada/);
+  assert.match(t, /PLUS TARD\s+Une version simple pour les automobilistes\./);
   assert.deepEqual(await untranslated(page), []);
   await (await reveal(page, '#langBtn')).click();
   assert.match(await page.locator('#roadmap').innerText(), /English and French, trip alerts on your phone, expert view/);
