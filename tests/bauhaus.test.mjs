@@ -269,9 +269,11 @@ test('Conditions · Terms: a plain page, French first then English, dates filled
   assert.equal(await page.locator('input[type=checkbox][name*=terms], #termsBanner, dialog[id*=terms]').count(), 0, 'nothing to accept');
   await page.locator('#menuBtn').click();
   const link = page.locator('#termsLink');
+  await link.waitFor();
+  await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'));
   assert.equal(await link.innerText(), 'Conditions · Terms');
   assert.equal(await link.evaluate(a => a.parentElement.previousElementSibling.id), 'privacy', 'right after the privacy section');
-  assert.ok((await link.boundingBox()).height >= 44);
+  assert.ok((await link.boundingBox()).height >= 44, 'the link is at least 44px tall');
   await link.click();
   await page.waitForURL(/terms\.html$/);
   assert.equal(await page.title(), 'Trajet · Conditions · Terms');
@@ -293,5 +295,13 @@ test('Conditions · Terms: a plain page, French first then English, dates filled
     assert.equal(await page.locator('a[href="terms.html"]').count(), 1, `${p} links to the terms`);
   }
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('Terms: the French Trajet part names the privacy section as the app does (« Ta vie privée »), linked', async () => {
+  const { page, ctx } = await open({ path: 'terms.html' });
+  const a = page.locator('#fr a[href="./#privacy"]');
+  assert.equal(await a.innerText(), '« Ta vie privée »');
+  assert.doesNotMatch(await page.locator('#fr').innerText(), /Ta confidentialité/);
   await ctx.close();
 });

@@ -131,3 +131,4 @@ in from the named street running alongside (Overpass lookup, `fillStreets` in `i
 | 2026-12-28 | 0.99 | Roadmap: one Later line (simple version for drivers). In 0.100 |
 | 2026-12-28 | 0.100 | Startup crash with a saved followed trip fixed. In 0.101 |
 | 2026-12-29 | 0.101 | | Conditions · Terms page opens from the menu, FAQ and landing footers; French first, then English | In 0.102 | |
+| 2026-12-29 | 0.102 | | French terms name the privacy section « Ta vie privée », linked to it | In 0.103 | |
