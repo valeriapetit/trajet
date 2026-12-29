@@ -345,6 +345,7 @@ body.res .top{margin-bottom:14px}
 .trip.best .top{flex-direction:column;align-items:flex-start;gap:4px}
 .trip.best .dur{position:relative;padding-top:24px}.trip.best .dur .tag{position:absolute;left:0;top:0;margin:0}
 .sr{font-size:0;line-height:0}
+.termsline{margin:0;padding:2px 0 8px}.termsline a{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 small.door{color:var(--mute)}li small.fee{color:var(--ink);background:var(--ye);display:inline-block;padding:0 4px}
 a.tosite{border-radius:0;background:var(--ink);color:var(--bg)}
 .dir i{color:var(--ink)}
@@ -555,6 +556,7 @@ button.xb{border-radius:0;border:2px solid var(--ink);background:transparent;col
   <p>Trajet never touches your money. Tips go through Interac e-Transfer or PayPal, which handle the payment under their own privacy policies. Trajet never sees or stores your card or bank details. When you tip, I only get what those services pass on. Interac shows me your name, the amount and any message you add, and some banks also show your email or phone number. PayPal shows me your name, email address and the amount. The tip buttons are plain links, so no PayPal or Interac code runs in Trajet until you tap one.</p>
   <p class="small">Each service has its own privacy terms.</p>
 </details>
+<p class="termsline"><a id="termsLink" href="terms.html" lang="fr">Conditions · Terms</a></p>
 <footer>
   <p><a class="roadlink" id="faqlink" href="faq.html"><span>Help &amp; FAQ: how everything works</span><i aria-hidden="true">›</i></a></p>
   <details class="fold" id="roadfold"><summary><h2>Roadmap</h2></summary>
@@ -672,7 +674,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.101';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.102';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

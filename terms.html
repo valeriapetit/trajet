@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Conditions d’utilisation et confidentialité de Trajet · Trajet terms of use and privacy.">
+<meta name="theme-color" content="#F2EEE3">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Trajet · Conditions · Terms</title>
+<link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Daylight Bauhaus, same as the app (terms page): paper, ink, Jost, square corners, heavy rules.
+   Metro orange, yellow and blue only as solid shapes. Jost is self-hosted (fonts/OFL.txt). */
+@font-face{font-family:Jost;src:url(fonts/jost.woff2) format('woff2');font-weight:400 800;font-display:swap}
+:root{color-scheme:light;--bg:#F2EEE3;--ink:#141414;--mute:#6A665C;--hair:#C9C2B2;--or:#F58025;--ye:#FFD200;--bl:#0083CA;--f:Jost,Futura,'Century Gothic',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--f);-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:620px;margin:0 auto;padding:16px 24px 32px}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1.5px}
+b{font-weight:600}
+:focus-visible{outline:3px solid var(--bl);outline-offset:3px}
+/* top bar: back to the app, language */
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
+.back{display:inline-flex;align-items:center;min-height:44px;font-size:17px;font-weight:500;color:var(--ink);text-decoration:underline}
+.lang{flex:none;min-height:44px;min-width:56px;padding:0 14px;border:2px solid var(--ink);border-radius:0;background:transparent;color:var(--ink);font:600 15px var(--f);letter-spacing:.08em;cursor:pointer}
+.lang:hover{background:var(--ink);color:var(--bg)}
+/* wordmark */
+h1{display:flex;align-items:center;gap:14px;margin:22px 0 20px;font:700 34px/1 var(--f);letter-spacing:-.02em;text-transform:lowercase}
+.alpha{background:var(--ink);color:var(--bg);font:600 12px var(--f);letter-spacing:.14em;text-transform:uppercase;padding:4px 8px;border-radius:0}
+/* sections: a heavy rule between them, no cards */
+.road{margin:0;padding:22px 0 26px;border-top:3px solid var(--ink);font-size:17px;scroll-margin-top:12px}
+.road h2{margin:0 0 10px;font:600 28px/1.15 var(--f);letter-spacing:-.02em}
+.road h3{margin:22px 0 4px;font:600 13px var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.road p{margin:0 0 10px}
+.alphanote{display:block;margin:8px 0 10px;padding:12px 14px;background:var(--ye);color:var(--ink);border:0;border-radius:0}
+.alphanote b,.road li .alphanote b{display:inline;color:var(--ink);font-weight:700}
+footer{margin:8px 0 12px;padding-top:18px;border-top:3px solid var(--ink);font-size:16px;color:var(--mute)}
+footer a{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Terms: French first, then English, on one plain page. Nothing to accept. */
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--ink);text-decoration:none;font-size:16px;font-weight:500}
+.toc a:hover{background:var(--ink);color:var(--bg)}
+.road h2{font-size:24px;line-height:1.25}
+.upd{font-size:15px;color:var(--mute)}
+.road ol,.road ul{margin:8px 0 6px;padding:0;list-style:none}
+.road ol{counter-reset:n}
+.road ol li{counter-increment:n;position:relative;padding:12px 0 12px 40px;border-bottom:1px solid var(--hair)}
+.road ol li::before{content:counter(n);position:absolute;left:0;top:12px;width:28px;height:28px;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600}
+.road ul li{position:relative;padding:10px 0 10px 24px;border-bottom:1px solid var(--hair)}
+.road ul li::before{content:'';position:absolute;left:0;top:1.15em;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.road ol li:last-child,.road ul li:last-child{border-bottom:0}
+.road li b{font-weight:600}
+.road h3.app::before{content:'';display:inline-block;width:12px;height:12px;margin-right:10px;background:var(--or);vertical-align:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="bar"><a class="back" href="./">‹ Retour à Trajet · Back to Trajet</a></div>
+<h1>Conditions · Terms</h1>
+<nav class="toc" aria-label="Langue · Language"><a href="#fr" lang="fr">Français</a><a href="#en" lang="en">English</a></nav>
+
+<section class="road" id="fr" lang="fr">
+  <h2>Conditions d’utilisation et confidentialité — Trajet, Home Sweet Home, Riff et Prep &amp; Rep</h2>
+  <p class="upd">Dernière mise à jour : 29 décembre 2026</p>
+  <p><b>En bref :</b> c’est gratuit, c’est en alpha, et je ne vends rien de toi. Tu n’as rien à accepter pour t’en servir; cette page explique simplement les règles du jeu.</p>
+  <ol>
+    <li><b>Qui fait ces apps.</b> Je suis Valeria Petit, à Montréal. Je fais ces apps comme projets personnels. Pour me joindre : <a href="https://form.jotform.com/263624394381058" target="_blank" rel="noopener">le formulaire Confidentialité</a>.</li>
+    <li><b>Gratuit, en alpha, tel quel.</b> Les apps sont gratuites et sans abonnement. Elles sont en version alpha : elles peuvent changer, briser ou disparaître sans préavis. Je les offre telles quelles, sans garantie qu’elles marchent toujours ou qu’elles soient exactes.</li>
+    <li><b>De l’info générale, pas un conseil pro.</b> Aucune app ne remplace un professionnel. Pour une décision qui compte, vérifie à la source officielle ou parle à la bonne personne. Chaque app précise plus bas ce que ça veut dire pour elle.</li>
+    <li><b>Ta part.</b> Utilise les apps de façon légale. N’essaie pas de les briser, de les surcharger ou d’abuser des services gratuits qu’elles utilisent. N’y mets pas le contenu de quelqu’un d’autre sans en avoir le droit.</li>
+    <li><b>Ce que tu m’envoies.</b> Un rapport de pépin, une idée ou un conseil ne part que si tu appuies sur Envoyer. Je peux m’en servir pour améliorer l’app. N’y mets pas d’infos personnelles.</li>
+    <li><b>Pourboires.</b> Laisser un pourboire est optionnel et ne débloque rien : toutes les fonctions restent gratuites. Il passe par Interac ou PayPal, selon leurs propres règles. Je ne vois et ne garde jamais ta carte ni ton compte bancaire.</li>
+    <li><b>Services des autres.</b> Les apps s’appuient sur des services gratuits et ouverts (cartes, horaires, recherche d’adresses, base de données). Leurs propres règles s’appliquent, et s’ils tombent en panne, l’app peut mal fonctionner.</li>
+    <li><b>Responsabilité.</b> Dans la mesure permise par la loi, je ne suis pas responsable d’une perte causée par l’usage des apps, comme un autobus manqué ou une décision prise d’après une app. Rien ici n’enlève les droits que te donne la loi du Québec, dont la Loi sur la protection du consommateur.</li>
+    <li><b>Le code.</b> Le code de chaque app suit la licence indiquée dans son dépôt GitHub. Les noms, logos et designs restent à moi.</li>
+    <li><b>Changements.</b> Si ces règles changent, la date en haut change, et l’app le signale pour un changement important.</li>
+    <li><b>Loi applicable.</b> Les lois du Québec et du Canada s’appliquent. La version française passe en premier.</li>
+  </ol>
+  <h3>Confidentialité en bref</h3>
+  <ul>
+    <li><b>Par défaut, tout reste sur ton appareil.</b> Ce que tu entres est gardé dans ton navigateur. Pour tout effacer, efface les données du site dans ton navigateur.</li>
+    <li><b>Pas de pub, pas de pistage, rien de vendu.</b> Aucun témoin publicitaire. Tes données ne sont jamais vendues ni partagées pour du marketing.</li>
+    <li><b>Jamais de données bancaires.</b> Aucune app ne demande ni ne garde ta carte ou ton compte bancaire.</li>
+    <li><b>Ce qui sort, et seulement ça,</b> est décrit dans la section Confidentialité de chaque app, résumée plus bas. Quand une app ne recueille rien, elle le dit.</li>
+    <li><b>Petits comptes anonymes.</b> Trajet et Home Sweet Home envoient au plus un compte anonyme par jour (l’app, la version, l’écran, le jour) et ton 👍 ou 👎 si tu réponds. Rien n’est envoyé si ton navigateur demande de ne pas être suivi.</li>
+    <li><b>Responsable de tes renseignements :</b> Valeria Petit, par <a href="https://form.jotform.com/263624394381058" target="_blank" rel="noopener">le formulaire Confidentialité</a>.</li>
+    <li><b>Tes droits.</b> Tu peux demander à voir, corriger, effacer ou recevoir une copie de tes renseignements. Je fais de mon mieux pour répondre le plus vite possible. Tu peux aussi porter plainte à la Commission d’accès à l’information du Québec.</li>
+    <li><b>Incident.</b> Si un incident présente un risque de préjudice sérieux, je t’avise, et la Commission aussi.</li>
+  </ul>
+  <h3 class="app">Trajet</h3>
+  <ul>
+    <li><b>Pas la STM.</b> Trajet n’est pas lié à la STM, à exo, à l’ARTM, au RTL ni à aucune société de transport. Il utilise leurs données ouvertes.</li>
+    <li><b>Les heures peuvent être fausses.</b> Les horaires, les heures en direct, les sorties de métro et les ascenseurs peuvent être en retard ou erronés. Fie-toi aux panneaux et aux annonces officielles, surtout pour une correspondance serrée ou un dernier passage.</li>
+    <li><b>En marchant, regarde la rue.</b> Les directions à pied sont des suggestions. Respecte la signalisation et garde les yeux sur la route, pas sur l’écran.</li>
+    <li><b>Ce qui sort :</b> ton départ et ta destination vont au planificateur de trajets (Transitous). Ce que tu tapes va aux services d’adresses (Adresses Québec, Photon). Des points de la carte, jamais ta position, vont à OpenStreetMap. Ta position n’est lue que si tu le permets, et elle ne m’est jamais envoyée. Les alertes de trajet gardent une adresse de notification et des heures, effacées au plus 12 heures après le trajet. Tout le détail est dans la section <a href="./#privacy">« Ta confidentialité »</a> de l’app.</li>
+  </ul>
+</section>
+
+<section class="road" id="en" lang="en">
+  <h2>Terms of use and privacy — Trajet, Home Sweet Home, Riff and Prep &amp; Rep</h2>
+  <p class="upd">Last updated: December 29, 2026</p>
+  <p><b>In short:</b> it’s free, it’s an alpha, and I don’t sell anything about you. You don’t have to accept anything to use these apps; this page just explains the ground rules.</p>
+  <ol>
+    <li><b>Who makes these apps.</b> I’m Valeria Petit, in Montréal. I make these apps as personal projects. To reach me: <a href="https://form.jotform.com/263624394381058" target="_blank" rel="noopener">the Privacy form</a>.</li>
+    <li><b>Free, in alpha, as is.</b> The apps are free, with no subscription. They’re in alpha: they can change, break or disappear without notice. I offer them as they are, with no promise that they always work or are always right.</li>
+    <li><b>General info, not professional advice.</b> No app replaces a professional. For a decision that matters, check the official source or talk to the right person. Each app says below what that means for it.</li>
+    <li><b>Your part.</b> Use the apps legally. Don’t try to break or overload them, or abuse the free services they rely on. Don’t add someone else’s content unless you have the right to.</li>
+    <li><b>What you send me.</b> A bug report, an idea or a tip only goes out when you press Send. I may use it to improve the app. Please leave personal details out of it.</li>
+    <li><b>Tips.</b> Tipping is optional and unlocks nothing: every feature stays free. Tips go through Interac or PayPal, under their own rules. I never see or keep your card or bank account.</li>
+    <li><b>Other people’s services.</b> The apps rely on free and open services (maps, timetables, address search, a database). Their own rules apply, and if they go down, the app may not work well.</li>
+    <li><b>Liability.</b> As far as the law allows, I’m not responsible for a loss caused by using the apps, like a missed bus or a decision made from an app. Nothing here takes away the rights Quebec law gives you, including under the Consumer Protection Act.</li>
+    <li><b>The code.</b> Each app’s code follows the license in its GitHub repository. The names, logos and designs stay mine.</li>
+    <li><b>Changes.</b> If these rules change, the date at the top changes, and the app tells you about any big change.</li>
+    <li><b>Governing law.</b> The laws of Quebec and Canada apply. The French version comes first.</li>
+  </ol>
+  <h3>Privacy in short</h3>
+  <ul>
+    <li><b>By default, everything stays on your device.</b> What you enter is kept in your browser. To erase it all, clear this site’s data in your browser.</li>
+    <li><b>No ads, no tracking, nothing sold.</b> No advertising cookies. Your data is never sold or shared for marketing.</li>
+    <li><b>Never any bank data.</b> No app asks for or keeps your card or bank account.</li>
+    <li><b>What leaves your device, and only that,</b> is described in each app’s Privacy section, summed up below. When an app collects nothing, it says so.</li>
+    <li><b>Small anonymous counts.</b> Trajet and Home Sweet Home send at most one anonymous count a day (the app, the version, the screen, the day), plus your 👍 or 👎 if you answer. Nothing is sent if your browser asks not to be tracked.</li>
+    <li><b>Person in charge of your information:</b> Valeria Petit, through <a href="https://form.jotform.com/263624394381058" target="_blank" rel="noopener">the Privacy form</a>.</li>
+    <li><b>Your rights.</b> You can ask to see, correct, delete or get a copy of your information. I’ll do my best to answer as quickly as I can. You can also complain to Quebec’s Commission d’accès à l’information.</li>
+    <li><b>Incidents.</b> If an incident creates a risk of serious harm, I’ll tell you, and the Commission too.</li>
+  </ul>
+  <h3 class="app">Trajet</h3>
+  <ul>
+    <li><b>Not the STM.</b> Trajet isn’t linked to the STM, exo, the ARTM, the RTL or any transit agency. It uses their open data.</li>
+    <li><b>Times can be wrong.</b> Timetables, live times, metro exits and elevators can be late or wrong. Trust the official signs and announcements, especially for a tight transfer or a last bus.</li>
+    <li><b>When you walk, watch the street.</b> Walking directions are suggestions. Follow the signs and keep your eyes on the road, not the screen.</li>
+    <li><b>What leaves your phone:</b> your start and destination go to the trip planner (Transitous). What you type goes to the address services (Adresses Québec, Photon). Map points, never your location, go to OpenStreetMap. Your location is read only if you allow it, and it’s never sent to me. Trip alerts keep a notification address and times, deleted at most 12 hours after the trip. Every detail is in the app’s <a href="./#privacy">« Your privacy »</a> section.</li>
+  </ul>
+</section>
+<footer><a href="./">Trajet</a> · <a href="faq.html">Aide et FAQ · Help &amp; FAQ</a></footer>
+</div>
+</body>
+</html>
