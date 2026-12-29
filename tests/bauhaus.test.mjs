@@ -263,3 +263,35 @@ test('Help & FAQ: each question opens with a tap and closes again; a square when
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('Conditions · Terms: a plain page, French first then English, dates filled in; linked next to privacy, in the FAQ and landing footers; nothing to accept', async () => {
+  const { page, ctx, errors } = await open();
+  assert.equal(await page.locator('input[type=checkbox][name*=terms], #termsBanner, dialog[id*=terms]').count(), 0, 'nothing to accept');
+  await page.locator('#menuBtn').click();
+  const link = page.locator('#termsLink');
+  assert.equal(await link.innerText(), 'Conditions · Terms');
+  assert.equal(await link.evaluate(a => a.parentElement.previousElementSibling.id), 'privacy', 'right after the privacy section');
+  assert.ok((await link.boundingBox()).height >= 44);
+  await link.click();
+  await page.waitForURL(/terms\.html$/);
+  assert.equal(await page.title(), 'Trajet · Conditions · Terms');
+  const ids = await page.locator('section.road').evaluateAll(s => s.map(e => e.id + ':' + e.lang));
+  assert.deepEqual(ids, ['fr:fr', 'en:en'], 'French first, then English');
+  const fr = await page.locator('#fr').innerText(), en = await page.locator('#en').innerText();
+  assert.doesNotMatch(fr + en, /\[|\]/, 'no placeholder left');
+  assert.match(fr, /Dernière mise à jour : 29 décembre 2026/); assert.match(en, /Last updated: December 29, 2026/);
+  assert.equal(await page.locator('#fr ol > li').count(), 11); assert.equal(await page.locator('#en ol > li').count(), 11);
+  assert.equal(await page.locator('#fr ul').first().locator('li').count(), 8); assert.equal(await page.locator('#en ul').first().locator('li').count(), 8);
+  assert.match(fr, /Confidentialité en bref[\s\S]*Trajet\s+Pas la STM\./i); assert.match(en, /Privacy in short[\s\S]*Trajet\s+Not the STM\./i);
+  assert.doesNotMatch(fr + en, /Home Sweet Home donne|Riff n’en télécharge|Prep & Rep\b.*Open Food Facts|Before you read|Open questions/, 'only Trajet’s own part');
+  assert.equal(await page.locator('a[href="https://form.jotform.com/263624394381058"]').count(), 4, 'the Privacy form, as in the approved text');
+  assert.deepEqual(await audit(page), []);
+  await page.locator('a.back').click();
+  await page.locator('#goBtn').waitFor();
+  for (const p of ['faq.html', 'about.html']) {
+    await page.goto(base + p);
+    assert.equal(await page.locator('a[href="terms.html"]').count(), 1, `${p} links to the terms`);
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

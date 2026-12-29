@@ -130,3 +130,4 @@ in from the named street running alongside (Overpass lookup, `fillStreets` in `i
 | 2026-12-28 | 0.98 | Expert view choices line up whatever the font. In 0.99 |
 | 2026-12-28 | 0.99 | Roadmap: one Later line (simple version for drivers). In 0.100 |
 | 2026-12-28 | 0.100 | Startup crash with a saved followed trip fixed. In 0.101 |
+| 2026-12-29 | 0.101 | | Conditions · Terms page opens from the menu, FAQ and landing footers; French first, then English | In 0.102 | |
