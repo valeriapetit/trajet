@@ -312,7 +312,7 @@ dialog.sheet[open]{animation:sheetUp .28s cubic-bezier(.2,.9,.3,1)}
 .reshead{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:17px}.reshead[hidden]{display:none}.reshead .m{color:var(--mute)}
 .backb{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;padding:0;cursor:pointer}
 body:not(.res) #out,body:not(.res) #shareBtn{display:none!important}
-body.res .hart,body.res .hero,body.res #form,body.res #saved,body.res .pnote{display:none}
+body.res .hart,body.res .hero,body.res .tnews,body.res #form,body.res #saved,body.res .pnote{display:none}
 body.res .wrap{display:flex;flex-direction:column}body.res .wrap>*{flex:none}body.res #homeLine{order:99;margin-top:24px}
 body.res .top{margin-bottom:14px}
 .trip{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0;margin:0;box-shadow:none}
@@ -345,6 +345,16 @@ body.res .top{margin-bottom:14px}
 .trip.best .top{flex-direction:column;align-items:flex-start;gap:4px}
 .trip.best .dur{position:relative;padding-top:24px}.trip.best .dur .tag{position:absolute;left:0;top:0;margin:0}
 .sr{font-size:0;line-height:0}
+/* terms change notice: a small card under the title, shown once per terms version; nothing to accept */
+.tnews{border:2px solid var(--ink);background:var(--bg);padding:10px 12px 6px;margin:0 0 14px}
+.tnh{display:flex;align-items:flex-start;gap:8px}
+.tnh h3{flex:1;margin:10px 0 4px;font-size:16px;line-height:1.3;font-weight:600}
+.tnx{flex:0 0 44px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:18px;cursor:pointer}
+#tnL{margin:4px 0;padding:0 0 0 18px;font-size:15px;line-height:1.4}
+#tnL li[lang=en]{color:var(--mute)}
+.tnf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 0}
+.tnf a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:500;text-underline-offset:3px}
+.tnok{min-width:64px;min-height:44px;border:0;background:var(--ink);color:var(--bg);font:600 16px var(--f);cursor:pointer}
 .termsline{margin:0;padding:2px 0 8px}.termsline a{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 small.door{color:var(--mute)}li small.fee{color:var(--ink);background:var(--ye);display:inline-block;padding:0 4px}
 a.tosite{border-radius:0;background:var(--ink);color:var(--bg)}
@@ -458,6 +468,11 @@ button.xb{border-radius:0;border:2px solid var(--ink);background:transparent;col
 <div class="reshead" id="resHead" hidden><button class="backb" id="backBtn" aria-label="Back"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9H4M8 4 3 9l5 5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><span id="resTrip"></span></div>
 <svg class="hart" viewBox="0 0 342 150" aria-hidden="true"><rect x="0" y="20" width="130" height="130" fill="#0083CA"/><circle cx="178" cy="85" r="65" fill="#F58025"/><path d="M342 150A92 92 0 0 0 250 58V150Z" fill="#FFD200"/><path d="M20 128H120L178 85H300" stroke="#141414" stroke-width="6" fill="none"/><circle cx="20" cy="128" r="9" fill="#F2EEE3" stroke="#141414" stroke-width="5"/><rect x="291" y="76" width="18" height="18" fill="#141414"/></svg>
 <h2 class="hero" id="hero">where to?</h2>
+<aside class="tnews" id="termsNews" hidden aria-labelledby="tnT">
+  <div class="tnh"><h3 id="tnT"><span lang="fr">Nouveautés dans les conditions</span> · <span lang="en">What changed in the terms</span></h3><button class="tnx" id="tnX" aria-label="Fermer · Close">✕</button></div>
+  <ul id="tnL"></ul>
+  <p class="tnf"><a href="terms.html" id="tnRead">Lire tout · Read it all</a><button class="tnok" id="tnOk">OK</button></p>
+</aside>
 <section id="expert" role="tabpanel" aria-labelledby="tabXp" hidden>
   <div class="xpmap"><canvas id="xpCv" width="360" height="360" role="img" aria-label="Map seen from above: your route, your bus or metro and you"></canvas>
     <div class="xpctl"><button class="xpb" id="xpIn" aria-label="Zoom in">+</button><button class="xpb" id="xpOut" aria-label="Zoom out">−</button><button class="xpb" id="xpMe" aria-label="Show me on the map">◎</button></div>
@@ -674,7 +689,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.103';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.104';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3042,6 +3057,19 @@ function xpSrc(){const e=$('xpSrc');if(!e) return;
   if(e.innerHTML!==h) e.innerHTML=h}
 
 /* the panel under the map: what you're on, the next stop, where to get off */
+/* terms change notice: terms-news.json (next to terms.html) holds the terms version and 1 to 3 recap lines. First visit: save the version quietly.
+   A newer version with lines: show the card once; OK, ✕ or « Read it all » saves it. Never blocks anything; if the file can't be read, nothing happens. */
+async function termsNews(){
+  let n=null;try{const r=await fetch('terms-news.json',{cache:'no-cache'});if(r.ok)n=await r.json()}catch{}
+  const card=$('termsNews');if(!n||typeof n.version!=='string'||!Array.isArray(n.lines)||!card)return;
+  const seen=store.get('termsSeen',''),lines=(n.lines||[]).slice(0,3);
+  if(!seen||seen>=n.version||!lines.length){if(seen<n.version)store.set('termsSeen',n.version);return}
+  const ul=$('tnL');ul.textContent='';
+  for(const k of ['fr','en'])for(const l of lines){const li=document.createElement('li');li.lang=k;li.textContent=l[k]||'';ul.append(li)}
+  const done=()=>{store.set('termsSeen',n.version);card.hidden=true};
+  $('tnX').onclick=done;$('tnOk').onclick=done;$('tnRead').addEventListener('click',done);
+  card.hidden=false;
+}
 function xpKind(l){return isBus(l)?tx('bus','bus'):l.mode==='SUBWAY'?tx('metro','métro'):tx('train','train')}   /* a declaration: usable from the start */
 function xpBadge(l){const bg=xpHex(l.routeColor),h=bg.slice(1),lum=(parseInt(h.slice(0,2),16)*299+parseInt(h.slice(2,4),16)*587+parseInt(h.slice(4,6),16)*114)/1000;
   const fg=/^[0-9a-f]{6}$/i.test(l.routeTextColor||'')&&l.routeTextColor.toLowerCase()!==h.toLowerCase()?'#'+l.routeTextColor:lum>150?'#111':'#fff';
@@ -3317,6 +3345,7 @@ function applyLang(switched){
 $('langBtn').onclick=()=>{LANG=LANG==='fr'?'en':'fr';store.set('lang',LANG);applyLang(true);menuSheet.close()};
 applyLang();   /* draws the saved trip too */
 rideLook();
+termsNews();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&last&&$('mode').value==='now'&&!ride){locate(true)}});   /* following a trip: its own single reading serves (battery) */
 }
 </script>

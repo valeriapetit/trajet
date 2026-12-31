@@ -1,0 +1,5 @@
+{
+  "_how": "What changed in the terms (terms.html), shown once in the app as a small card. To announce a change: set version to the new 'last updated' date, the same as terms.html's <meta name=\"terms-version\">, and put 1 to 3 short lines in lines, each {\"fr\": \"...\", \"en\": \"...\"} (French uses tu). Leave lines empty for a date change that needs no card. First visit ever: the version is saved quietly and nothing shows.",
+  "version": "2026-12-29",
+  "lines": []
+}

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // Daylight Bauhaus (alpha 0.94, Valéria 27 Dec 2026): the new look, fewer controls up front, and the landing page.  Run:  npm test
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -304,4 +305,50 @@ test('Terms: the French Trajet part names the privacy section as the app does (�
   assert.equal(await a.innerText(), '« Ta vie privée »');
   assert.doesNotMatch(await page.locator('#fr').innerText(), /Ta confidentialité/);
   await ctx.close();
+});
+
+test('terms change notice: quiet on a first visit; once per newer terms version, a small card (French then English) with « Read it all »; OK saves it; nothing to accept', async () => {
+  const ver = JSON.parse(readFileSync(new URL('../terms-news.json', import.meta.url), 'utf8')).version;
+  assert.match(readFileSync(new URL('../terms.html', import.meta.url), 'utf8'), new RegExp(`<meta name="terms-version" content="${ver}">`), 'terms-news.json and terms.html carry the same version');
+  // first visit ever: nothing shows, the version is saved quietly
+  let { page, ctx, errors } = await open();
+  assert.equal(await page.locator('#termsNews').isVisible(), false);
+  await page.waitForFunction(() => localStorage.getItem('termsSeen'));
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('termsSeen'))), ver);
+  await ctx.close();
+  // a newer version with recap lines, seen an older one: the card shows once
+  const news = { version: '2099-01-01', lines: [{ fr: 'Nouvelle ligne sur les alertes.', en: 'New line about alerts.' }] };
+  const seeded = async () => {
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx2.addInitScript(() => { if (!sessionStorage.getItem('s')) { localStorage.setItem('termsSeen', '"2026-01-01"'); sessionStorage.setItem('s', 1); } });
+    await ctx2.route('**/*', r => { const u = r.request().url(); if (u.endsWith('/terms-news.json')) return r.fulfill({ json: news }); return u.startsWith(base) ? r.continue() : r.abort(); });
+    const p = await ctx2.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.goto(base); await p.locator('#hero').waitFor();
+    return { p, ctx2, errs };
+  };
+  let s = await seeded();
+  const card = s.p.locator('#termsNews');
+  await card.waitFor();
+  assert.match(await s.p.locator('#tnT').innerText(), /Nouveautés dans les conditions · What changed in the terms/);
+  assert.deepEqual(await s.p.locator('#tnL li').evaluateAll(l => l.map(e => e.lang + ':' + e.textContent)), ['fr:Nouvelle ligne sur les alertes.', 'en:New line about alerts.'], 'French first, then English');
+  assert.equal(await s.p.locator('#tnRead').getAttribute('href'), 'terms.html');
+  assert.equal(await s.p.locator('dialog[open], input[type=checkbox]:visible').count(), 0, 'not a modal, nothing to tick');
+  assert.ok(await s.p.locator('#goBtn').isEnabled(), 'the app stays usable with the card up');
+  for (const b of ['#tnX', '#tnOk', '#tnRead']) assert.ok((await s.p.locator(b).boundingBox()).height >= 44, `${b} is 44px tall`);
+  assert.deepEqual(await audit(s.p), []);
+  await s.p.locator('#tnOk').click();
+  assert.equal(await card.isVisible(), false);
+  assert.equal(await s.p.evaluate(() => JSON.parse(localStorage.getItem('termsSeen'))), '2099-01-01');
+  await s.p.reload(); await s.p.locator('#hero').waitFor();
+  assert.equal(await card.isVisible(), false, 'shown once');
+  assert.deepEqual(s.errs, []);
+  // the file can't be read (offline, a server that answers with a page): nothing shows, nothing breaks
+  await s.ctx2.route('**/terms-news.json', r => r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><p>not found</p>' }));
+  await s.p.evaluate(() => localStorage.setItem('termsSeen', '"2026-01-01"'));
+  await s.p.reload(); await s.p.locator('#hero').waitFor(); await s.p.waitForTimeout(300);
+  assert.equal(await card.isVisible(), false);
+  assert.equal(await s.p.locator('#crash').isVisible(), false);
+  assert.deepEqual(s.errs, []);
+  await s.ctx2.close();
+  assert.deepEqual(errors, []);
 });
