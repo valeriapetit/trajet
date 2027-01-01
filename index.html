@@ -690,7 +690,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.106';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.107';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1677,15 +1677,54 @@ function rideAhead(me){
       ride.ahead=k;aheadAt=now;
       /* TRAJ-43: same route, just further along: skip to that step, no new search */
       const t=tx(`You’re ahead of schedule: skipped to “${plainTxt(legText(L[k],L,k))}”`,`Tu es en avance : je passe à « ${plainTxt(legText(L[k],L,k))} »`);
-      ride.skip=Math.max(ride.skip||0,k);ride.note={t,at:now};store.set('ride',ride);msg(t);drawRide();return true}
+      ride.skip=Math.max(ride.skip||0,k);ride.note={t,at:now};store.set('ride',ride);msg(t);drawRide();rideEarly(ride,k,me);return true}
   }
   return false;
+}
+/* TRAJ-53, Valéria (1 Jan): "i made it earlier to station jean-talon and there's a train in 5 min but it's still telling me
+   to take the initial route's train". Ahead of the plan (at a later stop early, or after "✓ Done"): one planner call
+   from that stop, leaving now.
+   · the same lines, in the same order, with an earlier departure: the timeline moves to it, said in one line, no question
+     (the route doesn't change);
+   · a different route 3+ min faster: the plan stays and the card asks "I'm on it" / "Show new route" (TRAJ-52).
+   Once per step. No GPS left running: it uses the stop's own place, or the reading that found you there. */
+const lineOf=l=>l.routeShortName||l.displayName||'';
+async function rideEarly(r,j,me=null){
+  const L=r.legs;while(j<L.length&&!isT(L[j])) j++;
+  const S=L[j],dest=Number.isFinite(L.at(-1)?.to?.lat)?L.at(-1).to:to,now=Date.now();
+  if(!S||r!==ride||rideAsk||(r.early??-1)>=j||now>=+new Date(S.startTime)||L.some(l=>l.mode==='PITSTOP')) return;
+  const at=me&&(me.acc||0)<=60?me:S.from;
+  if(!Number.isFinite(at?.lat)||!Number.isFinite(at?.lon)||!Number.isFinite(dest?.lat)||!Number.isFinite(dest?.lon)) return;
+  r.early=j;store.set('ride',r);
+  try{
+    const d=await planSF(new URLSearchParams({fromPlace:`${at.lat},${at.lon}`,toPlace:`${dest.lat},${dest.lon}`,numItineraries:'6',language:'fr',detailedTransfers:'true',pedestrianSpeed:String(SPEEDS[set.walk]||1.3)}));
+    if(ride!==r) return;
+    const rest=L.slice(j).filter(isT),its=(d.itineraries||[]).filter(it=>(it.legs||[]).some(isT));
+    const sameLines=it=>{const t=it.legs.filter(isT);return t.length===rest.length&&t.every((x,q)=>lineOf(x)===lineOf(rest[q])&&(q>0||x.from?.name===S.from?.name||hav(x.from,S.from)<=150))};
+    const early=its.filter(sameLines).filter(it=>+new Date(it.legs.find(isT).startTime)<=+new Date(S.startTime)-60000)
+      .sort((a,b)=>+new Date(a.endTime)-+new Date(b.endTime))[0];
+    const best=[...its].sort((a,b)=>+new Date(a.endTime)-+new Date(b.endTime))[0];
+    const bestEnd=best?+new Date(best.endTime):Infinity,earlyEnd=early?+new Date(early.endTime):r.end;
+    if(best&&!sameLines(best)&&bestEnd<=earlyEnd-CHK_FASTER&&!r.warn){
+      r.warn={k:j,why:'faster',me:{lat:at.lat,lon:at.lon},at:Date.now(),
+        t:tx(`You’re early: a faster way from here arrives ${hm(bestEnd)}, not ${hm(earlyEnd)}.`,`Tu es en avance : un trajet plus rapide d’ici arrive à ${hm(bestEnd)} au lieu de ${hm(earlyEnd)}.`),
+        note:tx(`Faster from here: following the new route (arrive ${hm(bestEnd)}, not ${hm(earlyEnd)})`,`Plus rapide d’ici : je suis le nouveau trajet (arrivée à ${hm(bestEnd)} au lieu de ${hm(earlyEnd)})`)};
+    }
+    if(early){
+      const T=early.legs.filter(isT),first=T[0],was=S.startTime;
+      rideSync(r,early,l=>{const q=L.slice(j).filter(isT).indexOf(l);return q>=0?T[q]:null},j);
+      const line=`${xpKind(S)} ${lineOf(S)}`.trim(),t=tx(`Earlier ${line} at ${hm(first.startTime)} (not ${hm(was)}): arrive ${hm(r.end)}`,`${line} plus tôt, à ${hm(first.startTime)} (au lieu de ${hm(was)}) : arrivée à ${hm(r.end)}`);
+      r.note={t,at:Date.now()};store.set('ride',r);msg(t);drawRide();
+    }else if(r.warn){store.set('ride',r);drawRide()}
+    if(r.warn) try{navigator.vibrate?.(200)}catch{}
+  }catch{}
 }
 /* "✓ Done": this step is over, go to the next one of the same route (TRAJ-43: no new search) */
 function rideSkip(){
   if(!ride) return;
   const n=Date.now(),L=ride.legs;let c=L.findIndex(l=>n<+new Date(l.endTime));if(c<0) c=L.length;
   ride.skip=Math.min(L.length,Math.max(c,ride.skip||0)+1);store.set('ride',ride);drawRide();
+  const r=ride;rideRead(15000).then(me=>{if(ride===r) rideEarly(r,r.skip,me)});
 }
 /* you open Trajet, or come back to it: one reading, then a check-in if a change is due */
 async function rideLook(){
@@ -1780,13 +1819,13 @@ async function rideCheck(){
   }catch{}finally{chkBusy=false}
 }
 /* the same trip, with the planner's fresh times: each bus or metro takes its new times, each walk moves with it */
-function rideSync(r,it){
+function rideSync(r,it,match=(l,j)=>it.legs.find(x=>isT(x)&&sameVeh(l,x)),from=0){
   const L=r.legs,dt=L.map(()=>null);
-  L.forEach((l,j)=>{if(!isT(l)) return;const n=it.legs.find(x=>isT(x)&&sameVeh(l,x));if(!n) return;
+  L.forEach((l,j)=>{if(!isT(l)||j<from) return;const n=match(l,j);if(!n) return;
     dt[j]=+new Date(n.startTime)-+new Date(l.startTime);
-    Object.assign(l,{startTime:n.startTime,endTime:n.endTime,duration:n.duration??l.duration,rt:!!n.realTime});const st=xpStops(n);if(st?.length) l.stops=st});
+    Object.assign(l,{startTime:n.startTime,endTime:n.endTime,duration:n.duration??l.duration,rt:!!n.realTime});if(n.tripId) l.tripId=n.tripId;const st=xpStops(n);if(st?.length) l.stops=st});
   const firstT=dt.findIndex(v=>v!=null);
-  L.forEach((l,j)=>{if(isT(l)) return;let v=null;for(let q=j-1;q>=0&&v==null;q--) v=dt[q];if(v==null) v=dt[firstT]??0;
+  L.forEach((l,j)=>{if(isT(l)||j<from) return;let v=null;for(let q=j-1;q>=0&&v==null;q--) v=dt[q];if(v==null) v=dt[firstT]??0;
     if(v){l.startTime=iso(+new Date(l.startTime)+v);l.endTime=iso(+new Date(l.endTime)+v)}});
   if(firstT>=0&&dt[firstT]&&Date.now()<r.leaveBy) r.leaveBy+=dt[firstT];
   r.end=+new Date(L.at(-1).endTime);
@@ -1872,7 +1911,7 @@ function alertsTap(){
   Promise.resolve(p).then(v=>{if(v!=='granted'){ALERT.st='';drawRide();return}alertQ(alertsOn)});
 }
 const alertsAuto=()=>{if(ride&&store.get('alerts',false)&&pushOk()&&Notification.permission==='granted') alertQ(alertsOn)};
-$('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');if(!b)return;const a=b.dataset.ride;
+$('ride').addEventListener('click',e=>{const b=e.target.closest('[data-ride]');if(!b){if(!e.target.closest('a,button,summary,details'))rideLook();return}const a=b.dataset.ride;
   if(a==='focus'){openFocus();return}
   if(a==='alerts'){alertsTap();return}
   if(a==='alertsoff'){const r=ride;store.set('alerts',false);if(r){r.alerts=false;store.set('ride',r)}drawRide();alertQ(alertsOff);return}

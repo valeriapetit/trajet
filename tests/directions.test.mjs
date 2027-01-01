@@ -1577,7 +1577,7 @@ const twoTrips = () => { const it = structuredClone(PLAN.itineraries[0]);
   it.legs[1].from = { name: 'Papineau', lat: 45.5235, lon: -73.552 };
   return { ...PLAN, itineraries: [it, shiftIt(it, 10, { 3: { routeShortName: '5' } })], direct: [] }; };
 const at = min => new Date(Date.parse(PLAN.itineraries[0].legs[0].startTime) + min * 60000);   // minutes after the first walk starts
-test('TRAJ-43: "✓ Done · next step" skips ahead in the same route, with no new search', async () => {
+test('TRAJ-43/53: "✓ Done · next step" skips ahead in the same route; at most one search per step, for an earlier departure', async () => {
   const { page, ctx, errors, planUrls } = await openTrip({ plan: twoTrips(), now: BEFORE });
   await page.locator('.trip').first().locator('[data-start]').click();
   assert.equal(await page.locator('#ride .rdone').count(), 0, 'not before you leave');
@@ -1592,7 +1592,7 @@ test('TRAJ-43: "✓ Done · next step" skips ahead in the same route, with no ne
   await page.locator('#ride .rdone').click();
   assert.match(await page.locator('#ride .rnow').innerText(), /Transfer to/, 'and the next');
   await page.waitForTimeout(500);
-  assert.equal(planUrls.length, n, 'no new search');
+  assert.ok(planUrls.length <= n + 2, 'at most one search per step (TRAJ-53), none of them a new route');
   assert.equal(await page.locator('.trip.chosen').count(), 1, 'same trip, still followed');
   await page.reload();
   assert.match(await page.locator('#ride .rnow').innerText(), /Transfer to/, 'kept after reopening');
@@ -1600,7 +1600,7 @@ test('TRAJ-43: "✓ Done · next step" skips ahead in the same route, with no ne
   assert.deepEqual(errors, []);
   await ctx.close();
 });
-test('TRAJ-43: at the next stop 3+ min early (location already allowed), Trajet skips to that step of the same route, no new search', async () => {
+test('TRAJ-43/53: at the next stop 3+ min early (location already allowed), Trajet skips to that step of the same route, then looks once for an earlier departure', async () => {
   const { page, ctx, errors, planUrls } = await openTrip({ plan: twoTrips(), now: BEFORE });
   await page.locator('.trip').first().locator('[data-start]').click();
   // only a minute early: nothing happens
@@ -1613,7 +1613,8 @@ test('TRAJ-43: at the next stop 3+ min early (location already allowed), Trajet 
   await page.clock.setFixedTime(at(3));
   await ctx.setGeolocation({ latitude: 45.52351, longitude: -73.55201 }); await look();
   await page.locator('#msg:has-text("ahead of schedule")').waitFor({ timeout: 15000 });
-  assert.equal(planUrls.length, n, 'no new search');
+  await page.waitForTimeout(800);
+  assert.equal(planUrls.length, n + 1, 'TRAJ-53: one search from that stop, for an earlier departure (none here: nothing changes)');
   assert.match(await page.locator('#ride .rnote').innerText(), /You’re ahead of schedule: skipped to “Ride 1/);
   assert.match(await page.locator('#ride .rnow').innerText(), /Now: wait for\s*1\s*at Papineau/);
   assert.equal(await page.locator('.trip.chosen').count(), 1, 'same trip, still followed');
