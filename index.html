@@ -424,6 +424,7 @@ a.tosite{border-radius:0;background:var(--ink);color:var(--bg)}
 button.xb{min-height:44px}
 .rsteps li.now{background:rgba(255,210,0,.35);border-radius:0;box-shadow:inset 4px 0 0 var(--ink)}
 .rask{border-top:2px solid var(--ink)}
+.rwarn{margin-bottom:14px;padding-bottom:2px}
 /* focus view: one big blue block, a yellow countdown, nothing else */
 #focus{background:var(--bg)!important;color:var(--ink);font-family:var(--f)}
 #focusX{border-radius:0;border:2px solid var(--ink);background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;color:var(--ink)}
@@ -689,7 +690,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>
 {
 /* first, so any code that runs while the page loads can read it (TRAJ-47) */
-const APP_VERSION='alpha 0.104';document.documentElement.dataset.ver=APP_VERSION;
+const APP_VERSION='alpha 0.105';document.documentElement.dataset.ver=APP_VERSION;
 const API='https://api.transitous.org/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
