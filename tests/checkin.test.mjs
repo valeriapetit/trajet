@@ -176,6 +176,62 @@ test('TRAJ-48/52: a way 3+ min faster opened up: Trajet asks first, then takes i
   await ctx.close();
 });
 
+/* the same two metros from Papineau, `min` minutes earlier (other trains of the same lines) */
+function sooner(min) {
+  const p = planXp(), it = p.itineraries[0], sh = t => new Date(+new Date(t) - min * 60000).toISOString();
+  it.legs = it.legs.slice(1);
+  it.legs.forEach(l => { l.startTime = sh(l.startTime); l.endTime = sh(l.endTime); });
+  it.legs[0].tripId = 'T1b'; it.legs[2].tripId = 'T2b';
+  it.startTime = it.legs[0].startTime; it.endTime = sh(it.endTime);
+  return p;
+}
+const PAP = { latitude: 45.5238, longitude: -73.5524, accuracy: 10 };
+
+test('TRAJ-53: at Papineau early, an earlier metro of the same line: the timeline moves to it, said in one line, no question', async () => {
+  const { page, ctx, plans, errors } = await follow({ next: sooner(5), geo: PAP });
+  await clock(page, '08:04');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('ride') || '{}').legs?.[1]?.tripId === 'T1b');
+  assert.match(plans[1], /fromPlace=45\.5238%2C-73\.5524/, 'asked from the stop you reached');
+  const r = await saved(page);
+  assert.equal(r.legs[1].startTime, atISO(7), 'metro 1 at 8:07, not 8:12');
+  assert.equal(r.legs[3].tripId, 'T2b', 'the next metro moves too');
+  assert.equal(r.end, +new Date(atISO(35)));
+  assert.match(await page.locator('#msg').innerText(), /Earlier metro 1 at 0?8:07(?: [AP]M)? \(not 0?8:12(?: [AP]M)?\): arrive 0?8:35/);
+  assert.match(await card(page).locator('.rnote').innerText(), /Earlier metro 1 at 0?8:07/);
+  assert.match(await card(page).locator('.rsteps li.k-arr').innerText(), /0?8:35/, 'the steps show the new times');
+  assert.equal(await card(page).locator('.rwarn').count(), 0, 'no question: same route');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('TRAJ-53: early, a different route 3+ min faster opens up: the plan stays and Trajet asks', async () => {
+  const { page, ctx, errors, plans } = await follow({ next: other(30), geo: PAP });
+  await clock(page, '08:04');
+  await card(page).locator('.rwarn').waitFor();
+  assert.match(await card(page).locator('.rwarn').innerText(), /You’re early: a faster way from here arrives 0?8:30(?: [AP]M)?, not 0?8:40/);
+  assert.equal((await saved(page)).legs[1].tripId, 'T1');
+  const n = plans.length;
+  await card(page).getByRole('button', { name: 'Show new route' }).click();
+  await page.waitForFunction(() => /new route/i.test(document.getElementById('msg').textContent) || !document.querySelector('#ride .rwarn'));
+  await page.waitForTimeout(500);
+  assert.ok(plans.length > n, 'a new route is searched');
+  assert.equal(await card(page).locator('.rwarn').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('TRAJ-53: "✓ Done" on the walk: one reading, and an earlier metro of the same line is found', async () => {
+  const { page, ctx, plans } = await follow({ next: sooner(4), geo: { latitude: 45.50, longitude: -73.60, accuracy: 10 } });
+  await clock(page, '08:02');
+  await page.waitForTimeout(300);
+  const n = plans.length;
+  await card(page).locator('[data-ride="done"]').click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('ride') || '{}').legs?.[1]?.tripId === 'T1b');
+  assert.equal(plans.length, n + 1);
+  assert.match(plans.at(-1), /fromPlace=45\.5%2C-73\.6/, 'from where you are (a precise reading)');
+  await ctx.close();
+});
+
 test('TRAJ-48: a vague fix (underground) never sets off a false "you would miss it"', async () => {
   const { page, ctx, plans } = await follow({ next: other(47), geo: { latitude: 45.5265, longitude: -73.5495, accuracy: 600 } });
   await clock(page, '08:16');   // getting off at Berri-UQAM, after the check before leaving
