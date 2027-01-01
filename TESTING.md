@@ -134,3 +134,4 @@ in from the named street running alongside (Overpass lookup, `fillStreets` in `i
 | 2026-12-29 | 0.102 | | French terms name the privacy section « Ta vie privée », linked to it | In 0.103 | |
 | 2026-12-31 | 0.103 | | Terms change: a small card shows once with the recap and « Read it all »; first visit stays quiet | In 0.104 | |
 | 2027-01-01 | 0.104 | | Following a trip: a possible missed connection asks "I'm on it / Show new route"; the plan never swaps on its own | In 0.105 | |
+| 2027-01-01 | 0.105 | | Underground at a transfer (no location): asks once "Catching the metro 2 at 8:21?", plan kept | In 0.106 | |
