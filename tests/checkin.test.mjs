@@ -185,6 +185,31 @@ test('TRAJ-48: a vague fix (underground) never sets off a false "you would miss 
   await ctx.close();
 });
 
+test('TRAJ-52: underground, the location can\'t be read at a transfer: no guess, the plan stays, and Trajet asks once', async () => {
+  const { page, ctx, plans, errors } = await follow({ next: other(47), geo: { latitude: 45.5265, longitude: -73.5495, accuracy: 600 } });
+  await clock(page, '08:16');   // off at Berri-UQAM, metro 2 at 8:21 next
+  await card(page).locator('.rwarn').waitFor();
+  assert.match(await card(page).locator('.rwarn').innerText(), /No location down here\. Catching the metro 2 at 0?8:21(?: [AP]M)?\?/);
+  assert.equal(plans.length, 1, 'no planner call from a vague fix');
+  assert.equal((await saved(page)).legs[1].tripId, 'T1', 'the plan stays');
+  await card(page).getByRole('button', { name: 'I’m on it' }).click();
+  assert.equal(await card(page).locator('.rwarn').count(), 0);
+  assert.ok((await saved(page)).keep.includes(3));
+  await clock(page, '08:20'); await page.waitForTimeout(300);
+  assert.equal(await card(page).locator('.rwarn').count(), 0, 'asked once');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('TRAJ-52: underground, not answered: the question goes away once that metro has left and arrived', async () => {
+  const { page, ctx } = await follow({ next: other(47), geo: { latitude: 45.5265, longitude: -73.5495, accuracy: 600 } });
+  await clock(page, '08:16');
+  await card(page).locator('.rwarn').waitFor();
+  await clock(page, '08:31'); await page.waitForTimeout(300);
+  assert.equal(await card(page).locator('.rwarn').count(), 0);
+  await ctx.close();
+});
+
 test('TRAJ-48: without location, the times are still re-synced before you leave, from the trip\'s start; later changes are skipped', async () => {
   const { page, ctx, plans } = await follow({ next: late(2), allow: false });
   await clock(page, '07:58');
@@ -193,6 +218,8 @@ test('TRAJ-48: without location, the times are still re-synced before you leave,
   assert.match(await card(page).innerText(), /Leave by 0?8:01(?: [AP]M)?/);
   await clock(page, '08:17');
   assert.equal(plans.length, 2, 'no location: no check on the way');
+  await page.waitForTimeout(300);
+  assert.equal(await card(page).locator('.rwarn').count(), 0, 'location never allowed: no question at each transfer');
   await ctx.close();
 });
 
