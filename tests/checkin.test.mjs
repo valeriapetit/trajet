@@ -89,18 +89,73 @@ test('TRAJ-48: on track: at each change Trajet checks quietly and moves the time
   await ctx.close();
 });
 
-test('TRAJ-48: you would miss the next metro: Trajet switches to a new route from here and says why', async () => {
-  const { page, ctx, plans } = await follow({ next: n => n === 2 ? other(47) : other(47) });
+test('TRAJ-52: you might miss the next metro: after a second reading, Trajet keeps your plan and asks; "Show new route" switches', async () => {
+  const { page, ctx, plans, errors } = await follow({ next: other(47) });
   await clock(page, '07:58');
+  await page.waitForFunction(n => window.__geo.one >= 1, null);
+  await page.waitForTimeout(300);
+  assert.equal(plans.length, 2);
+  assert.equal(await card(page).locator('.rwarn').count(), 0, 'one reading is not enough to say you would miss it');
+  await page.clock.fastForward(20000);   // a second, fresh reading 20 s later
+  await card(page).locator('.rwarn').waitFor();
+  assert.equal(plans.length, 3, 'asked again from the second reading');
+  assert.match(await card(page).locator('.rwarn').innerText(), /You might miss the metro 1 at 0?8:12(?: [AP]M)?\./);
+  assert.equal((await saved(page)).legs[1].tripId, 'T1', 'the timeline is not swapped on its own');
+  await card(page).getByRole('button', { name: 'Show new route' }).click();
   await page.waitForFunction(() => /T9/.test(localStorage.getItem('ride') || ''));
-  assert.ok(plans.length >= 2);
   assert.match(await page.locator('#msg').innerText(), /You’d miss the metro 1 at 0?8:12(?: [AP]M)?: new route from here, following it \(arrive 0?8:47(?: [AP]M)?\)/);
-  assert.match(await card(page).locator('.rnote').innerText(), /You’d miss the metro 1/, 'said in the trip card too');
   assert.match(await card(page).innerText(), /55/);
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('TRAJ-48: a way 3+ min faster opened up: Trajet takes it and says so', async () => {
+test('TRAJ-52: "I’m on it" keeps the plan and stops asking about that metro', async () => {
+  const { page, ctx, plans, errors } = await follow({ next: other(47) });
+  await clock(page, '07:58');
+  await page.waitForFunction(() => window.__geo.one >= 1); await page.waitForTimeout(300);
+  await page.clock.fastForward(20000);
+  await card(page).locator('.rwarn').waitFor();
+  const btn = card(page).getByRole('button', { name: 'I’m on it' });
+  assert.ok((await btn.boundingBox()).height >= 44);
+  await btn.click();
+  assert.equal(await card(page).locator('.rwarn').count(), 0);
+  const r = await saved(page);
+  assert.equal(r.legs[1].tripId, 'T1', 'still your plan');
+  assert.ok(r.keep.includes(1), 'that metro is remembered as made');
+  const n = plans.length;
+  await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('ride')); r.chk = -1; localStorage.setItem('ride', JSON.stringify(r)); });
+  await page.reload(); await page.waitForTimeout(500);
+  await clock(page, '07:59'); await page.waitForTimeout(300);
+  assert.equal(plans.length, n, 'no new check about the metro you said you are on');
+  assert.equal(await card(page).locator('.rwarn').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('TRAJ-52: the second reading says you are on time after all: the times are re-synced, nothing is asked', async () => {
+  const { page, ctx, plans } = await follow({ next: n => n === 2 ? other(47) : late(1) });
+  await clock(page, '07:58');
+  await page.waitForFunction(() => window.__geo.one >= 1); await page.waitForTimeout(300);
+  await page.clock.fastForward(20000);
+  await page.waitForFunction(() => /on track/.test(document.getElementById('ride').innerText));
+  assert.equal(plans.length, 3);
+  assert.equal(await card(page).locator('.rwarn').count(), 0);
+  assert.equal((await saved(page)).legs[1].tripId, 'T1');
+  await ctx.close();
+});
+
+test('TRAJ-52: a new route that arrives within 3 min of your plan is not worth a question', async () => {
+  const { page, ctx, plans } = await follow({ next: other(42) });
+  await clock(page, '07:58');
+  await page.waitForFunction(() => window.__geo.one >= 1); await page.waitForTimeout(300);
+  await page.clock.fastForward(20000); await page.waitForTimeout(300);
+  assert.equal(plans.length, 2, 'no second reading needed');
+  assert.equal(await card(page).locator('.rwarn').count(), 0);
+  assert.equal((await saved(page)).legs[1].tripId, 'T1');
+  await ctx.close();
+});
+
+test('TRAJ-48/52: a way 3+ min faster opened up: Trajet asks first, then takes it and says so', async () => {
   /* bus T9 at the same time as your metro, then metro T8 straight away: there at 8:34, not 8:40 */
   const both = () => {
     const p = planXp(), f = structuredClone(p.itineraries[0]), L = f.legs;
@@ -112,6 +167,10 @@ test('TRAJ-48: a way 3+ min faster opened up: Trajet takes it and says so', asyn
   };
   const { page, ctx } = await follow({ next: both });
   await clock(page, '07:58');
+  await card(page).locator('.rwarn').waitFor();
+  assert.match(await card(page).locator('.rwarn').innerText(), /A faster way from here arrives 0?8:34(?: [AP]M)?, not 0?8:40(?: [AP]M)?\./);
+  assert.equal((await saved(page)).legs[1].tripId, 'T1');
+  await card(page).getByRole('button', { name: 'Show new route' }).click();
   await page.waitForFunction(() => /T9/.test(localStorage.getItem('ride') || ''));
   assert.match(await page.locator('#msg').innerText(), /Faster from here: following the new route \(arrive 0?8:34(?: [AP]M)?, not 0?8:40(?: [AP]M)?\)/);
   await ctx.close();
