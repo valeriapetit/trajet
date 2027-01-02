@@ -352,3 +352,22 @@ test('terms change notice: quiet on a first visit; once per newer terms version,
   await s.ctx2.close();
   assert.deepEqual(errors, []);
 });
+
+test('Expert is one tap from the first screen again (it was only in options since 0.94): top right, phone sizes, and back', async () => {
+  for (const width of [320, 390]) {
+    const { page, ctx, errors } = await open({ width });
+    const go = page.locator('#xpGo');
+    assert.ok(await go.isVisible(), `expert button shows at ${width}px`);
+    const b = await go.boundingBox();
+    assert.ok(b.height >= 44 && b.x + b.width <= width, 'a full-size tap target, on screen');
+    await go.click();
+    assert.ok(await page.locator('#expert').isVisible(), 'the Expert view opens');
+    assert.equal(await go.isVisible(), false, 'in Expert, "← plan" takes its place');
+    await page.locator('#xpBack').click();
+    assert.equal(await page.locator('#expert').isVisible(), false);
+    assert.ok(await go.isVisible());
+    assert.deepEqual(await audit(page), []);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
