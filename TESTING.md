@@ -136,3 +136,4 @@ in from the named street running alongside (Overpass lookup, `fillStreets` in `i
 | 2027-01-01 | 0.104 | | Following a trip: a possible missed connection asks "I'm on it / Show new route"; the plan never swaps on its own | In 0.105 | |
 | 2027-01-01 | 0.105 | | Underground at a transfer (no location): asks once "Catching the metro 2 at 8:21?", plan kept | In 0.106 | |
 | 2027-01-01 | 0.106 | | Ahead of the plan: an earlier train of the same line is taken and said in one line; a faster route asks first | In 0.107 | |
+| 2027-01-02 | 0.107 | | Expert button top right on the first screen (320–390 px); ← plan goes back | In 0.108 | |
